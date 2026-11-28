@@ -1976,4 +1976,14 @@ export const portfolios: Resource[] = [
     addedAt: "2026-11-28",
     caveat: "Sample marketing site.",
   },
+  {
+    id: "dqnamo",
+    name: "dqnamo",
+    url: "https://www.dqnamo.com",
+    kind: "portfolios",
+    goodFor: "See JP's design-engineer timeline of products, jobs and small interactive UI experiments like a detent knob and hold-to-confirm, filterable by type.",
+    cost: "Free",
+    free: true,
+    addedAt: "2026-11-29",
+  },
 ];
