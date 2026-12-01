@@ -9,7 +9,7 @@ import { scoreX, xAccounts, type XPost } from "../src/xtrends.ts";
 
 const arg = (name: string) => process.argv[process.argv.indexOf(name) + 1] ?? "";
 const dry = process.argv.includes("--dry");
-const site = process.argv.includes("--site") ? arg("--site") : "https://tastebase.ehsanulsiam.workers.dev";
+const site = process.argv.includes("--site") ? arg("--site") : "https://tastebase.design";
 
 type Row = { text: string; url: string; likes: number; created: string; is_repost: boolean };
 const posts: XPost[] = [];

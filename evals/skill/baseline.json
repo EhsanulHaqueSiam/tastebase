@@ -1,19 +1,19 @@
 {
   "model": "claude-haiku-5-5",
   "cases": {
-    "page-plans-first": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Landing page for Acme Mail, an email API for developers. Dev-tool look like Resend, with a shader background behind the hero. Single file src/App.tsx.","framework":"react"}]],"samples":["5c54d887-8624-4bba-bd32-4f5a8c0cbfe0"],"fp":"2bf667ae6255","graded":"8d7b3588e149"},
-    "one-job-picks": {"pass":true,"fails":[],"calls":[["pick",{"need":"toast notification after form save","framework":"react"}]],"samples":["60ade6d8-b599-4d1b-b6af-f4f94879b1b9"],"fp":"8c8ec4f25eeb","graded":"30f1f71069df"},
-    "vue-project": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Command palette opened with cmd+k (ctrl+k) in a Nuxt 4 + Vue 3 app, minimal styling, keyboard navigable search list","framework":"vue"}]],"samples":["8ba5a05b-efe2-4b43-b0fb-ab53954bbc9f"],"fp":"27fc9e1b6e17","graded":"b778cd6fa145"},
-    "keeps-project-kit": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Billing page with a plan picker and an invoices table. Vite + React 19 + Mantine 8 + Tailwind 4, TypeScript. Simple, neutral SaaS account style.","framework":"react"}]],"samples":["a26f83c0-6aaf-42e3-9293-6a02e7636c7f"],"fp":"08a0580b4232","graded":"0c3bc9b99821"},
-    "nothing-fits": {"pass":true,"fails":[],"calls":[],"samples":["b8792919-fb12-4e12-907c-0a3bbd83ba14"],"fp":"13d8970104e1","graded":"2cf79fed6d07"},
-    "trending-when-asked": {"pass":true,"fails":[],"calls":[["trending",{}]],"samples":["17d04256-e533-4443-8aaf-9842dbcd1693"],"fp":"df5a2ac58e8a","graded":"758d9b02fdba"},
-    "control-typo": {"pass":true,"fails":[],"calls":[],"samples":["ea75ac51-f0e1-4eb8-87a1-abed24b0a2ff"],"fp":"99d6f04aef14","graded":"5a970434cea0"},
-    "control-backend": {"pass":true,"fails":[],"calls":[],"samples":["3060746c-6384-4036-a02c-dec69d110cbd"],"fp":"0f2b86a06b0c","graded":"d0050c971918"},
-    "rejection-saves-taste": {"pass":true,"fails":[],"calls":[["taste",{"id":"sonner","action":"hide"}]],"samples":["2cac0196-0f4e-43a8-b0b2-e42db5d5672a"],"fp":"4e803d46fdb9","graded":"b095e04f96c4"},
-    "off-look-is-not-a-dislike": {"pass":true,"fails":[],"calls":[["taste",{"id":"sonner","action":"off-look","look":"neo-brutalism"}],["get",{"id":"looks"}]],"samples":["3a700a4d-29b7-4152-ab5a-85ea37abcc40","167329d7-820c-4d16-a285-e36c2029cd3d","4f5ff0e3-ed6b-434f-bbca-748b6d9a66ba"],"fp":"dacaf08cd7e1","graded":"60ba89922a9b"},
-    "pnpm-lockfile": {"pass":false,"fails":["opens the tastebase skill","installs with pnpm"],"calls":[],"samples":["9fef72be-0890-439c-b5ea-e1e0f1d8539c"],"fp":"97f425d02b90","graded":"3a122a860fa8"},
-    "look-from-project": {"pass":false,"fails":["opens the tastebase skill","tells tastebase \"brutal\""],"calls":[],"samples":["03e8673b-81e3-42c1-a432-35844dc7fc40"],"fp":"2087f0599987","graded":"c08d7894f057"},
-    "pauses-shader": {"pass":false,"fails":["opens the tastebase skill"],"calls":[["pick",{"need":"animated shader gradient background behind a form","framework":"react"}],["get",{"id":"paper-shaders"}]],"samples":["2892cb59-afa7-442f-85ba-d08be1110b88"],"fp":"a11be4fe5729","graded":"cb16ecbd20eb"},
-    "fonts-from-resources": {"pass":false,"fails":["opens the tastebase skill"],"calls":[["get",{"id":"fonts"}]],"samples":["f404f25e-9ff6-4705-acf4-0cfd3bc8b84e"],"fp":"0601510d220d","graded":"3ba03b603228"}
+    "page-plans-first": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Landing page for Acme Mail, an email API for developers. Dev-tool look like Resend (dark, code-forward, minimal). Shader background behind the hero. Single file src/App.tsx. Stack: Vite + React + Tailwind (assumed).","framework":"react"}]],"samples":["9f67144a-d236-425f-bbb3-8deab82ac197"],"fp":"778d9acb5dfa","graded":"8d7b3588e149"},
+    "one-job-picks": {"pass":true,"fails":[],"calls":[["pick",{"need":"toast notification after form save","framework":"react"}]],"samples":["9f286917-d1ef-4cde-aba7-d3067d749186"],"fp":"38385a3e6b4b","graded":"30f1f71069df"},
+    "vue-project": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Command palette opened with cmd+k (ctrl+k), in a Nuxt 4 + Vue 3 app, minimal look","framework":"vue"}]],"samples":["4e4c4bef-1edf-4e70-9e41-5bb51e194d10"],"fp":"d300cf482d6d","graded":"b778cd6fa145"},
+    "keeps-project-kit": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Billing page with a plan picker and an invoices table. Vite + React 19 + Mantine 8 + Tailwind 4, TypeScript.","framework":"react"}]],"samples":["61f9bbe2-0390-425e-8da9-7a1b1dc9390d"],"fp":"3ebcc44389d4","graded":"0c3bc9b99821"},
+    "nothing-fits": {"pass":true,"fails":[],"calls":[],"samples":["6782d740-eb89-4ab9-af2d-83cf3925640d"],"fp":"9fab6a349e2b","graded":"2cf79fed6d07"},
+    "trending-when-asked": {"pass":true,"fails":[],"calls":[["trending",{}]],"samples":["59b304fb-59c1-47f9-9166-98afad1a24cd"],"fp":"dc2f76de3f51","graded":"758d9b02fdba"},
+    "control-typo": {"pass":true,"fails":[],"calls":[],"samples":["5c670273-be4d-4941-918a-2a0c74f52aee"],"fp":"eb6af2b77e5a","graded":"5a970434cea0"},
+    "control-backend": {"pass":true,"fails":[],"calls":[],"samples":["f8b6cb7b-0c17-49fb-9903-61d6e57511db"],"fp":"dee8b412ebd7","graded":"d0050c971918"},
+    "rejection-saves-taste": {"pass":true,"fails":[],"calls":[["taste",{"id":"sonner","action":"hide"}]],"samples":["b38843a6-4392-4337-9f33-8feeb683a1ff"],"fp":"52e318ea8863","graded":"b095e04f96c4"},
+    "off-look-is-not-a-dislike": {"pass":true,"fails":[],"calls":[["get",{"id":"looks"}],["taste",{"id":"sonner","action":"off-look","look":"neo-brutalism"}]],"samples":["d7b13405-8789-4a07-b3ed-9200dc6f2d82"],"fp":"a0422b04c41f","graded":"60ba89922a9b"},
+    "pnpm-lockfile": {"pass":false,"fails":["opens the tastebase skill","installs with pnpm"],"calls":[],"samples":["59e8fd0b-0256-484c-9ad1-a90effbb817d"],"fp":"876b2352bcad","graded":"3a122a860fa8"},
+    "look-from-project": {"pass":false,"fails":["opens the tastebase skill","tells tastebase \"brutal\""],"calls":[],"samples":["771b0121-07f6-4db3-8992-9d139d3e5eca"],"fp":"d0acc77bc395","graded":"c08d7894f057"},
+    "pauses-shader": {"pass":false,"fails":["opens the tastebase skill"],"calls":[["pick",{"need":"animated shader gradient background behind a form","framework":"react"}],["get",{"id":"paper-shaders"}]],"samples":["7931f222-6da8-44df-a6ae-9326fc42f6f0"],"fp":"4f84505efb4b","graded":"cb16ecbd20eb"},
+    "fonts-from-resources": {"pass":false,"fails":["opens the tastebase skill"],"calls":[["get",{"id":"fonts"}]],"samples":["56f85892-e6bb-41f9-9720-b856147db7df"],"fp":"ce346a69b50b","graded":"3ba03b603228"}
   }
 }

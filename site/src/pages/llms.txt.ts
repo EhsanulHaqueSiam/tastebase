@@ -8,7 +8,7 @@ import { aesthetics, libraries } from "../lib/server.ts";
 
 export const prerender = true;
 
-const ORIGIN = "https://tastebase.ehsanulsiam.workers.dev";
+const ORIGIN = "https://tastebase.design";
 const MCP = `${ORIGIN}/mcp`;
 const SKILL = `${ORIGIN}/skill.md`;
 const REPO = "EhsanulHaqueSiam/tastebase";

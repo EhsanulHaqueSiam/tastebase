@@ -5,7 +5,7 @@ description: Use before writing any UI (pages, components, animations, icons, ba
 
 # tastebase
 
-Skill version b635a1d.
+Skill version 9c21108.
 
 Do not build a UI part from scratch when a proven library already has it. tastebase (MCP server `tastebase`)
 knows which library fits which job and which look.
@@ -105,4 +105,4 @@ this look. It follows them to every project.
 - Respect `careful:` lines: they mean the library is a poor fit for that use.
 - Pause continuous animations (shaders, particles) offscreen and under `prefers-reduced-motion`.
 
-If the `tastebase` tools are missing, set them up from https://tastebase.ehsanulsiam.workers.dev/llms.txt
+If the `tastebase` tools are missing, set them up from https://tastebase.design/llms.txt

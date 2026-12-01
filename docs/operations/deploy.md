@@ -4,7 +4,7 @@
 
 | Stage | How | URL |
 | --- | --- | --- |
-| `prod` | push to `main` (CI), or `pnpm run deploy` | https://tastebase.ehsanulsiam.workers.dev |
+| `prod` | push to `main` (CI), or `pnpm run deploy` | https://tastebase.design (also `tastebase.<account>.workers.dev`) |
 | `pr-<n>` | label a same-repo PR `preview` | `tastebase-pr-<n>.<account>.workers.dev`, posted on the PR |
 | `dev_<user>` | `pnpm dev` | localhost |
 
@@ -16,7 +16,7 @@ State for every stage lives in Alchemy's Cloudflare state store, so CI and lapto
 pnpm plan          # what would change in prod
 pnpm run deploy    # apply (pnpm's own `deploy` command shadows the script name)
 pnpm logs          # tail Workers Logs
-pnpm probe https://tastebase.ehsanulsiam.workers.dev
+pnpm probe https://tastebase.design
 ```
 
 ## CI
@@ -34,7 +34,7 @@ All four stay skipped until the repository variable `DEPLOY_ENABLED` is `true`.
 ## One-time CI setup
 
 `stacks/github.ts` declares the GitHub side: a Cloudflare API token scoped to Workers, KV, D1, account settings,
-tail and Secrets Store write (the state store keeps its auth token there, and binding it needs write); the `CLOUDFLARE_API_TOKEN`, `STATS_GITHUB_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and `BETTER_AUTH_SECRET` secrets (copied from `.env`), and the Google and X sign-in keys when `.env` has them; the `CLOUDFLARE_ACCOUNT_ID` and
+tail, Secrets Store write, and Zone Read plus Workers Routes Write on the `tastebase.design` zone (the state store keeps its auth token there, and binding it needs write); the `CLOUDFLARE_API_TOKEN`, `STATS_GITHUB_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and `BETTER_AUTH_SECRET` secrets (copied from `.env`), and the Google and X sign-in keys when `.env` has them; the `CLOUDFLARE_ACCOUNT_ID` and
 `DEPLOY_ENABLED` variables; the `preview` and `library` labels. Done for this repo on 2026-11-08; re-run to
 rotate the token or change any of it:
 
@@ -63,11 +63,13 @@ where `<id>` is `github`, `google` or `twitter` (better-auth's name for X). Regi
 
 | Stage | Origin |
 | --- | --- |
-| prod | `https://tastebase.ehsanulsiam.workers.dev` (and `https://$TASTEBASE_DOMAIN` if set) |
+| prod | `https://tastebase.design` |
 | preview | `https://tastebase-pr-<n>.ehsanulsiam.workers.dev` |
 | local | `http://localhost:1337`, and `http://127.0.0.1:<port>` when `pnpm dev` lands on another port |
 
-GitHub accepts a wildcard host and any loopback port, so its one app covers all of these. Google and X match redirect
+A GitHub OAuth app has one callback URL, and GitHub accepts a `redirect_uri` only on that URL's host (subdomains
+included). Its callback is `https://tastebase.design/api/auth/callback/github`, so GitHub sign-in works on prod's
+domain; previews, laptops and prod's old `workers.dev` host need their own OAuth app to sign in with GitHub. Google and X match redirect
 URIs exactly: register prod and `http://localhost:1337/api/auth/callback/<id>`, and add a preview's URI only while you
 test sign-in on that preview. A preview without its URI still deploys; only that provider's sign-in fails there.
 
@@ -118,5 +120,7 @@ reviewers and branch protection. Add them to the stack when the repo is public o
 
 ## Custom domain
 
-Set `TASTEBASE_DOMAIN` (laptop `.env`, or the repository variable for CI) to a hostname in a zone on the same
-Cloudflare account and deploy. `alchemy.run.ts` attaches it to `prod` only.
+Prod answers on `tastebase.design` (`DOMAIN` in `alchemy.run.ts`), a zone on the same Cloudflare account. Cloudflare
+makes its DNS record and certificate on deploy; CI's token is scoped to that zone (`stacks/github.ts`), so moving to
+another domain means changing both and re-running the GitHub stack. The old `workers.dev` host keeps answering, so MCP
+clients set up with it still work; pages name `tastebase.design` as their canonical URL.

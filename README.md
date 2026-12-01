@@ -3,17 +3,17 @@
 Hand-picked UI libraries, each with notes on **when to use it, when not to, and which look it fits**, served to
 coding agents over MCP so they install the right library instead of hand-rolling generic UI.
 
-**https://tastebase.ehsanulsiam.workers.dev**
+**https://tastebase.design**
 
 ## Use it from your agent
 
 Paste this into Claude Code, Codex or Cursor:
 
 ```text
-Set up tastebase from https://tastebase.ehsanulsiam.workers.dev/llms.txt
+Set up tastebase from https://tastebase.design/llms.txt
 ```
 
-The agent reads [llms.txt](https://tastebase.ehsanulsiam.workers.dev/llms.txt) and installs the hosted MCP server and
+The agent reads [llms.txt](https://tastebase.design/llms.txt) and installs the hosted MCP server and
 the skill for every project. From then on, before writing UI it reads the look you want, finds proven components for
 it, installs them and adapts them, and builds from scratch only what no library covers.
 

@@ -15,6 +15,9 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import path from "node:path";
 
+// Prod's own domain. The zone is on the same Cloudflare account; prod keeps answering on workers.dev too.
+const DOMAIN = "tastebase.design";
+
 export const Stats = Cloudflare.KV.Namespace("Stats");
 // Accounts (better-auth), hearts and folders. Absolute path: `pnpm dev` runs from site/, CI from the root.
 export const Db = Cloudflare.D1.Database("Db", { migrations: path.join(import.meta.dirname, "migrations") });
@@ -28,7 +31,7 @@ export const FormsInbox = Cloudflare.Email.Address("FormsInbox", { email: formsT
 export const FormsMail = Cloudflare.Email.SendEmail("FormsMail", { destinationAddress: formsTo, allowedSenderAddresses: formsFrom ? [formsFrom] : [] });
 // Turnstile on the forms. Subdomains are covered, so one widget serves prod and every pr-<n> preview of a stage.
 export const FormsCaptcha = Cloudflare.Turnstile.Widget("FormsCaptcha", {
-  domains: ["ehsanulsiam.workers.dev", ...(process.env.TASTEBASE_DOMAIN ? [process.env.TASTEBASE_DOMAIN] : [])],
+  domains: ["ehsanulsiam.workers.dev", DOMAIN],
   mode: "managed",
 });
 // Cloudflare's always-pass test keys, for laptops (a real widget would need localhost on its domain list).
@@ -42,7 +45,7 @@ export const Website = Cloudflare.Website.Astro(
     const usageDataset = stage === "prod" ? "tastebase_usage" : "tastebase_usage_dev";
     const viewsDataset = stage === "prod" ? "tastebase_views" : "tastebase_views_dev";
     return {
-    // prod: tastebase.<account>.workers.dev; every other stage gets its own suffixed Worker.
+    // prod: tastebase.design and tastebase.<account>.workers.dev; every other stage gets its own suffixed Worker.
     name: stage === "prod" ? "tastebase" : `tastebase-${stage.replace(/[^a-z0-9-]/g, "-")}`,
     // Absolute paths: `alchemy dev` resolves a relative rootDir/main against the wrong base.
     rootDir: path.join(import.meta.dirname, "site"),
@@ -52,8 +55,7 @@ export const Website = Cloudflare.Website.Astro(
     crons: stage === "prod" ? ["17 * * * *"] : [],
     sessionKVBindingName: false, // no Astro sessions; nothing to provision
     observability: { enabled: true }, // Workers Logs; follow with `pnpm logs`
-    // Optional custom domain for prod, e.g. TASTEBASE_DOMAIN=tastebase.dev (the zone must be on this account).
-    domain: stage === "prod" ? process.env.TASTEBASE_DOMAIN || undefined : undefined,
+    domain: stage === "prod" ? DOMAIN : undefined,
     env: {
       STATS: Stats,
       // Fine-grained GitHub token, public repositories read-only. Unauthenticated calls from
