@@ -25,8 +25,6 @@ export default Alchemy.Stack(
   },
   Effect.gen(function* () {
     const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
-    const zone = yield* Cloudflare.Zone.findZoneByName({ accountId, name: "tastebase.design" }).pipe(Effect.orDie);
-    if (!zone) return yield* Effect.die(new Error("the tastebase.design zone is not on this Cloudflare account"));
 
     // Only what alchemy.run.ts needs: Workers with assets, cron, KV, D1 and logs, plus the remote state store
     // (its auth token sits in the Secrets Store; binding it into the preview worker that reads it needs Write).
@@ -38,12 +36,6 @@ export default Alchemy.Stack(
           // Turnstile and Email Routing Addresses: the forms' captcha widget and the verified inbox (alchemy.run.ts).
           permissionGroups: ["Workers Scripts Write", "Workers KV Storage Write", "D1 Write", "Account Settings Write", "Workers Tail Read", "Secrets Store Write", "Turnstile Sites Write", "Email Routing Addresses Write"],
           resources: { [`com.cloudflare.api.account.${accountId}`]: "*" },
-        },
-        // Prod's custom domain (alchemy.run.ts DOMAIN): find its zone and attach the Worker to it.
-        {
-          effect: "allow",
-          permissionGroups: ["Zone Read", "Workers Routes Write"],
-          resources: { [`com.cloudflare.api.account.zone.${zone.id}`]: "*" },
         },
       ],
     });

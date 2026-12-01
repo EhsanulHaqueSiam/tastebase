@@ -15,7 +15,8 @@ import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import path from "node:path";
 
-// Prod's own domain. The zone is on the same Cloudflare account; prod keeps answering on workers.dev too.
+// Prod's domain, attached to the prod Worker by hand (docs/operations/deploy.md#custom-domain). No `domain` prop: Alchemy then
+// leaves the attachment alone, and CI's token needs no zone access. Prod keeps answering on workers.dev too.
 const DOMAIN = "tastebase.design";
 
 export const Stats = Cloudflare.KV.Namespace("Stats");
@@ -55,7 +56,6 @@ export const Website = Cloudflare.Website.Astro(
     crons: stage === "prod" ? ["17 * * * *"] : [],
     sessionKVBindingName: false, // no Astro sessions; nothing to provision
     observability: { enabled: true }, // Workers Logs; follow with `pnpm logs`
-    domain: stage === "prod" ? DOMAIN : undefined,
     env: {
       STATS: Stats,
       // Fine-grained GitHub token, public repositories read-only. Unauthenticated calls from

@@ -34,7 +34,7 @@ All four stay skipped until the repository variable `DEPLOY_ENABLED` is `true`.
 ## One-time CI setup
 
 `stacks/github.ts` declares the GitHub side: a Cloudflare API token scoped to Workers, KV, D1, account settings,
-tail, Secrets Store write, and Zone Read plus Workers Routes Write on the `tastebase.design` zone (the state store keeps its auth token there, and binding it needs write); the `CLOUDFLARE_API_TOKEN`, `STATS_GITHUB_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and `BETTER_AUTH_SECRET` secrets (copied from `.env`), and the Google and X sign-in keys when `.env` has them; the `CLOUDFLARE_ACCOUNT_ID` and
+tail and Secrets Store write (the state store keeps its auth token there, and binding it needs write); the `CLOUDFLARE_API_TOKEN`, `STATS_GITHUB_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` and `BETTER_AUTH_SECRET` secrets (copied from `.env`), and the Google and X sign-in keys when `.env` has them; the `CLOUDFLARE_ACCOUNT_ID` and
 `DEPLOY_ENABLED` variables; the `preview` and `library` labels. Done for this repo on 2026-11-08; re-run to
 rotate the token or change any of it:
 
@@ -120,7 +120,10 @@ reviewers and branch protection. Add them to the stack when the repo is public o
 
 ## Custom domain
 
-Prod answers on `tastebase.design` (`DOMAIN` in `alchemy.run.ts`), a zone on the same Cloudflare account. Cloudflare
-makes its DNS record and certificate on deploy; CI's token is scoped to that zone (`stacks/github.ts`), so moving to
-another domain means changing both and re-running the GitHub stack. The old `workers.dev` host keeps answering, so MCP
-clients set up with it still work; pages name `tastebase.design` as their canonical URL.
+Prod answers on `tastebase.design`, a zone on the same Cloudflare account, attached to the `tastebase` Worker as a
+Workers custom domain (dashboard: Workers & Pages > tastebase > Settings > Domains & Routes; Cloudflare makes the DNS
+record and certificate). It is attached by hand, not in `alchemy.run.ts`: a Worker without a `domain` prop leaves
+attachments made outside Alchemy alone, and declaring it would need CI's token to have zone access. The old
+`workers.dev` host keeps answering, so MCP clients set up with it still work; pages name `tastebase.design` as their
+canonical URL. Moving to another domain: attach it, then change `DOMAIN` in `alchemy.run.ts` and every
+`tastebase.design` URL.
