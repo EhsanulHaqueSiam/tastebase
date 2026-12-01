@@ -45,7 +45,7 @@ const designMd = resources.filter((r) => r.id === "refero-styles" || r.id === "d
 const refs = (L: Aesthetic) =>
   `refs: name a real one first: the user's, else search ${mcps.slice(0, -1).join(", ")} or ${mcps.at(-1)} if connected, else ${L.references.slice(0, 2).map((r) => `${r.name} ${host(r.url)}`).join(", ")} or a DESIGN.md from ${designMd}, and say how to connect one (get references)`;
 
-export const SITE = "https://tastebase.ehsanulsiam.workers.dev";
+export const SITE = "https://tastebase.design";
 // An agent needs a few good options, not the whole shelf: the first ones (registry order, best first) and where the rest
 // are. Up to ten, fewer where entries run long (a find's line carries its technique and palette), to hold the get budget.
 const RESOURCES_SHOWN = 10, RESOURCES_CHARS = 2400;

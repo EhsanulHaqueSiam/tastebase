@@ -1,6 +1,6 @@
 // Smoke-tests a running tastebase: pages, JSON API, and every MCP tool over HTTP, with token estimates.
 //   pnpm probe http://localhost:1338          local (`pnpm dev` prints the port)
-//   pnpm probe https://tastebase.ehsanulsiam.workers.dev --quiet
+//   pnpm probe https://tastebase.design --quiet
 // Exits non-zero on any failure, so CI uses it after deploys.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";

@@ -1,5 +1,5 @@
 // Client-safe: the production origin canonicals, OG images, JSON-LD and the sitemap point at, and the author.
-export const ORIGIN = "https://tastebase.ehsanulsiam.workers.dev";
+export const ORIGIN = "https://tastebase.design";
 export const REPO = "https://github.com/EhsanulHaqueSiam/tastebase";
 export const AUTHOR = { name: "Ehsanul Haque Siam", url: "https://github.com/EhsanulHaqueSiam" };
 

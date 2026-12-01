@@ -23,9 +23,10 @@ export const providers = () => Object.keys(socialProviders()) as Provider[];
 const make = () =>
   betterAuth({
     database: env.DB,
-    // Every stage is a workers.dev host (prod, pr-<n>) or a laptop; the callback URL is built from the request's host.
+    // Prod (tastebase.design or workers.dev), a pr-<n> preview on workers.dev, or a laptop; the callback URL is built
+    // from the request's host.
     // The OAuth app accepts http://127.0.0.1 on any port, so local sign-in works whatever port `pnpm dev` lands on.
-    baseURL: { allowedHosts: ["*.workers.dev", "localhost:*", "127.0.0.1:*"] },
+    baseURL: { allowedHosts: ["tastebase.design", "*.workers.dev", "localhost:*", "127.0.0.1:*"] },
     secret: env.BETTER_AUTH_SECRET,
     socialProviders: socialProviders(),
     // Under `pnpm dev` only (false in every build): `pnpm flows` signs up a throwaway user, since OAuth needs a person.

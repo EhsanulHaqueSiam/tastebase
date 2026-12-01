@@ -18,7 +18,7 @@ It exists for three things, and every change should serve one of them:
 
 `evals/README.md` maps each of these to the evals that measure it.
 
-Live: https://tastebase.ehsanulsiam.workers.dev (hosted MCP at `/mcp`).
+Live: https://tastebase.design (hosted MCP at `/mcp`).
 
 This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
 

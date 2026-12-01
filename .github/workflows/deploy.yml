@@ -29,7 +29,6 @@ jobs:
     timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      TASTEBASE_DOMAIN: ${{ vars.TASTEBASE_DOMAIN }}
       ALCHEMY_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
@@ -55,14 +54,14 @@ jobs:
           AUTH_X_ID: ${{ secrets.AUTH_X_ID }}
           AUTH_X_SECRET: ${{ secrets.AUTH_X_SECRET }}
       - name: Smoke test
-        run: pnpm probe https://tastebase.ehsanulsiam.workers.dev --quiet
+        run: pnpm probe https://tastebase.design --quiet
       - name: Commit status
         uses: actions/github-script@v7
         with:
           script: |
             await github.rest.repos.createCommitStatus({
               owner: context.repo.owner, repo: context.repo.repo, sha: context.sha, state: "success",
-              context: "Deploy / production", description: "Deployed to tastebase.ehsanulsiam.workers.dev",
+              context: "Deploy / production", description: "Deployed to tastebase.design",
               target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });
 

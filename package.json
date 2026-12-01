@@ -8,7 +8,7 @@
     "type": "git",
     "url": "git+https://github.com/EhsanulHaqueSiam/tastebase.git"
   },
-  "homepage": "https://tastebase.ehsanulsiam.workers.dev",
+  "homepage": "https://tastebase.design",
   "bin": {
     "tastebase": "./dist/cli.mjs"
   },

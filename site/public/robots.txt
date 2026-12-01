@@ -6,4 +6,4 @@ Content-Signal: search=yes, ai-input=yes, ai-train=no
 Allow: /
 Disallow: /api/
 
-Sitemap: https://tastebase.ehsanulsiam.workers.dev/sitemap.xml
+Sitemap: https://tastebase.design/sitemap.xml

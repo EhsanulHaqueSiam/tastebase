@@ -6,7 +6,7 @@ import skill from "../../../../../skills/tastebase/SKILL.md?raw";
 
 export const prerender = false;
 
-const ORIGIN = "https://tastebase.ehsanulsiam.workers.dev";
+const ORIGIN = "https://tastebase.design";
 let digest: Promise<string> | undefined;
 const sha256 = async (s: string) => Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s))), (b) => b.toString(16).padStart(2, "0")).join("");
 

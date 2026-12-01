@@ -84,8 +84,8 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
   survive abuse). `/api/requests` answers when the Requests panel opens, never on every page like `/api/me`. An admin
   settles every request for a link at once, as a registry id or with a reason, and sees requesters' names, never their
   emails. Signed out, `/submit` still emails the admin and stores nothing.
-- **One OAuth app per provider for every stage.** GitHub's redirect URIs are prod, `*.ehsanulsiam.workers.dev`
-  (wildcard, so `pr-<n>` previews sign in too), `localhost:1337` and `127.0.0.1` on any port (GitHub's loopback rule).
+- **One OAuth app per provider for every stage.** GitHub's app calls back to `tastebase.design` only (one callback
+  host per app), so previews and laptops sign in with Google or X, or a GitHub app of their own.
   Google and X match URIs exactly, so a preview signs in with them only once its URI is registered
   ([deploy.md](../operations/deploy.md#sign-in-providers)). better-auth builds the callback from the request host,
   limited to those hosts (`baseURL.allowedHosts`). Each provider is optional on its own keys and the sign-in sheet
