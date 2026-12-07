@@ -63,6 +63,7 @@
     "lenis": {"pass":true,"fails":[],"calls":[],"samples":["lenis"],"fp":"b920dea067f8","graded":"703454885130"},
     "glisse": {"pass":true,"fails":[],"calls":[],"samples":["glisse"],"fp":"3ac4896d6afd","graded":"703454885130"},
     "liquid-glass-react": {"pass":true,"fails":[],"calls":[],"samples":["liquid-glass-react"],"fp":"f7d7af44dcf7","graded":"703454885130"},
+    "vaso": {"pass":true,"fails":[],"calls":[],"samples":["vaso"],"fp":"591b1d90b6df","graded":"703454885130"},
     "liquid-glass": {"pass":true,"fails":[],"calls":[],"samples":["liquid-glass"],"fp":"fd4be7cd5b6d","graded":"703454885130"},
     "skullet": {"pass":true,"fails":[],"calls":[],"samples":["skullet"],"fp":"3ca36f6889a6","graded":"703454885130"},
     "rough-notation": {"pass":true,"fails":[],"calls":[],"samples":["rough-notation"],"fp":"66e563320302","graded":"703454885130"},
