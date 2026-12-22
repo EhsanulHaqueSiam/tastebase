@@ -22,18 +22,19 @@ export const htmlOnly = (text: string) =>
 
 const divider = /^(?:a |an )?(?:(?:one|1)[ -]?(?:pixel|px) )?(?:horizontal rule|divider|separator)[.!?]?$/i;
 
-const installedOnly = /\b(?:only|just) (?:us(?:e|ing) )?what(?: is|['’]s| (?:we|i|you) (?:already )?have) (?:already )?installed\b/i;
-const currentStack = /\b(?:the |our |my )?(?:existing|current|installed) (?:stack|setup|dependencies|deps|packages|libraries)\b/i;
-const restrictStack = new RegExp(`(?:\\b(?:only|just|stick to|stick with) (?:us(?:e|ing) )?${currentStack.source}|${currentStack.source} only\\b)`, "i");
+const reuseInstalled = /\b(?:only|just|use|using) what(?: is|['’]s| (?:we|i|you) (?:already )?have) (?:already )?installed\b/i;
+const stack = "(?:dependencies|deps|packages|libraries|stack|setup)";
+const current = `(?:(?:the|our|my) )?(?:existing|current|installed) ${stack}`;
+const existingOnly = new RegExp(`\\b(?:(?:only|just|stick to|stick with) (?:us(?:e|ing) )?(?:${current}|${stack} already installed)|${current} only)\\b`, "i");
 
 export function noInstall(brief: string) {
   const deferred = /\b(?:install commands?|install later|build machine|install (?:in|on) ci)\b/i.test(brief);
   const constraints = deferred && /\b(?:no installs? (?:here|locally)|imports? (?:are )?allowed|(?:dependencies|packages) (?:can|may) be imported)\b/i.test(brief)
     ? brief.replace(/\bno installs?\b/gi, "")
     : brief;
-  return htmlOnly(brief) || divider.test(brief.trim()) || installedOnly.test(brief) || restrictStack.test(brief)
+  return htmlOnly(brief) || divider.test(brief.trim()) || reuseInstalled.test(brief) || existingOnly.test(brief)
     || /\b(?:dependency[- ]free|zero[- ](?:dependencies|deps|packages)|no (?:js|javascript)(?=\s*[.,;!?]|$))\b/i.test(brief)
-    || /\b(?:no|without|avoid|skip|never|do not|don['’]?t) (?:(?:add(?:ing)?|us(?:e|ing)|install(?:ing)?|(?:pull|bring)(?:ing)? in) )?(?:(?:an?|any|another|more|new|extra|external|additional|third[- ]party|npm|ui) )*(?:dependenc(?:y|ies)|deps?|packages?|librar(?:y|ies)|installs?)\b/i.test(constraints)
+    || /\b(?:no|without|avoid|skip|never|do not|don['’]?t) (?:(?:add(?:ing)?|us(?:e|ing)|install(?:ing)?|(?:pull|bring)(?:ing)? in) )?(?:(?:an?|any|another|more|new|extra|external|additional|third[- ]party|npm|ui) )*(?:dependenc(?:y|ies)|deps?|packages?|librar(?:y|ies)|installs?)\b(?! for (?:the )?icons?\b)/i.test(constraints)
     || /\b(?:only|just|native) (?:details and summary|disclosures?|horizontal rule)\b/i.test(brief)
     || /\b(?:kit|design system|components?|component library) only\b/i.test(brief)
     || /\b(?:just|only) (?:(?:the|our|my|project['’]s|existing|own|in[- ]house|current) )+(?:ui )?(?:kit|design system|components?|component library)\b/i.test(brief);

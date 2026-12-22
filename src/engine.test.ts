@@ -86,6 +86,7 @@ test("existing dependencies are enough for both a single job and a page", () => 
     "use only what is already installed", "only use what we already have installed",
     "without pulling in new libraries", "avoid bringing in another package",
     "stick to the existing stack", "don’t add any more packages", "use our existing dependencies only",
+    "only use packages already installed", "use what we have installed", "avoid bringing in any new libraries",
   ]) {
     const need = "A bottom sheet, " + constraint;
     assert.equal(pick(libraries, need).length, 0, need);
@@ -93,7 +94,11 @@ test("existing dependencies are enough for both a single job and a page", () => 
     assert.equal(p.items.length, 0, need);
     assert.ok(p.decisions.length, need);
   }
-  for (const constraint of ["no new icon libraries", "without another CSS framework", "we already have Tailwind installed", "no installs here, imports allowed on the build machine"]) {
+  for (const constraint of [
+    "no new icon libraries", "no new packages for icons", "don't pull in an icon library",
+    "without another CSS framework", "we already have Tailwind installed", "it must work with our existing stack",
+    "do not limit it to the existing stack", "no installs here, imports allowed on the build machine",
+  ]) {
     const need = "A bottom sheet, " + constraint;
     assert.equal(top(need), "vaul", need);
     assert.equal(picks(need).interaction, "vaul", need);
