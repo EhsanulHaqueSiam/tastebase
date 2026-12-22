@@ -99,6 +99,8 @@ Architecture in one page: [docs/internals/overview.md](docs/internals/overview.m
 
 ## Verifying
 
+- For a disposable Worker, CLI and browser proof, use [verify-tastebase](.cursor/skills/verify-tastebase/SKILL.md).
+  Its [feature map](.cursor/skills/verify-tastebase/features/README.md) lists the entry points and expected outcomes.
 - `pnpm check` before you push: root typecheck, site typecheck, tests, stale eval results, MCP build. CI runs the
   same command.
 - Changed anything an agent reads (`src/mcp.ts`, `src/format.ts`, the engine, a registry entry, a look,
