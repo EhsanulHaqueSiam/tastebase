@@ -20,14 +20,14 @@ assert.equal(process.cwd(), git("rev-parse", "--show-toplevel"), "Run at the Tas
 function build() {
   const hash = createHash("sha256");
   const files = git("ls-files", "-z", "--cached", "--others", "--exclude-standard", "--",
-    "src", "site/src", "migrations", "scripts", "package.json", "site/package.json", "pnpm-lock.yaml", "site/astro.config.*");
+    "src", "site/src", "skills/tastebase", "migrations", "scripts", "package.json", "site/package.json", "pnpm-lock.yaml", "site/astro.config.*");
   for (const path of [...files.split("\0").filter(Boolean), cli]) {
     hash.update(path).update("\0").update(existsSync(path) ? readFileSync(path) : "missing").update("\0");
   }
   return { revision: git("rev-parse", "HEAD"), fingerprint: hash.digest("hex") };
 }
 
-async function doctor() {
+async function doctor(afterFlows = false) {
   assert.ok(existsSync(lock) && existsSync(LOCAL), "No ready verification run in this checkout");
   const { pid, port, source } = read(lock);
   assert.ok(Number.isInteger(pid) && pid > 1 && Number.isInteger(port) && port > 1023 && port < 65535);
@@ -40,17 +40,46 @@ async function doctor() {
   assert.equal(base, "http://127.0.0.1:" + port);
   assert.equal(secure, "https://127.0.0.1:" + (port + 1));
   assert.ok(cookie && key, "Missing local credentials");
-  const get = async (path, headers) => {
+  const request = async (path, headers) => {
     const res = await fetch(base + path, { headers, redirect: "error", signal: AbortSignal.timeout(8000) });
     assert.equal(res.status, 200, path);
-    return res.json();
+    return res;
   };
+  const get = async (path, headers) => (await request(path, headers)).json();
   const me = await get("/api/me", { cookie });
-  assert.ok(me.user?.name === "Local Tester" && me.folders?.length === 20 && me.log, "Missing account seed or Activity is off");
+  assert.ok(me.user?.name === "Local Tester" && me.log, "Missing account seed or Activity is off");
+  assert.equal(me.folders?.length, afterFlows ? 21 : 20, "Unexpected folder count");
+  if (afterFlows) {
+    assert.ok(me.folders.some(f => f.name === "Flows" && f.libs.includes("base-ui")), "Missing saved folder");
+    assert.ok(me.reviews.some(r => r.id === "base-ui" && r.verdict === "never"), "Missing library review");
+    assert.equal(me.keys.length, 2, "Missing new agent key");
+  }
   assert.ok((await get("/api/pick?q=toast", { authorization: "Bearer " + key })).length, "Invalid key or empty pick");
   assert.ok(Object.keys(await get("/api/stats")).length, "Missing KV stats");
   console.log(JSON.stringify({ base, pid, ...source, folders: me.folders.length, activity: me.log }));
-  return { base, get };
+  return { base, get, request };
+}
+
+async function published({ get, request }) {
+  const { roundups, comparisons, articleJsonLd } = await import("../../../site/src/lib/articles.ts");
+  const skill = readFileSync("skills/tastebase/SKILL.md", "utf8");
+  assert.equal(await (await request("/skill.md")).text(), skill);
+  const index = await get("/.well-known/agent-skills/index.json");
+  const entry = index.skills.find(s => s.name === "tastebase");
+  assert.equal(entry?.digest, "sha256:" + createHash("sha256").update(skill).digest("hex"));
+  const guide = await (await request("/llms.txt")).text();
+  for (const command of ["claude plugin install", "codex mcp add", "mcpServers", "tastebase@latest login"])
+    assert.ok(guide.includes(command), "Missing setup instruction: " + command);
+
+  const articles = [...roundups, ...comparisons];
+  assert.ok(articles.length);
+  for (const article of articles) {
+    const html = readFileSync("site/dist/client" + article.path + ".html", "utf8");
+    const scripts = html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs);
+    const graph = Array.from(scripts, match => JSON.parse(match[1])).find(data => data["@graph"]?.some(item => item["@type"] === "FAQPage"));
+    assert.deepEqual(graph, articleJsonLd(article), article.path);
+  }
+  console.log(`PASS skill, discovery digest, setup and ${articles.length} article records`);
 }
 
 async function drive(feature, { base, get }) {
@@ -99,7 +128,33 @@ async function drive(feature, { base, get }) {
         }
       }
     }
+    if (feature === "catalog") {
+      const { aesthetics } = await import("../../../src/registry/index.ts");
+      const expected = aesthetics.map(({ id, family }) => `${id} | ${family ?? id}`).sort();
+      for (const client of [http, stdio]) {
+        const response = await client.callTool({ name: "get", arguments: { id: "looks" } });
+        assert.ok(!response.isError);
+        const rows = response.content[0].text.split("\n").slice(2);
+        assert.deepEqual(rows.sort(), expected);
+      }
+      console.log(`HTTP and stdio list all ${expected.length} look IDs and families`);
+    }
     if (feature === "advice") {
+      for (const [brief, pattern] of [
+        ["A checkout with Mantine and a date picker", /@mantine\/dates dayjs/],
+        ["Existing shadcn with a date picker", /^npx shadcn@latest add .*calendar popover/],
+        ["shadcn radix vega date picker", /init -b radix -p vega/],
+      ]) {
+        const plan = await get("/api/plan?brief=" + encodeURIComponent(brief));
+        const command = plan.items[0]?.pick?.lib.install;
+        assert.match(command, pattern);
+        assert.doesNotMatch(command, / \| /);
+        for (const client of [http, stdio]) {
+          const response = await client.callTool({ name: "plan", arguments: { brief } });
+          assert.ok(!response.isError && response.content[0].text.includes(command), brief);
+        }
+        console.log(JSON.stringify({ brief, command }));
+      }
       const pick = await get("/api/pick?q=bottom%20sheet");
       const plan = await get("/api/plan?brief=" + encodeURIComponent(brief));
       console.log(JSON.stringify({ feature, channel: "JSON", pick: pick[0]?.lib.id, look: plan.look.name, decisions: plan.decisions, count: plan.items.length }));
@@ -129,6 +184,7 @@ if (command === "launch") {
   writeFileSync(lock, JSON.stringify({ pid: process.pid, port, source: build() }));
   process.argv = [process.execPath, "scripts/serve.ts", "--port", String(port)];
   await import("../../../scripts/serve.ts");
-} else if (command === "doctor") await doctor();
+} else if (command === "doctor") await doctor(portArg === "--after-flows");
+else if (command === "published") await published(await doctor());
 else if (command === "advice" || command === "catalog") await drive(command, await doctor());
-else throw new Error("Use launch [port], doctor, advice or catalog");
+else throw new Error("Use launch [port], doctor, advice, catalog or published");

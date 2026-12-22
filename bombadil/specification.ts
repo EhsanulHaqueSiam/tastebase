@@ -12,7 +12,7 @@ const escapes = (e: Element) => {
 
 const page = extract((s) => {
   const d = s.document;
-  const ours = /tastebase|localhost/.test(s.window.location.host) && d.contentType === "text/html";
+  const ours = (/tastebase|localhost/.test(s.window.location.host) || s.window.location.hostname === "127.0.0.1") && d.contentType === "text/html";
   const named = (e: Element) => !!(e.textContent?.trim() || e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.getAttribute("title"));
   return {
     ours,

@@ -22,6 +22,8 @@ Check that `doctor` passes on a fresh launch. Local Tester uses React and minima
 - **Restore.** Enter `slow` in "Reason for Vaul" and press Enter. The flow checks the review through a separate account read. Choose Use and verify the next bottom-sheet pick leads with Vaul and the saved reason. Press Use again and confirm removal through another account read.
 - **Read history.** Activity must contain "bottom sheet". Reviews must expose "Find a library to review". Back returns to Activity. Record the tab sequence and the saved review at both widths.
 
+Run `tastebase_record account pnpm flows local signed-in` to check the Base UI card on the Ark UI page. The test saves the library, creates a folder, hides the library and uses a new agent key for an MCP request. It checks the account after each change.
+
 ## What can go wrong
 
 Only the literal `local` target supplies the disposable cookie and agent key. The test signs in with them and operates the dashboard controls. It does not exercise OAuth. The seed has a retro-only Vaul exclusion. A global review replaces that exclusion, so clearing the review does not restore the original fixture. Discard this instance after the flow. Never use a personal account.

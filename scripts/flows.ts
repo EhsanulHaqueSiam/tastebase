@@ -50,9 +50,14 @@ async function page(tab: Tab, size: Size, path: string) {
     await tab.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers, windowsVirtualKeyCode: vk });
   };
   const type = (text: string) => tab.send("Input.insertText", { text });
+  const signIn = async (session: string) => {
+    const [name, ...value] = session.split("=");
+    await tab.send("Network.setCookie", { name, value: value.join("="), url: base, path: "/" });
+    await js(`localStorage.setItem("tastebase:account", "1")`);
+  };
   const go = async (p: string) => (await tab.send("Page.navigate", { url: base + p }), await until(`document.readyState === "complete"`, "load"), await sleep(1200));
   await go(path);
-  return { js, until, click, clickAt, center, key, type, mouse, go, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
+  return { js, until, click, clickAt, center, key, type, mouse, go, signIn, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
 }
 type P = Awaited<ReturnType<typeof page>>;
 
@@ -72,7 +77,7 @@ const scrollTo = async (p: P, y: number) => {
   return p.js<number>("scrollY");
 };
 
-const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
+const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> = {
   "sheet-layout": [DESKTOP, WIDE].map((s) => [s, "/browse", async (p) => {
     const rail = await p.js<number>(`document.querySelector("main").getBoundingClientRect().left + parseFloat(getComputedStyle(document.querySelector("main")).paddingLeft)`);
     expect(Math.abs((await p.js<number>(`document.querySelector("aside[aria-label=Jobs]").getBoundingClientRect().left`)) - rail) < 2, "the job list is not against the nav rail");
@@ -269,8 +274,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
   }]],
   ...(cookie && agentKey && {
     dashboard: [DESKTOP, PHONE].map((s): [Size, string, (p: P) => Promise<void>] => [s, "/terms", async (p) => {
-      const [name, ...value] = cookie.split("=");
-      await p.js(`document.cookie = ${JSON.stringify(`${name}=${value.join("=")}; path=/`)}; localStorage.setItem("tastebase:account", "1")`);
+      await p.signIn(cookie);
       const agent = async (need: string) => {
         const r = await fetch(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${agentKey}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "pick", arguments: { need } } }) });
         return ((await r.json()) as { result: { content: { text: string }[] } }).result.content[0]!.text;
@@ -310,37 +314,46 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
   }),
   ...(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base) && {
     "signed-in": [[DESKTOP, "/browse/ark-ui", async (p) => {
-      const me = <T>(field: string) => p.js<T>(`fetch("/api/me").then((r) => r.json()).then((m) => m.${field})`);
-      const up = await p.js<number>(`fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "flows-" + Date.now() + "@example.test", password: "flows-password-1", name: "Flows" }) }).then((r) => r.status)`);
-      if (up === 404) return console.log("      signed-in: skipped, this .env has no sign-in provider");
-      if (up === 400) return console.log("      signed-in: skipped, a production build has no email sign-up");
-      expect(up === 200, `sign-up answered ${up}`);
-      await p.js(`localStorage.setItem("tastebase:account", "1")`);
+      const keyCount = () => p.js<number>('fetch("/api/me").then(r => r.json()).then(m => m.keys.length)');
+      if (cookie) await p.signIn(cookie);
+      else {
+        const up = await p.js<number>(`fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "flows-" + Date.now() + "@example.test", password: "flows-password-1", name: "Flows" }) }).then((r) => r.status)`);
+        if (up === 404) return "No sign-in provider configured";
+        if (up === 400) return "Email sign-up is unavailable";
+        expect(up === 200, `sign-up answered ${up}`);
+        await p.js(`localStorage.setItem("tastebase:account", "1")`);
+      }
+      const before = await keyCount();
       await p.go("/browse/ark-ui");
       await p.until(`!!document.querySelector('[aria-label^="Account: "]')`, "the account button");
-      await p.click('button[aria-label^="Save "]');
-      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.saved.length > 0)`, "the heart to reach the account");
-      await p.click('button[aria-label$=" to a folder"]');
+      const saved = 'fetch("/api/me").then(r => r.json()).then(m => m.saved.includes("base-ui"))';
+      if (await p.js(saved)) {
+        await p.click('button[aria-label="Unsave Base UI"]');
+        await p.until(saved + ".then(on => !on)", "Base UI to leave saved libraries");
+      }
+      await p.click('button[aria-label="Save Base UI"]');
+      await p.until(saved, "Base UI to reach the account");
+      await p.click('button[aria-label="Add Base UI to a folder"]');
       await p.until(`!!document.querySelector('input[aria-label="New folder name"]')`, "the folder picker");
       await p.js(`(() => { const i = document.querySelector('input[aria-label="New folder name"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(i, "Flows"); i.dispatchEvent(new Event("input", { bubbles: true })); [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Create").click(); })()`);
-      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.folders.some((f) => f.name === "Flows" && f.libs.length))`, "a new folder holding the library");
+      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.folders.some((f) => f.name === "Flows" && f.libs.includes("base-ui")))`, "a new folder holding the library");
       await p.key("Escape");
       await p.until(`!document.querySelector('input[aria-label="New folder name"]')`, "the folder picker to close");
-      await p.click('button[aria-label^="Hide "]');
-      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.reviews.some((r) => r.verdict === "never"))`, "hiding to reach the account");
+      await p.click('button[aria-label="Hide Base UI from my agent"]');
+      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.reviews.some((r) => r.id === "base-ui" && r.verdict === "never"))`, "hiding to reach the account");
       await p.go("/account#key");
       await p.until(`[...document.querySelectorAll("main button")].some((b) => b.textContent === "Make a key")`, "the connect section");
       await p.js(`[...document.querySelectorAll("main button")].find((b) => b.textContent === "Make a key").click()`);
       await p.until(`[...document.querySelectorAll("main code")].some((c) => c.textContent.startsWith("tb_sk_"))`, "the new key");
       const mcp = await p.js<number>(`fetch("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + [...document.querySelectorAll("main code")].find((c) => c.textContent.startsWith("tb_sk_")).textContent }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }).then((r) => r.status)`);
       expect(mcp === 200, `/mcp answered the new key with ${mcp}`);
-      expect((await me<{ last4: string }[]>("keys")).length === 1, "the account does not list its key");
+      expect(await keyCount() === before + 1, "the account does not list its key");
     }]],
   }),
 };
 
 requireNames("flow", only, Object.keys(flows));
-let failed = 0;
+let failed = 0, skipped = 0;
 await withChrome(async (openTab) => {
   for (const [name, runs] of Object.entries(flows)) {
     if (only.length && !only.includes(name)) continue;
@@ -350,8 +363,13 @@ await withChrome(async (openTab) => {
       const t = Date.now();
       try {
         const p = await page(tab, size, path);
-        await run(p);
+        const reason = await run(p);
         if (p.errors.length) throw new Error(`console: ${p.errors[0]}`);
+        if (reason) {
+          skipped++;
+          console.log(`SKIP  ${label}: ${reason}`);
+          continue;
+        }
         console.log(`ok    ${label} (${((Date.now() - t) / 1000).toFixed(1)}s)`);
       } catch (e) {
         failed++;
@@ -362,5 +380,5 @@ await withChrome(async (openTab) => {
     }
   }
 });
-console.log(failed ? `${failed} failed` : "all flows passed");
+console.log(failed || skipped ? `${failed} failed, ${skipped} skipped` : "all flows passed");
 process.exit(failed ? 1 : 0);

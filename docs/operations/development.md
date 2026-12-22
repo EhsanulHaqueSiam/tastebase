@@ -9,6 +9,10 @@ and set `STATS_GITHUB_TOKEN` to a fine-grained token with read-only access to pu
 For a separate Cloudflare account, set `ALCHEMY_PROFILE` in `.env`. Connect the profile once
 with `sh scripts/with-env.sh pnpm alchemy profile edit --add Cloudflare`.
 
+## Verify a checkout
+
+Run [`pnpm verify`](../../.cursor/skills/verify-tastebase/SKILL.md) for a disposable production build with a synthetic account. It runs the CI checks, tests the CLI and local Worker, starts a fresh Worker for browser flows and closes both. It needs no provider login. Use `pnpm verify --quick` without Chrome or `pnpm verify --full` to include [performance tests](performance.md).
+
 ## Check the local stack
 
 Start `pnpm dev` and use the port it prints in place of 1337. To use a named development stage, set `ALCHEMY_STAGE=dev_<name>` for both launch and cleanup.
@@ -18,7 +22,7 @@ pnpm probe http://localhost:1337
 pnpm flows http://localhost:1337
 ```
 
-Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. The signed-in flow requires a
+Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. On the development server, the email sign-up flow requires a
 [sign-in provider](deploy.md#sign-in-providers) and `BETTER_AUTH_SECRET`.
 
 To fill local stats, run `curl "localhost:1337/api/dev/cron?batch=80"`.

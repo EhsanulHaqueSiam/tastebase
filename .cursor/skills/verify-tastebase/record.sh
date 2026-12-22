@@ -12,7 +12,7 @@ tastebase_record() (
   if [ -e "$PROOF/$label.argv" ]; then echo "Choose a fresh evidence label." >&2; exit 2; fi
   printf '%s\n' "$@" > "$PROOF/$label.argv"
   rc=0
-  timeout 240 "$@" > "$PROOF/$label.out" 2> "$PROOF/$label.err" || rc=$?
+  timeout -k 10 "${RECORD_TIMEOUT:-240}" "$@" > "$PROOF/$label.out" 2> "$PROOF/$label.err" || rc=$?
   printf '%s\n' "$rc" > "$PROOF/$label.exit"
   printf '%s exit %s\n' "$label" "$rc"
   exit "$rc"

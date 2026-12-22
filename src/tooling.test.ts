@@ -38,3 +38,11 @@ test("local start and teardown name the same development stage, even with a prod
     assert.doesNotMatch(run.stdout, /prod/);
   }
 });
+
+test("verification only accepts local profiles and a valid pair of unprivileged ports", () => {
+  for (const args of [["https://tastebase.design"], ["--port"], ["--port", "1023"], ["--port", "65535"], ["--quick", "--full"]]) {
+    const result = spawnSync("bash", ["scripts/verify.sh", ...args], { encoding: "utf8", timeout: 5000 });
+    assert.equal(result.status, 2, args.join(" "));
+    assert.match(result.stderr, /Usage: pnpm verify/);
+  }
+});
