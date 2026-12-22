@@ -81,6 +81,25 @@ test("plans add what the brief and the look call for, and the defaults every pag
   assert.equal(picks("neo-brutalism landing page").background, undefined);
 });
 
+test("existing dependencies are enough for both a single job and a page", () => {
+  for (const constraint of [
+    "use only what is already installed", "only use what we already have installed",
+    "without pulling in new libraries", "avoid bringing in another package",
+    "stick to the existing stack", "don’t add any more packages", "use our existing dependencies only",
+  ]) {
+    const need = "A bottom sheet, " + constraint;
+    assert.equal(pick(libraries, need).length, 0, need);
+    const p = plan(libraries, aesthetics, need);
+    assert.equal(p.items.length, 0, need);
+    assert.ok(p.decisions.length, need);
+  }
+  for (const constraint of ["no new icon libraries", "without another CSS framework", "we already have Tailwind installed", "no installs here, imports allowed on the build machine"]) {
+    const need = "A bottom sheet, " + constraint;
+    assert.equal(top(need), "vaul", need);
+    assert.equal(picks(need).interaction, "vaul", need);
+  }
+});
+
 test("an explicit install restriction leaves useful guidance and no packages", () => {
   for (const brief of [
     "A plain static privacy policy with only headings and paragraphs. No icons, no animation, no new dependencies.",
