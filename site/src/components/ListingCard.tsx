@@ -1,15 +1,3 @@
-// The card every category grid, "Recently added", "Try these", search results and article share: a 16:9 screenshot,
-// the name and two lines. Hover lifts it 4px and eases the screenshot to 1.04 (after Design Index's cards). A sponsor
-// gets the same card with a brighter ring, ↗ and "Sponsored" beside the name (the screenshot stays clean), linking
-// straight to its site with rel="sponsored". The title's link is stretched over the card, so `pills` (other articles
-// a library is in) can be links of their own, not nested anchors.
-// A screenshot that fails to load is marked by Base.astro's error listener and shows "no preview" instead. A design
-// palette shows as a strip under the screenshot; a preview clip loads and plays only while a mouse hovers (never on
-// touch or under reduced motion); a site found down greys its screenshot and wears a "Down" pill. `actions`
-// (islands only: they need hydrating) adds heart, folder, hide and the editor's pick badge over the screenshot
-// (CardActions.tsx), rendered on the client only: server-rendered, each lazy CardActions was a streamed Suspense
-// boundary that inline scripts complete, and a client navigation swaps the page in without running them, so React
-// threw every one away (144 errors on /tools).
 import { ArrowRightLeft, ArrowUpRight, Gift, ListOrdered } from "lucide-react";
 import { lazy, Suspense, useRef, useSyncExternalStore, type PointerEvent } from "react";
 import type { Pill } from "../lib/articles.ts";
@@ -27,7 +15,7 @@ type Props = { eager?: boolean; late?: boolean; compact?: boolean; where?: strin
 
 export function ListingCard({ item, sponsor, eager = false, late = false, compact = false, where = "card", pills = [], actions = false }: Props) {
   const c = sponsor ? { href: withUtm(sponsor.url, where), name: sponsor.name, description: sponsor.description, image: sponsor.image } : item;
-  const client = useSyncExternalStore(never, () => true, () => false); // false on the server and while hydrating
+  const client = useSyncExternalStore(never, () => true, () => false);
   const clip = useRef<HTMLVideoElement>(null);
   const hover = (e: PointerEvent, on: boolean) => {
     const v = clip.current;
@@ -46,8 +34,6 @@ export function ListingCard({ item, sponsor, eager = false, late = false, compac
         </Suspense>
       )}
       <div className="relative aspect-video overflow-hidden bg-s2 transition-opacity group-has-[[data-hidden]]:opacity-35">
-        {/* `late`: the screenshot waits for the page's load (Base.astro fills data-late), static pages included. That
-            can swap src before a client:visible island hydrates, so the mismatch is expected. */}
         <img
           suppressHydrationWarning
           src={late ? undefined : thumb(c.image)}

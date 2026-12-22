@@ -1,5 +1,3 @@
-// Does an agent with the MCP server and skills/tastebase/SKILL.md follow the skill's rules? One case per rule.
-// The skill eval also runs every mcp-tool-use case with the skill loaded, so the skill cannot break the basics.
 import { called, installsWith, loadsSkill, noEdits, tells, wrote, type Case } from "../shared/checks.ts";
 import { react } from "../mcp-tool-use/cases.ts";
 

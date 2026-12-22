@@ -1,6 +1,4 @@
 ---
-// Looks: every family and style as a specimen card drawn from its swatch, a detail panel per look (/looks#<id>)
-// and a compare view for up to three. Cards are static; the panel and compare render from the JSON below.
 import { Search, X } from "lucide-react";
 import Base from "../layouts/Base.astro";
 import { aesthetics, lookDetail } from "../lib/server.ts";
@@ -12,7 +10,6 @@ export const prerender = true;
 const families = aesthetics.filter((a) => !a.family);
 const groups = families.map((f) => [f, ...aesthetics.filter((a) => a.family === f.id)]);
 
-// `<` escaped so authored text can never close the script tag.
 const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, lookDetail(a)]))).replaceAll("<", "\\u003c");
 ---
 
@@ -115,7 +112,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
     const narrow = matchMedia("(max-width: 640px)");
     const st = { q: "", fam: "all", ground: "all", sel: [] as string[], open: null as string | null };
 
-    // What search reads: name, id, summary, family, brief words and references, so "like linear" finds Minimal.
     const hay = Object.fromEntries(
       Object.entries(looks).map(([id, l]) => [id, [id, l.name, l.summary, l.family ? looks[l.family]?.name : "", ...l.signals, ...l.references.map((r) => r.name)].join(" ").toLowerCase()]),
     );
@@ -135,7 +131,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
       for (const s of sections) s.hidden = !s.querySelector(".card:not([hidden])");
       empty.hidden = sections.some((s) => !s.hidden);
       empty.textContent = st.q ? `No look matches “${st.q}”. Try a mood word like calm, loud or retro.` : `No ${st.ground} look here yet.`;
-      // When the bar is stuck, bring the top of the results up under it.
       const top = list.getBoundingClientRect().top + scrollY - bar.offsetHeight - 56;
       if (scrollY > top) scrollTo({ top });
     }
@@ -170,7 +165,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
       cards.forEach((c) => c.toggleAttribute("data-current", c.dataset.look === id));
       panel.setAttribute("data-open", "");
       panel.scrollTop = 0;
-      // On phones the panel is a full sheet, so the page behind it leaves the tab order.
       if (narrow.matches) content.inert = tray.inert = true;
       history.replaceState(history.state, "", `#${id}`);
       if (focus) panel.querySelector<HTMLElement>("[data-close]")!.focus({ preventScroll: true });
@@ -253,7 +247,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
         cmp.showModal();
       } else if ("cmpClose" in d) cmp.close();
       else if ("copy" in d && st.open) {
-        // The id is the `look` argument of the MCP plan tool, so the agent never has to detect it from the name.
         navigator.clipboard?.writeText(`Plan this UI with tastebase, look: ${st.open} (${looks[st.open]!.name}).`).then(() => {
           t.textContent = "Copied";
           setTimeout(() => (t.textContent = "Copy plan prompt"), 1600);
@@ -279,7 +272,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
 <style is:global>
   .lk {
     [hidden] { display: none !important; }
-    /* The site header is transparent and fixed; a strip under it keeps cards from scrolling through it. */
     &::before { content: ""; position: fixed; z-index: 9; inset: 0 0 auto; height: 56px; background: var(--color-bg); }
     .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
     h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
@@ -302,7 +294,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
     .fam h2 { display: flex; align-items: baseline; font: italic 400 19px/24px var(--font-serif); }
     .wall { margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px 12px; }
     .card { position: relative; display: grid; gap: 7px; scroll-margin-top: 200px; }
-    /* Off-screen specimens skip layout and paint; their box keeps its 4:3 size, so filtering and scrolling stay cheap. */
     .card > .spec { content-visibility: auto; contain-intrinsic-size: auto 240px; aspect-ratio: 4 / 3; border-radius: 10px; box-shadow: 0 0 0 1px var(--color-line); transition: box-shadow 160ms, transform 160ms var(--ease-out); }
     .card:hover > .spec { box-shadow: 0 0 0 1px var(--color-line2); }
     .card:active > .spec { transform: scale(0.98); }
@@ -316,16 +307,13 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
     .add:active { transform: scale(0.94); }
     .card:hover .add, .add:focus-visible, .add[aria-pressed="true"] { opacity: 1; }
     .add[aria-pressed="true"] { color: var(--color-bg); background: var(--color-fg); }
-    /* One icon in CSS instead of two SVGs in each of ~100 cards: lucide plus, and check when pressed. */
     .add::before { content: ""; width: 15px; height: 15px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M5 12h14M12 5v14'/%3E%3C/svg%3E") center / contain no-repeat; }
     .add[aria-pressed="true"]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
     @media (hover: none) { .add { opacity: 1; } }
-    /* 28px to the eye, 44px to a finger. */
     @media (pointer: coarse) { .add::after { content: ""; position: absolute; inset: -8px; } }
     [aria-pressed="true"] .i-off, [aria-pressed="false"] .i-on { display: none; }
     .empty { padding: 60px 0; text-align: center; color: var(--color-fg3); }
 
-    /* Detail panel: right side on desktop, full sheet on phones. Below the header: <main>'s view transition traps z-index. */
     .panel { position: fixed; z-index: 30; inset: 56px 0 0 auto; width: min(440px, 100%); overflow-y: auto; overscroll-behavior: contain; background: #050505; box-shadow: -1px 0 0 var(--color-line2); visibility: hidden; transform: translateX(100%); transition: transform 200ms var(--ease-out), visibility 0s 200ms; }
     .panel[data-open] { visibility: visible; transform: none; transition: transform 240ms var(--ease-out); }
     .panel > .spec { aspect-ratio: 16 / 10; }
@@ -354,7 +342,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
     .btn.ghost { color: var(--color-fg); background: var(--color-s2); }
     a.btn { display: inline-flex; align-items: center; }
 
-    /* Compare tray and view */
     .tray { position: fixed; z-index: 20; left: 50%; bottom: 16px; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 32px); padding: 6px 6px 6px 8px; border-radius: 12px; background: #0b0b0c; box-shadow: 0 0 0 1px var(--color-line2), 0 20px 50px rgb(0 0 0 / 0.7); visibility: hidden; transform: translate(-50%, 140%); transition: transform 200ms var(--ease-out), visibility 0s 200ms; }
     .tray[data-open] { visibility: visible; transform: translate(-50%, 0); transition: transform 220ms var(--ease-out); }
     .mini { display: flex; gap: 6px; }
@@ -370,7 +357,6 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
     .cols { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(280px, 1fr); grid-template-rows: repeat(8, auto); gap: 0 16px; padding: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; }
     .col { display: grid; grid-row: span 8; grid-template-rows: subgrid; scroll-snap-align: start; }
     .col > * { padding: 12px 0; border-bottom: 1px solid var(--color-line); font-size: 13px; }
-    /* Same shape as the panel: shorter crops cut the bento and steps specimens mid-headline. */
     .col > .spec { aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: 12px; }
     .col h3 { display: flex; align-items: baseline; justify-content: space-between; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
     .col h3 button { font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--color-fg3); transition: color 160ms; }

@@ -1,5 +1,3 @@
-// Client-side: the site owner's editor's picks (id -> one-line reason), shared by every island on the page. The first
-// island that reads them fetches GET /api/picks once per page load; admins change them from a detail page (PickToggle).
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { EditorPick } from "./auth-data.ts";
@@ -19,12 +17,9 @@ function subscribe(cb: () => void) {
   return () => void subs.delete(cb);
 }
 
-/** Every editor's pick, newest first. Empty on the server and the first client render, so hydration matches. */
 export const useEditorPicks = () => useSyncExternalStore(subscribe, () => picks, () => EMPTY);
-/** This item's reason when it is an editor's pick. */
 export const useEditorPick = (id: string) => useEditorPicks().get(id);
 
-/** Picks an item with a reason, or unpicks it (`reason` null). Optimistic; undone with a toast when the server refuses. */
 export async function setEditorPick(id: string, reason: string | null) {
   const before = picks;
   const next = new Map(picks);

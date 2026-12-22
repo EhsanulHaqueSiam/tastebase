@@ -6,11 +6,9 @@ import { env } from "cloudflare:workers";
 import { aesthetics, getLibraries, planJson } from "../../lib/server.ts";
 
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
-const MAX = 1_500_000; // the page sends a JPEG at most 1024px wide, well under this
+const MAX = 1_500_000;
 const LOOKS = aesthetics.map((a) => a.id);
-// Words the plan engine reads as jobs; the model may only name these, and only when they are on screen.
 const PARTS = ["navbar", "hero", "cards", "bento grid", "charts", "data table", "chat", "buttons", "toggles", "tabs", "bottom sheet", "sidebar", "pricing", "toasts", "command menu", "code block", "icons", "3d scene", "carousel", "form", "animated text", "animated numbers", "shader background", "glass panels"] as const;
-// Each look with the first words of its summary: bare ids alone made the model answer "minimal" for everything.
 const CATALOG = aesthetics.map((a) => `${a.id}: ${a.summary.split(/\s+/).slice(0, 12).join(" ")}`).join("\n");
 const PROMPT = `You are matching a UI screenshot to the design look it was built in.
 Reply with JSON only: {"look": "<one id>", "parts": ["<part>", ...], "style": "<one sentence on its colours, type and shapes>"}.
@@ -32,7 +30,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const out = (await env.AI.run(MODEL, {
       messages: [{ role: "user", content: [{ type: "text", text: PROMPT }, { type: "image_url", image_url: { url: image } }] }],
       max_tokens: 200,
-      temperature: 0, // the same screenshot should get the same look every time
+      temperature: 0,
     })) as { response?: unknown };
     // Scout returns the JSON either parsed or as text, sometimes inside a code fence.
     const raw = out.response;

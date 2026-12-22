@@ -1,6 +1,3 @@
-// Portfolios: designers', design engineers', developers' and studios' own sites, worth studying as references for
-// layout, type, motion and case-study writing. From designeer.xyz's portfolio list, each visited and described on
-// 2026-11-28; dead ones are "reviewed" in resources.ts.
 import type { Resource } from "./resources.ts";
 
 export const portfolios: Resource[] = [

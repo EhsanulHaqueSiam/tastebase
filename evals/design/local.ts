@@ -1,4 +1,3 @@
-// A built page from any agent can run the same browser checks without a model or a recorded verdict.
 import { existsSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";

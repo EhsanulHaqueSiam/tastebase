@@ -1,5 +1,4 @@
 ---
-// Library page: the shared detail layout (live site on the right), with the notes an agent reads under "Try these".
 import { Check, CircleDollarSign, Package, X } from "lucide-react";
 import CodeTabs from "../../components/CodeTabs.tsx";
 import FolderPicker from "../../components/FolderPicker.tsx";
@@ -21,7 +20,6 @@ import { demos } from "../../components/Demos.tsx";
 import PhoneDemo from "../../components/PhoneDemo.tsx";
 import type { Library } from "../../../../src/registry/schema.ts";
 
-// Prerendered: one page per library at build time. Live adoption numbers load in the Adoption island.
 export const prerender = true;
 export const getStaticPaths = () => libraries.map((l) => ({ params: { id: l.id } }));
 
@@ -43,12 +41,11 @@ const facts: [string, string][] = [
   ["Price", lib.paid ? `Free core, ${lib.paid.price} for more` : "Free"],
 ];
 const item = libraryListing(lib);
-// The looks that pick it, and for which job: what a person deciding by look needs, and where its full picture is.
 const pickedBy = aesthetics.flatMap((a) => {
   const k = (Object.keys(a.picks) as (keyof typeof a.picks)[]).find((k) => a.picks[k]?.includes(lib.id));
   return k ? [{ a, lead: a.picks[k]![0] === lib.id }] : [];
 }).sort((x, y) => Number(y.lead) - Number(x.lead));
-const SHOWN_LOOKS = 12; // shadcn/ui is picked by most looks; the rest are a count
+const SHOWN_LOOKS = 12;
 ---
 
 <Base title={`${lib.name} · tastebase`} description={lib.tagline} shot={item.image} crumbs={[["Libraries", "/browse"], [lib.name, item.href]]}>

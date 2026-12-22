@@ -12,9 +12,9 @@ const names = (q: string) => ranked(groups, q).flatMap((g) => g.rows.map((r) => 
 test("a name match leads across groups, scattered letters drop out, and a typo in a name still finds it", () => {
   assert.deepEqual(names("beautiful ui"), ["Beautiful UI"]);
   assert.deepEqual(names("beutiful"), ["Beautiful UI"]);
-  assert.deepEqual(names("sonner"), ["Sonner", "Kobra"]); // its group moves above the kits that only mention it
-  assert.deepEqual(names("toast"), ["Kobra", "Sonner"]); // a tie keeps registry order
-  assert.deepEqual(names("anim"), ["Motion"]); // the word being typed matches as a prefix
+  assert.deepEqual(names("sonner"), ["Sonner", "Kobra"]);
+  assert.deepEqual(names("toast"), ["Kobra", "Sonner"]);
+  assert.deepEqual(names("anim"), ["Motion"]);
   assert.equal(ranked(groups, " "), groups);
   assert.deepEqual(ranked(groups.map((g) => ({ ...g, weight: g.id === "kits" ? 0.5 : 1 })), "toast").map((g) => g.id), ["feedback", "kits"]);
 });
@@ -24,6 +24,6 @@ test("a sentence matches on its content words, enough of them", () => {
   assert.deepEqual(names("chat ui for my ai agent"), ["Beautiful UI"]);
   assert.equal(wordShare("a date picker for my app", "Calendar and date picker"), 1);
   assert.equal(wordShare("nice date picker", "Calendar and date picker"), 2 / 3);
-  assert.equal(wordShare("nice date picker", "Date formatting helpers"), 0); // one of three is not enough
-  assert.equal(wordShare("for my app", "anything"), 0); // only stop words
+  assert.equal(wordShare("nice date picker", "Date formatting helpers"), 0);
+  assert.equal(wordShare("for my app", "anything"), 0);
 });

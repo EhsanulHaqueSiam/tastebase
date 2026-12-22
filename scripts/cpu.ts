@@ -1,8 +1,3 @@
-// CPU per Worker request, against the free plan's 10ms: times the code each dynamic route runs in Node, which is the
-// same V8. Workers run on slower cores than a laptop, so the budget here is half: p95 under 5ms. `pnpm cpu`.
-//   pnpm cpu --json <file>   also writes the numbers, to compare two checkouts
-// It counts this thread's CPU time, which is what Cloudflare bills, not wall time: other work on the machine moves wall
-// time by several times and CPU time by little.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -22,14 +17,12 @@ const briefs = ["iOS-feel habit tracker with a bottom sheet", "neo-brutalist lan
 const TASTE: Taste = { hide: new Set(["magic-ui", "shadcn-ui/date-picker"]), like: new Set(["sonner", "vaul"]), offLook: new Map(["minimal", "apple", "neo-brutalism", "technical"].map((l) => [l, new Set(["motion", "lucide"])])), verdicts: new Map([["visx", { verdict: "use", reason: "matches our design" }], ["phosphor", { verdict: "use", reason: "" }], ["cmdk", { verdict: "depends", reason: "only on desktop" }]]), look: "minimal", framework: "react", save: async () => {} };
 
 const cpuNow = () => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1000; };
-/** What getLibraries (site/src/lib/server.ts) makes once a minute per isolate, and hands to every request until then. */
 const merge = () => withStats(libraries, Object.fromEntries(libraries.map((l, i) => [l.id, { stars: 1000, starsWeek: i % 90 }])));
 
 type Call = { method: string; params: object };
 const tool = (name: string, args: object): Call => ({ method: "tools/call", params: { name, arguments: args } });
 const INIT: Call = { method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "cpu", version: "0" } } };
 
-/** One hosted MCP request, served the way site/src/pages/mcp.ts serves it: a fresh server on the web-standard transport. */
 async function mcpRequest(libs: typeof libraries, call: Call) {
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await createServer(libs, aesthetics, "0").connect(transport);
@@ -37,8 +30,6 @@ async function mcpRequest(libs: typeof libraries, call: Call) {
   return res.text();
 }
 
-// A cold isolate, in its own process: the warm-up the Worker runs at startup (src/warm.ts), then the merge with
-// stats, then one first request.
 const coldCalls = { initialize: INIT, plan: tool("plan", { brief: briefs[0] }), pick: tool("pick", { need: queries[0] }) };
 const cold = process.argv.indexOf("--cold");
 if (cold >= 0) {
@@ -56,14 +47,13 @@ const report = (name: string, ms: number[], budget: number) => {
   ms.sort((a, b) => a - b);
   const row = { name, p50: ms[Math.floor(ms.length / 2)]!, p95: ms[Math.floor(ms.length * 0.95)]!, budget };
   rows.push(row);
-  // A cold start is a handful of processes, so its median is the number; a p95 of seven is its worst run.
   const over = (budget === COLD_BUDGET ? row.p50 : row.p95) > budget;
   console.log(`${name.padEnd(30)} p50 ${row.p50.toFixed(2).padStart(6)}ms  p95 ${row.p95.toFixed(2).padStart(6)}ms${over ? `  <-- over the ${budget}ms budget` : ""}`);
   return !over;
 };
 
 async function time(name: string, run: (i: number) => unknown, n = 200) {
-  for (let i = 0; i < 40; i++) await run(i); // warm, as an isolate is after its first requests
+  for (let i = 0; i < 40; i++) await run(i);
   const ms: number[] = [];
   for (let i = 0; i < n; i++) {
     const t = cpuNow();
@@ -73,7 +63,6 @@ async function time(name: string, run: (i: number) => unknown, n = 200) {
   return report(name, ms, BUDGET);
 }
 
-/** One MCP tool call on a fresh server, without the HTTP layer; `taste` as an agent key brings it. */
 const call = (name: string, args: (i: number) => Record<string, unknown>, taste?: Taste) => async (i: number) => {
   const [a, b] = InMemoryTransport.createLinkedPair();
   await createServer(libs, aesthetics, "0", undefined, taste).connect(a);
@@ -96,12 +85,9 @@ ok.push(
   await time("GET /api/pick", (i) => tastedPick(libs, aesthetics, q(i), { limit: 5 })),
   await time("GET /api/pick (taste)", (i) => tastedPick(libs, aesthetics, q(i), { limit: 5 }, TASTE)),
   await time("GET /api/plan", (i) => plan(libs, aesthetics, brief(i))),
-  // The dashboard's "try your agent" with a full taste: a saved look, hides, hearts and an off-look mark that replans.
   await time("POST /api/try (taste)", (i) => planAnswer(libs, aesthetics, { brief: brief(i) }, TASTE)),
-  // The dashboard's home: a pick for each of its twelve jobs, and the plan's base kit.
   await time("GET /api/stack (taste)", () => stack(libs, aesthetics, TASTE)),
   await time("GET /api/libs", () => JSON.stringify({ libs: libs.map((l) => ({ id: l.id, name: l.name, tagline: l.tagline, kind: l.kind, search: l.useFor.join(" ") })), resources: resources.map((r) => ({ id: r.id, name: r.name, goodFor: r.goodFor, kind: r.kind })) })),
-  // Once a minute per isolate the merge hands the engine new library objects; the request that pays for it.
   await time("first pick after a stats merge", (i) => pick(merge(), q(i))),
   await time("first plan after a stats merge", (i) => plan(merge(), aesthetics, brief(i))),
   await time("MCP plan", call("plan", (i) => ({ brief: brief(i) }))),

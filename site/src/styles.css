@@ -8,7 +8,6 @@
 @font-face { font-family: "General Sans"; font-weight: 600; font-style: normal; font-display: swap; src: url("/_fonts/general-sans-600.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-weight: 400 500; font-style: normal; font-display: swap; src: url("/_fonts/jetbrains-mono-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face { font-family: "Instrument Serif"; font-weight: 400; font-style: italic; font-display: swap; src: url("/_fonts/instrument-serif-italic-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-/* /looks only: the words its sketches use. */
 @font-face { font-family: "Caveat"; font-weight: 600; font-style: normal; font-display: swap; src: url("/_fonts/caveat-600-subset.woff2") format("woff2"); unicode-range: U+21, U+2d, U+30-34, U+41-49, U+4b, U+4d-50, U+52-56, U+59, U+61-65, U+67-69, U+6b-70, U+72-77, U+79, U+25b6; }
 @font-face { font-family: "Silkscreen"; font-weight: 400; font-style: normal; font-display: swap; src: url("/_fonts/silkscreen-subset.woff2") format("woff2"); unicode-range: U+21, U+2d, U+30-34, U+41-49, U+4b, U+4d-50, U+52-56, U+59, U+61-65, U+67-69, U+6b-70, U+72-77, U+79, U+25b6; }
 
@@ -34,13 +33,11 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
-  /* spring with ~8% overshoot, sampled for CSS; use with 800ms */
   --spring: linear(0, 0.024, 0.086, 0.174, 0.278, 0.388, 0.5, 0.606, 0.704, 0.791, 0.866, 0.929, 0.979, 1.018, 1.047, 1.066, 1.078, 1.083, 1.083, 1.079, 1.073, 1.065, 1.056, 1.047, 1.037, 1.029, 1.021, 1.014, 1.009, 1.004, 1, 0.997, 0.995, 0.994, 0.993, 0.993, 0.993, 0.994, 0.995, 0.997, 1);
 }
 
 :root { --drop: rgb(0 0 0 / 0.5); --drop-lift: rgb(0 0 0 / 0.8); }
 
-/* Light theme (ThemeToggle.tsx): every token gets a light value; accents darken so they still read on white. */
 :root[data-theme="light"] {
   --color-bg: #fff;
   --color-s1: #f7f7f8;
@@ -66,14 +63,11 @@ html { background: var(--color-bg); color: var(--color-fg); color-scheme: dark; 
 body { font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 ::selection { background: rgb(91 124 255 / 0.4); }
 :focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; border-radius: 8px; }
-/* The skip link's target: a ring around the whole page would say nothing. */
 main:focus-visible { outline: none; }
 
-/* press feedback for anything tappable */
 .press { transition: transform 160ms var(--ease-out), background-color 200ms, color 200ms, box-shadow 250ms var(--ease-out); }
 .press:active { transform: scale(0.97); }
 
-/* one-shot light sweep across primary buttons on hover */
 .sweep { position: relative; overflow: hidden; isolation: isolate; }
 .sweep::after {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
@@ -82,7 +76,6 @@ main:focus-visible { outline: none; }
 }
 @media (hover: hover) { .sweep:hover::after { transform: translateX(130%); transition: transform 700ms var(--ease-out); } }
 
-/* pointer spotlight on cards: --x/--y set from JS while hovered */
 .spot { position: relative; isolation: isolate; }
 .spot::before {
   content: ""; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0;
@@ -91,7 +84,6 @@ main:focus-visible { outline: none; }
 }
 .spot:hover::before { opacity: 1; }
 
-/* segmented control: buttons with aria-pressed (Atlas view, Looks ground, shelf sort) */
 .seg { display: inline-flex; flex: none; gap: 2px; border-radius: 9px; background: var(--color-s2); padding: 2px; }
 .seg button { border-radius: 7px; padding: 4px 10px; font-size: 12.5px; font-weight: 500; white-space: nowrap; color: var(--color-fg2); transition: background-color 200ms, color 200ms; }
 .seg button:hover { color: var(--color-fg); }
@@ -104,14 +96,11 @@ main:focus-visible { outline: none; }
   *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
 }
 
-/* Notes rise in, row by row, on each library page. */
 .rise > * { animation: rise 420ms var(--ease-out) both; }
 .rise > *:nth-child(2) { animation-delay: 40ms; } .rise > *:nth-child(3) { animation-delay: 80ms; }
 .rise > *:nth-child(4) { animation-delay: 120ms; } .rise > *:nth-child(n + 5) { animation-delay: 160ms; }
 @keyframes rise { from { opacity: 0; transform: translateX(8px); } }
 
-/* Rail tooltip (Rail.tsx): transitions.dev "Tooltip open/close", turned to travel vertically beside the rail. One bubble
-   for the whole rail: a delayed fade and scale in, out at once, and moving to a neighbour tweens instead of re-popping. */
 :root {
   --tt-in-dur: 150ms; --tt-out-dur: 50ms; --tt-scale: 0.98; --tt-delay: 80ms; --tt-in-ease: ease-out; --tt-out-ease: ease-out;
   --tt-move-dur: 160ms; --tt-move-ease: cubic-bezier(0.22, 1, 0.36, 1); --tt-bg: var(--color-s3); --tt-fg: var(--color-fg);
@@ -130,8 +119,6 @@ main:focus-visible { outline: none; }
 .t-tt-text { white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .t-tt { transition: none !important; } }
 
-/* Segmented controls: transitions.dev "Tabs sliding". The script in Base.astro adds one pill per .seg and moves it to the
-   pressed button; the button itself stays clear so the pill reads as the selection. */
 .seg { position: relative; }
 .seg > button { position: relative; z-index: 1; }
 .seg[data-pill] > button[aria-pressed="true"] { background: transparent; }
@@ -141,7 +128,6 @@ main:focus-visible { outline: none; }
 }
 @media (prefers-reduced-motion: reduce) { .t-tabs-pill { transition: none !important; } }
 
-/* Save heart (SaveButton in LibCard.tsx): the bloom and confetti of Bencho's Like block (MIT, bencho.dev), without its count. */
 .lk-heart { position: relative; display: grid; place-items: center; }
 .lk-glyph { position: relative; z-index: 1; display: grid; }
 .lk-glyph[data-on] { animation: lk-heart 760ms cubic-bezier(0.3, 1.6, 0.4, 1) both; }
@@ -156,7 +142,6 @@ main:focus-visible { outline: none; }
 @keyframes lk-dot { 0% { translate: 10px var(--side); scale: 1; opacity: 0; } 12% { opacity: 1; } 100% { translate: calc(15px + var(--fly) * 12px + var(--far)) calc(var(--side) * 1.6); scale: 0; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .lk-glyph[data-on], .lk-bloom, .lk-spoke i { animation: none; } .lk-burst { display: none; } }
 
-/* Arrow button (ArrowLink in fx.tsx): on hover the arrow leaves right, a new one enters left, the label moves over. */
 .cta { --d: 620ms; --e: cubic-bezier(0.2, 1, 0.25, 1); position: relative; display: inline-flex; align-items: center; overflow: hidden; isolation: isolate; border-radius: 999px; padding: 0 40px 0 18px; font-weight: 500; transition: transform 160ms var(--ease-out); }
 .cta:active { transform: scale(0.97); }
 .cta > * { transition: transform var(--d) var(--e); }
@@ -171,7 +156,6 @@ main:focus-visible { outline: none; }
   .cta:hover > svg:last-of-type { transform: translate(100%, -50%); transition-delay: 0ms; }
 }
 
-/* Page entry, once per page load: the header fades in from blur, titles rise out of blur, then content rises in. */
 body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 .enter { animation: enter 900ms var(--ease-quart) backwards; }
 .enter-late { animation: enter-late 800ms var(--spring) 360ms backwards; }
@@ -184,13 +168,10 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(0.99); } }
 
-/* A detail page framed by /browse's sheet (DetailSheet.tsx; Base.astro sets data-embed): the page alone, filling the
-   frame, without the site's header, rail, tab bar, footer or floating controls. */
 [data-embed] :is([data-shell="header"], [data-shell="rail"], [data-shell="frame"], [data-shell="tabbar"], [data-footer], [data-chrome], [data-skip]) { display: none !important; }
 [data-embed] [data-shell="main"] { padding: 0; }
 [data-embed] [data-detail] { padding-top: 0; height: 100svh; }
 
-/* Shelf card quick actions: shown on hover or focus where there is hover, always on touch, in place of the kind label. */
 @media (hover: hover) {
   .card-acts { opacity: 0; transition: opacity 300ms var(--ease-out); }
   .group:hover .card-acts, .card-acts:focus-within { opacity: 1; }
@@ -199,7 +180,6 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 }
 @media (hover: none) { .card-kind { display: none; } }
 
-/* Header search (HeaderSearch.tsx): grows on a spring, panes swap through a blur. */
 .island { position: relative; height: 34px; width: 36px; border-radius: 10px; overflow: clip; background: color-mix(in srgb, var(--color-fg) 5%, transparent); box-shadow: inset 0 0 0 1px var(--color-line); backdrop-filter: blur(12px); transition: width 800ms var(--spring), box-shadow 200ms var(--ease-quart); }
 @media (min-width: 640px) { .island { width: 116px; } }
 .island:hover { box-shadow: inset 0 0 0 1px var(--color-line2); }
@@ -207,7 +187,6 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 .island-pane { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; border-radius: inherit; transition: opacity 500ms var(--ease-quart), filter 500ms var(--ease-quart); }
 .island[data-open] > button, .island:not([data-open]) > label { opacity: 0; filter: blur(6px); pointer-events: none; }
 
-/* Icon hover motion in the lucide-animated style: an icon's [data-anim] plays once when its .anim-host is hovered. */
 [data-anim] > svg { transform-box: fill-box; transform-origin: center; }
 [data-anim="ring"] > svg { transform-origin: 50% 0; }
 @media (hover: hover) {
@@ -225,7 +204,6 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 @keyframes ic-nudge { 40% { transform: translate(2px, -2px); } }
 @keyframes ic-draw { from { stroke-dashoffset: 40; } }
 
-/* Waiting on a screenshot match (Match.tsx): transitions.dev "Shimmer text". It only runs while the request is out. */
 :root { --shimmer-base: var(--color-fg3); --shimmer-highlight: var(--color-fg); --shimmer-band: 250%; --shimmer-dur: 1.6s; --shimmer-ease: linear; }
 .t-shimmer { position: relative; display: inline-block; color: var(--shimmer-base); }
 .t-shimmer::before {
@@ -237,8 +215,6 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 @keyframes t-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .t-shimmer::before { animation: none !important; } }
 
-/* ⌘B and the detail pill's sidebar toggle (lib/nav.ts toggleNav) hide the desktop rail so the page gets the room.
-   Remembered in localStorage; Base.astro puts the attribute back after every navigation, which replaces <html>'s. */
 [data-shell] { transition: translate 300ms var(--ease-out), left 300ms var(--ease-out), padding 300ms var(--ease-out); }
 @media (min-width: 1024px) {
   [data-rail-hidden] [data-shell="rail"] { translate: -100% 0; }
@@ -257,11 +233,8 @@ body > header > * { animation: blur-in 900ms var(--ease-quart) backwards; }
 ::view-transition-old(shell-header), ::view-transition-old(shell-rail), ::view-transition-old(shell-frame), ::view-transition-old(shell-tabbar) { display: none; }
 ::view-transition-new(shell-header), ::view-transition-new(shell-rail), ::view-transition-new(shell-frame), ::view-transition-new(shell-tabbar) { animation: none; }
 
-/* The palette's input sits in a field that is already the focus state. */
 [cmdk-input]:focus-visible { outline: none; }
 
-/* The sign-in dialog (AccountButton.tsx): a native <dialog> in the top layer. The page under it stays put (no scroll, the
-   scrollbar's space kept), and it settles in under 200ms. */
 html:has(dialog.tb-dialog[open]) { overflow: hidden; scrollbar-gutter: stable; }
 dialog.tb-dialog[open] { animation: dlg-in 180ms var(--ease-out); }
 dialog.tb-dialog[open]::backdrop { animation: dlg-fade 180ms ease-out; }

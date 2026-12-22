@@ -1,6 +1,3 @@
-// Build-time: the /best roundups and /alternatives comparisons, written from registry data only (taglines, useFor,
-// avoidWhen, alternatives, paid, frameworks, license), so they stay as right as the entries. Order is registry order,
-// which is curated best-first within a kind. Every page is prerendered.
 import { libraries } from "../../../src/registry/index.ts";
 import type { Kind, Library } from "../../../src/registry/schema.ts";
 import { AUTHOR, ORIGIN } from "./site.ts";
@@ -18,18 +15,16 @@ export type Article = {
   rows: Row[];
   faqs: Faq[];
   related: { label: string; href: string }[];
-  /** "Best motion libraries" for a roundup; the library's own page for a comparison. */
   parent: { label: string; href: string };
 };
 
-const MIN = 3; // a roundup or comparison needs at least this many entries to be worth a page
+const MIN = 3;
 const ROUNDUP_MAX = 12;
 const FW: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte", solid: "Solid", angular: "Angular", vanilla: "plain JavaScript", "react-native": "React Native" };
 const OPEN = /\b(MIT|Apache|BSD|ISC|MPL|GPL|LGPL|AGPL|OFL|CC0|Unlicense|0BSD)\b/i;
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-/** How a roundup names a kind, plural and singular. */
 const NOUN: Record<Kind, [string, string]> = {
   "component-kit": ["component kits", "component kit"],
   primitives: ["headless UI primitives", "primitives library"],
@@ -82,7 +77,7 @@ function roundupFaqs(k: Kind, libs: Library[], free: boolean): Faq[] {
 
 function roundup(k: Kind, free: boolean): Article | undefined {
   const all = (byKind.get(k) ?? []).filter((l) => !free || !l.paid);
-  if (all.length < MIN || (free && all.length === byKind.get(k)!.length)) return undefined; // "best free" only when some are paid
+  if (all.length < MIN || (free && all.length === byKind.get(k)!.length)) return undefined;
   const libs = all.slice(0, ROUNDUP_MAX);
   const slug = `best-${free ? "free-" : ""}${noun(k).toLowerCase().replace(/[^a-z0-9]+/g, "-")}`;
   const title = `Best ${free ? "free " : ""}${noun(k)}`;
@@ -138,8 +133,6 @@ const kindsWithLibs = [...byKind.keys()];
 export const roundups = kindsWithLibs.flatMap((k) => [roundup(k, false), roundup(k, true)].filter((a): a is Article => !!a));
 export const comparisons = libraries.flatMap((l) => comparison(l) ?? []);
 
-// Related chips: a roundup links its free/full twin and the comparisons of its top picks; a comparison links the
-// comparisons of its alternatives and the roundup for its kind.
 for (const a of roundups) {
   const twin = roundups.find((b) => b !== a && b.libs[0]?.kind === a.libs[0]?.kind);
   a.related = [...(twin ? [{ label: twin.title, href: twin.path }] : []), ...a.libs.slice(0, 4).filter(hasAlternatives).map((l) => ({ label: `${l.name} alternatives`, href: `/alternatives/${altSlug(l)}` }))];
@@ -150,16 +143,11 @@ for (const a of comparisons) {
 }
 
 
-/** The byline every article carries: the first day these pages went up, not the build date. */
 export const PUBLISHED = "2026-11-21";
 
-/** A link under a card to another article the library is in (ListingCard.tsx). */
 export type Pill = { href: string; label: string; icon: "alternatives" | "free" | "best" };
 const MAX_PILLS = 3;
 
-/** The other articles `lib` appears in, for the pills under its card on `current` (after Design Index): its own
- *  alternatives page first, then roundups and comparisons it is in. The broad "best free" roundups show only when
- *  nothing more specific does. */
 export function pillsFor(lib: Library, current: string): Pill[] {
   const own: Pill[] = hasAlternatives(lib) ? [{ href: `/alternatives/${altSlug(lib)}`, label: `${lib.name} alternatives`, icon: "alternatives" }] : [];
   const inIt = (a: Article) => a.libs.includes(lib);
@@ -170,7 +158,6 @@ export function pillsFor(lib: Library, current: string): Pill[] {
   return (specific.length ? specific : free.filter((p) => p.href !== current)).slice(0, MAX_PILLS);
 }
 
-/** Article, BreadcrumbList, ItemList and FAQPage for one article, as one JSON-LD graph. */
 export function articleJsonLd(a: Article) {
   const section = a.kind === "best" ? { name: "Best of", path: "/best" } : { name: "Alternatives", path: "/alternatives" };
   return {

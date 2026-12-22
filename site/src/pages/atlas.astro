@@ -1,5 +1,4 @@
 ---
-// Atlas: every library grouped by look, as islands or a moodboard, with free vs paid and what each one ships.
 import { chain, groupByLook, islands, ISLAND, lookAffinity, partsMatrix, paywalled, type Group } from "../../../src/atlas.ts";
 import { resourceKinds, resources } from "../../../src/registry/resources.ts";
 import type { Kind, Library } from "../../../src/registry/schema.ts";
@@ -11,7 +10,6 @@ import { aesthetics, libraries } from "../lib/server.ts";
 export const prerender = true;
 
 const aff = lookAffinity(libraries);
-// Libraries are tagged with families, so groups and their best-free picks come from families, not named styles.
 const families = aesthetics.filter((a) => !a.family);
 const kindsHere = [...new Set(libraries.map((l) => l.kind))].filter((k) => libraries.filter((l) => l.kind === k).length >= 2);
 const tabs: { id: "all" | Kind; label: string; libs: Library[] }[] = [
@@ -23,13 +21,11 @@ const views = tabs.map((t) => {
   return { ...t, groups, map: islands(groups, aff), mood: chain(groups, aff), matrix: t.id === "all" ? undefined : partsMatrix(t.libs) };
 });
 const title = (g: Group) => g.looks.join(" / ");
-// Resources listed in category order; the filter above the table narrows to one category.
 const resKinds = (Object.keys(resourceKinds) as (keyof typeof resourceKinds)[]).filter((k) => resources.some((r) => r.kind === k));
 const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.length ?? 0] as const;
 ---
 
 <Base title="Atlas · tastebase" description="Every library grouped by look: what looks alike sits together, with what is free and what each one ships.">
-  {/* Island sizes set once here: define:vars wrote them inline on every element (~1 MB of the page). */}
   <div class="atlas mx-auto max-w-[1240px] px-4 pt-20 pb-24" data-view="islands" style={`--chip:${ISLAND.chip}px;--row:${ISLAND.row}px;--head:${ISLAND.head}px;--padx:${ISLAND.padX}px;--pady:${ISLAND.padY}px`}>
     <div class="enter flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -135,7 +131,6 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
                         {v.matrix.rows.map((r) => (
                           <tr class:list={[paywalled(r.lib) && "t-paid"]}>
                             <th scope="row"><a href={`/browse/${r.lib.id}`}><img src={`/marks/${r.lib.id}.png`} alt="" width="16" height="16" loading="lazy" />{r.lib.name}</a></th>
-                            {/* One element per cell (the dot is CSS): these tables are most of the page's HTML. */}
                             {r.cells.map((c) => <td class={c ?? "none"}>{c && <span class="sr-only">{c}</span>}</td>)}
                           </tr>
                         ))}
@@ -174,7 +169,6 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
       </div>
       <table class="rtbl">
         <thead><tr><th scope="col">Name</th><th scope="col">Good for</th><th scope="col">Cost</th><th scope="col">With your agent</th></tr></thead>
-        <!-- Rows load from /atlas-rows (atlas-rows.html, served without the .html) when the tab first opens (atlas-rows.html.ts). -->
         <tbody data-rows></tbody>
       </table>
       </template>
@@ -182,13 +176,11 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
   </div>
 
   <script>
-    // Tabs, view and the free filter. View and filter persist per viewer; storage can be blocked, which is fine.
     function setup() {
       const root = document.querySelector<HTMLElement>(".atlas");
       if (!root) return;
       const store = (k: string, v?: string) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
       const press = (attr: string, val: string) => root.querySelectorAll<HTMLButtonElement>(`[${attr}]`).forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute(attr) === val)));
-      // Hidden tabs and every moodboard ship as <template>s (28k nodes otherwise); each is built in on first use.
       const current = () => root.querySelector<HTMLElement>("[data-panel]:not([hidden])");
       const build = (scope: ParentNode | null, sel: string) => scope?.querySelectorAll<HTMLTemplateElement>(sel).forEach((t) => t.replaceWith(t.content));
       const view = (v: string) => {
@@ -200,7 +192,6 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
         press("data-rkind", k);
         root.querySelectorAll<HTMLElement>("tr[data-kind]").forEach((tr) => tr.toggleAttribute("hidden", k !== "all" && tr.dataset.kind !== k));
       };
-      // #resources/tools opens the Resources tab filtered to one category.
       const tab = () => {
         const [id, sub] = location.hash.slice(1).split("/");
         const t = root.querySelector(`[data-panel="${CSS.escape(id)}"]`) ? id : "component-kit";
@@ -220,9 +211,7 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
         root.querySelectorAll<HTMLElement>("[data-panel]").forEach((p) => p.toggleAttribute("hidden", p.dataset.panel !== t));
         root.querySelectorAll<HTMLElement>("[data-tab]").forEach((a) => a.toggleAttribute("aria-current", a.dataset.tab === t));
       };
-      // Switching tabs keeps the scroll position; the hash still makes each tab linkable.
       root.querySelectorAll<HTMLAnchorElement>("[data-tab]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); history.replaceState(null, "", a.hash); tab(); }));
-      // Delegated: the resource filter is built in with its tab, after this runs.
       root.addEventListener("click", (e) => {
         const b = (e.target as Element).closest<HTMLElement>("[data-rkind]");
         if (b) { history.replaceState(null, "", b.dataset.rkind === "all" ? "#resources" : `#resources/${b.dataset.rkind}`); rkind(b.dataset.rkind!); }
@@ -232,11 +221,10 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
       view(store("atlas:view") === "mood" ? "mood" : "islands");
       free(store("atlas:free") === "1" ? "1" : "0");
       tab();
-      window.onhashchange = tab; // one handler even after client-side navigations back here
-      // One shared screenshot preview for every chip, placed above the hovered one (below it near the top edge).
+      window.onhashchange = tab;
       const tip = root.querySelector<HTMLImageElement>("img.tip")!;
       if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        let over: string | undefined; // the screenshot of the chip under the pointer, if any
+        let over: string | undefined;
         tip.onload = () => (tip.hidden = tip.getAttribute("src") !== over);
         root.addEventListener("pointerover", (e) => {
           const chip = (e.target as Element).closest<HTMLElement>(".chip[data-shot]");
@@ -245,13 +233,11 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
           const r = chip.getBoundingClientRect();
           tip.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 252))}px`;
           tip.style.top = `${r.top > 170 ? r.top - 156 : r.bottom + 6}px`;
-          // A new screenshot shows once it has loaded, never the previous chip's in the meantime.
           if (tip.getAttribute("src") === chip.dataset.shot) tip.hidden = false;
           else { tip.hidden = true; tip.src = chip.dataset.shot!; }
         });
         root.addEventListener("pointerleave", () => ((over = undefined), (tip.hidden = true)));
         const off = new AbortController();
-        // capture: also hides it when the islands map itself scrolls sideways.
         addEventListener("scroll", () => (tip.hidden = true), { passive: true, capture: true, signal: off.signal });
         document.addEventListener("astro:before-swap", () => off.abort(), { once: true });
       }
@@ -266,9 +252,8 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
   .tabs a:hover, .tabs a[aria-current] { color: var(--color-fg); }
   .tabs a[aria-current] { border-color: var(--color-fg); }
   .tabs small, .ghead small { margin-left: 5px; color: var(--color-fg3); font-variant-numeric: tabular-nums; font-size: 12px; }
-  /* Panels other than the default ship hidden, so their images never load until the tab opens. */
   .panel[hidden] { display: none; }
-  .panel { scroll-margin-top: 112px; } /* hash jumps land below the fixed header and sticky tabs */
+  .panel { scroll-margin-top: 112px; }
   [data-view="islands"] [data-only="mood"], [data-view="mood"] [data-only="islands"] { display: none; }
 
   .ghead h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 400 16px/22px var(--font-serif); text-transform: capitalize; }
@@ -315,7 +300,6 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
   .legend i { display: inline-block; width: 10px; height: 10px; margin-right: -8px; border-radius: 2px; }
   @media (max-width: 640px) { .bar { grid-template-columns: 120px 1fr 56px; } .price { display: none; } }
 
-  /* relative: the cells' absolutely positioned sr-only labels must scroll with the table, not widen the page */
   .mx-wrap { position: relative; overflow-x: auto; }
   .mx { border-collapse: collapse; font-size: 12.5px; }
   .mx thead th { height: 96px; vertical-align: bottom; padding: 0 0 8px; font-weight: 500; color: var(--color-fg3); }
@@ -348,7 +332,6 @@ const partCount = (l: Library) => [l.parts?.free.length ?? 0, l.parts?.paid?.len
   .rtbl :global(a:hover) { text-decoration: underline; text-underline-offset: 3px; }
   @media (max-width: 700px) { .rtbl th:nth-child(2), .rtbl :global(td:nth-child(2)) { display: none; } }
 
-  /* Narrow screens: islands stack in similarity order instead of floating on a canvas. */
   @media (max-width: 760px) {
     .isles { display: flex; flex-direction: column; gap: 10px; height: auto !important; min-width: 0 !important; padding: 10px; background-image: none; }
     .isle { position: static; width: auto !important; height: auto !important; }

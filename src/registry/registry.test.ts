@@ -54,10 +54,6 @@ test("entries sharing a repo or npm package mark all but one with partOf, so sta
   assert.deepEqual([...owners].filter(([, ids]) => ids.length > 1), []);
 });
 
-// A library that cannot be reached by the jobs it lists is dead weight, however good its entry reads. Every rival
-// is made to trend, so a library that only wins on a tie fails here before it fails for a user. Reached means offered
-// by pick, or by a plan as a pick or an alternative: a kit is a plan's base, not the answer to one job.
-// shortcut: 89 of the jobs libraries list do not offer them yet; the ceiling only goes down, lower it as rows are fixed.
 const STRANDED = 89;
 test("every library is offered for the jobs it claims, even while its rivals trend", () => {
   const unreached: string[] = [];
@@ -78,12 +74,10 @@ test("every library is offered for the jobs it claims, even while its rivals tre
 });
 
 test("usage is written against the package the entry names", () => {
-  // These install through their own CLI and are then imported from the project, so there is no package to name.
   const cli = ["shadcn-ui", "shadcn-vue", "shadcn-svelte", "boardui", "expokit", "spartan-ng", "transitions-dev"];
   assert.deepEqual(libraries.filter((l) => l.npm && !l.usage.includes(l.npm)).map((l) => l.id), cli);
 });
 
-// The site shows every library with a screenshot of how it looks and its icon; an entry without them looks broken.
 test("every library has a screenshot and an icon for the site", () => {
   const missing = libraries.flatMap((l) => [`shots/${l.id}.webp`, `marks/${l.id}.png`].filter((f) => !existsSync(new URL(`../../site/public/${f}`, import.meta.url))));
   assert.deepEqual(missing, [], "run pnpm capture <id>");

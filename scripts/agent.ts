@@ -1,11 +1,3 @@
-// What a task costs an agent, over every way it reaches tastebase: the journeys in evals/journeys (calls, tokens and
-// whether the answer is right), timed through the CLI signed out, the hosted server, the hosted server with an agent
-// key, and the CLI signed in, which relays to it.
-//   pnpm agent                 the CLI alone, offline
-//   pnpm agent local           all four, against the copy `pnpm serve` runs
-//   pnpm agent <preview url>   the hosted server too; TASTEBASE_KEY adds the two signed-in ways, without saving taste
-// Exits 1 when an answer is wrong or over its token budget, a call is slower than --p95 ms (default 300), or the CLI takes
-// longer than --start ms (default 800) to start.
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,8 +21,6 @@ function http(name: string, base: string, key?: string): Way {
   return { name, keyed: !!key, close: () => {}, send: async (method, params) => (await fetch(`${base}/mcp`, { method: "POST", headers, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json() as Promise<Rpc> };
 }
 
-/** The built CLI, as `npx tastebase` runs it. Its config folder is an empty one, so a key saved on this machine is never
- *  used: a signed-in CLI relays every call to production. */
 async function cli(name: string, base?: string, key?: string): Promise<Way> {
   const config = mkdtempSync(join(tmpdir(), "tastebase-agent-"));
   const { TASTEBASE_KEY: _, TASTEBASE_URL: __, ...env } = process.env;
@@ -60,7 +50,6 @@ async function cli(name: string, base?: string, key?: string): Promise<Way> {
 const ways: Way[] = [await cli("CLI", to?.base)];
 if (to) ways.push(http("hosted", to.base));
 if (to?.key) ways.push(http("hosted + key", to.base, to.key), await cli("CLI signed in", to.base, to.key));
-// Saving taste writes to the key's account: only the local copy's is ours to change.
 const mine = args[0] === "local";
 
 let bad = 0;
@@ -76,7 +65,6 @@ for (const j of journeys) {
   const cells: string[] = [], problems: string[] = [];
   let cost = { calls: j.calls.length, tokens: 0 };
   for (const w of ways) {
-    // Taste is saved only with a key, and stars come from the server's hourly stats, which the offline CLI does not have.
     if ((saves && !(w.keyed && mine)) || (trends && !to && w.name === "CLI")) { cells.push("-".padStart(14)); continue; }
     const times: number[] = [];
     for (let r = 0; r < RUNS; r++) {
@@ -89,7 +77,6 @@ for (const j of journeys) {
         return m.result?.content?.[0]?.text ?? "";
       };
       const c = await replay(j, ask);
-      // A key's own taste may move a pick, which is its job; the token budget and the plain answers are for everyone.
       if (!w.keyed || saves) problems.push(...c.problems.map((p) => `${w.name}: ${p}`));
       if (!cost.tokens) cost = c;
       times.push(total);

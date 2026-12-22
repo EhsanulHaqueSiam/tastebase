@@ -1,7 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { ArrowLink, CopyButton, Magnetic, Rise } from "./fx.tsx";
 
-/** Install section: hosted MCP first (no install), npx as the offline option, and a real plan answer. */
 export default function Setup({ commands, sample }: { commands: string[]; sample: string }) {
   return (
     <section id="mcp" className="mx-auto max-w-6xl px-4 py-24">

@@ -1,4 +1,3 @@
-// The local tool adapter for a scratch project. Each invocation uses the same stateless server as a hosted request.
 import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

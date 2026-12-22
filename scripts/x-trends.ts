@@ -1,8 +1,3 @@
-// Daily "Trending on X" job: reads each account in src/xtrends.ts through the treg CLI (about $0.00065 an account) and
-// posts the raw posts to <site>/api/x, which scores them and stores the result. Runs from the T3 scheduled task on the
-// Mac, where `treg` is logged in. --dry prints the ranking instead of posting.
-//
-//   X_INGEST_TOKEN=... node --experimental-strip-types scripts/x-trends.ts [--dry] [--site https://...]
 import { execFileSync } from "node:child_process";
 import { libraries } from "../src/registry/index.ts";
 import { scoreX, xAccounts, type XPost } from "../src/xtrends.ts";
@@ -20,7 +15,7 @@ for (const handle of xAccounts) {
     posts.push(...rows.filter((r) => !r.is_repost).map(({ text, url, likes, created }) => ({ text, url, likes, created })));
     console.error(`@${handle}: ${rows.length} posts`);
   } catch (e) {
-    console.error(`@${handle}: failed (${(e as Error).message.split("\n")[0]})`); // one account down must not sink the run
+    console.error(`@${handle}: failed (${(e as Error).message.split("\n")[0]})`);
   }
 }
 

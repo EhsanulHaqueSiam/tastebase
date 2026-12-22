@@ -1,6 +1,3 @@
-// Finds: single pieces of motion and interface work posted on X, picked by designeer.xyz (its "finds") and described
-// here in our own words from each post's video still. `url` is the original post; `shotFrom` the still the site's card
-// shows, since X pages cannot be screenshotted signed out. Credit goes to the creator by handle. Checked 2026-11-28.
 import type { Resource } from "./resources.ts";
 
 export const finds: Resource[] = [

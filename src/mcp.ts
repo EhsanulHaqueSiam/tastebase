@@ -1,5 +1,3 @@
-// MCP server: five tools (six with capture), compact text answers. Text, not JSON, because agents read it and it costs fewer tokens.
-
 import { decisions, matchesSeatMap, noInstall } from "./decisions.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
@@ -13,7 +11,6 @@ import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, 
 
 export type { Taste } from "./taste.ts";
 
-/** Hash of skills/tastebase/SKILL.md, which states it too; src/skill.test.ts says what to set after editing the skill. */
 export const SKILL_VERSION = "27e323f";
 
 export const INSTRUCTIONS = `Skip Tastebase entirely for copy-only changes, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Read the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief and add the stack. Do not turn editor limits into design constraints. An offline editor can import packages for later installation.
@@ -25,9 +22,6 @@ Skill version ${SKILL_VERSION}; if yours differs, update it per tastebase.design
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
-// MCP Apps: hosts that render them show a library's live demo in the chat when an agent calls `get <id>`; others
-// ignore it and read the text. The view takes the id from the answer's first line and frames /embed/<id>. Hand-written
-// bridge (initialize, initialized, tool-result, size-changed) instead of the 540 KB ext-apps bundle.
 const VIEW_URI = "ui://tastebase/lib";
 const VIEW = `<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#000}iframe{display:block;width:100%;height:480px;border:0;border-radius:12px}</style>
 <iframe id="f" title="Live preview" hidden></iframe>
@@ -58,24 +52,16 @@ const SAVED: Record<TasteAction, (id: string, look?: string) => string> = {
 const kindIds = new Set<string>(kinds);
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Free text can still name what the user hid or marked off this look (a note's "use motion-primitives", a look's
- *  picks, a site type's build rules, an install that pulls it in): one line for each kind that `t` names by id, name or
- *  npm package. */
 export function tasteNotes(all: Library[], taste: Taste | undefined, t: string, look?: string) {
-  // Where something is installed or paired, up to the next field (|, a line end, or a JSON quote).
   const installs = (t.match(/(?:npm i|npm install|pnpm add|yarn add|bun add|pairs with:)[^|\n"]*/g) ?? []).join("\n");
   const named = (ids: Iterable<string>) =>
     [...ids].filter((id) => {
       const l = all.find((x) => x.id === (partOf(all, id)?.lib.id ?? id));
-      // A feature sharing its parent's npm (React's <ViewTransition> is `react`) would flag every answer naming the parent.
       const npm = l?.partOf && [l.partOf, all.find((x) => x.id === l.partOf)?.npm].includes(l.npm) ? undefined : l?.npm;
-      // A term that is also a kind id (Motion's `motion`) names a slot as often as the library: it counts only where
-      // something is installed or paired.
       return [l?.id ?? id, l?.name, npm].some((n) => n && new RegExp(`(?<![\\w.-])${esc(n)}(?![\\w-])`).test(kindIds.has(n) ? installs : t));
     });
   const them = (ids: string[]) => (ids.length > 1 ? "them" : "it");
   const hide = taste?.hide ?? new Set<string>();
-  // A hidden library's features go with it (GSAP's SplitText), as in `without`.
   const hid = named([...hide, ...all.filter((l) => l.partOf && hide.has(l.partOf)).map((l) => l.id)]);
   const off = named(taste?.offLook?.get(look ?? "") ?? []).filter((id) => !hid.includes(id));
   return [hid.length && `the user hid ${hid.join(", ")}: never use ${them(hid)}`, off.length && `the user marked ${off.join(", ")} wrong for the ${look} look: do not use ${them(off)} here`].filter((l): l is string => !!l);
@@ -83,7 +69,6 @@ export function tasteNotes(all: Library[], taste: Taste | undefined, t: string, 
 
 const withTasteNotes = (all: Library[], taste: Taste | undefined, t: string, look?: string) => [t, ...tasteNotes(all, taste, t, look)].join("\n");
 
-/** A pick with what the user said about it: their pick and why, or their condition as something to be careful of. */
 function withVerdict(s: Scored, taste?: Taste): Scored {
   const v = taste?.verdicts?.get(s.lib.id);
   if (!v || s.why === "named in the brief") return s;
@@ -91,18 +76,13 @@ function withVerdict(s: Scored, taste?: Taste): Scored {
   return v.reason ? { ...s, caution: `the user says: ${v.reason}${s.caution ? `; ${s.caution}` : ""}` } : s;
 }
 
-/** A brief's plan under a user's taste: what they hid never appears, what they marked off the plan's look leaves it,
- *  hearts lead close calls, and their saved look and framework stand in where the call and brief name none. `look`
- *  must be a known id. `libs`: `all` without what the user hid, when the caller has it already. */
 export function tastedPlan(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, libs = without(all, taste?.hide)): Plan {
   const opts = { framework: args.framework, look: args.look, like: taste?.like, use: used(taste), prefer: taste };
-  // Off-look marks hold only under their look, so that is settled first.
   const off = taste?.offLook?.size ? taste.offLook.get(planLook(libs, looks, args.brief, opts).look.id) : undefined;
   const p = plan(off ? without(libs, off) : libs, looks, args.brief, opts);
   return taste?.verdicts?.size ? { ...p, items: p.items.map((i) => ({ ...i, pick: i.pick && withVerdict(i.pick, taste) })) } : p;
 }
 
-/** The `plan` tool's answer, as the agent reads it; the site's "try your agent" shows the same text. */
 export function planAnswer(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, onUse?: (id: string) => void, libs = without(all, taste?.hide)) {
   const p = tastedPlan(all, looks, args, taste, libs);
   p.items.forEach((i) => i.pick && onUse?.(i.pick.lib.id));
@@ -110,10 +90,6 @@ export function planAnswer(all: Library[], looks: Aesthetic[], args: { brief: st
   return withTasteNotes(all, taste, formatPlan(p), p.look.id);
 }
 
-/** The best libraries for one job under a user's taste. The look passed, else the one the job names ("minimal dashboard
- *  toast", not "not minimal"), else the user's saved look: it ranks the picks and its off-look marks apply. The
- *  framework passed, else the job's own ("a React date picker" never gets Vue-only answers), else the saved one.
- *  `named`: the look came from the call or the job, not the saved look. `pool`: what the picks came from. */
 export function tastedPick(all: Library[], looks: Aesthetic[], need: string, args: { framework?: Framework; look?: string; limit?: number }, taste?: Taste, libs = without(all, taste?.hide)) {
   const named = args.look ?? detectLooks(looks, negations(need).want)[0]?.id;
   const saved = stillWanted(all, looks, need, taste);
@@ -125,9 +101,6 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
   return { fits, pool, look, framework, named: !!named };
 }
 
-/** `onUse` hears each library an agent reads (`get`) or is offered (`plan`, `pick`); the hosted server counts them.
- *  `capture` runs the browser behind the capture tool (`npx tastebase`: the user's Chrome); without it the tool is not
- *  offered. */
 export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner, publicFeed?: () => Promise<Library[]>): McpServer {
   const libs = without(all, taste?.hide);
   const server = new McpServer({ name: "tastebase", version }, { instructions: INSTRUCTIONS });
@@ -136,8 +109,6 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   const fw = z.enum(frameworks).optional().describe("Only libraries for this framework");
   const lookArg = z.string().optional().describe("Look id (get looks lists them); detected from the brief when left out");
   const near = (id: string, ids: Iterable<string>) => [...ids].filter((k) => k.includes(id) || id.includes(k) || editDistance(k, id) <= 2).slice(0, 5);
-  // Agents pass a brand or a description where the id goes ("resend", "frosted-ios"). Refusing cost them a second call, and
-  // often a `get looks` between: when the words name a look, answer with it and say so.
   const readLook = (id?: string): { look?: string; note?: string } | undefined => {
     if (!id || lookById.has(id)) return { look: id };
     const [first, ...rest] = detectLooks(looks, `${id}, like ${id}`).map((a) => a.id);
@@ -182,7 +153,6 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       taste?.log?.({ tool: "pick", ask: need, look: lookId, picks: fits.map((s) => s.lib.id) });
       if (noInstall(need) || (!fits.length && matchesSeatMap(negations(need).want))) return reply(decisions(need, fw).join("\n"), lookId);
       const parts = kitParts(pool, need, { framework: fw, look });
-      // The project wins: a kit the job names that ships the part ("date picker, we use shadcn") answers first.
       const said = words(negations(need).want);
       const own = parts.find((p) => said.includes(words(p.lib.name)) || said.includes(words(p.lib.id.replace(/-ui$/, ""))));
       const lead = own ? `Your kit ships it: ${own.lib.id} (${own.part}). Use that; the rest only if it falls short.\n` : "";
@@ -265,7 +235,6 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
         return text(`Not saved: this connection has no tastebase agent key.${now} To keep it, the user signs in at ${SITE}, makes an agent key in their account and reconnects with it.`);
       }
       await taste.save(id, action, look, reason?.trim().replace(/\s+/g, " "));
-      // An off-look mark on a hidden item changes nothing yet: it stays hidden everywhere until undone.
       if (action === "off-look" && taste.hide.has(id)) return text(`No change: ${id} stays hidden under every look until undone.`);
       return text(SAVED[action](id, look));
     },

@@ -7,7 +7,6 @@ import { createServer } from "./mcp.ts";
 import type { Aesthetic, Library } from "./registry/schema.ts";
 
 const CALLS: [string, Record<string, unknown>][] = [
-  // Names a job of most kinds, so most of the registry is parsed.
   ["plan", { brief: "AI chat app landing page with charts, a data table, toasts, a command menu, a drawer, animated stats and a shader hero, no 3d" }],
   ["pick", { need: "copy button that confirms" }],
   ["get", { id: "sonner" }],

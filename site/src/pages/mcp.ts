@@ -16,12 +16,10 @@ export const ALL: APIRoute = async ({ request }) => {
   // No server-initiated stream in stateless mode; the spec answers GET with 405.
   if (request.method === "GET") return new Response(null, { status: 405, headers: { allow: "POST" } });
   const owner = await keyTaste(request);
-  // A wrong or signed-out key says so, rather than quietly answering without the user's taste.
   if (owner === null) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unknown tastebase agent key. Run tastebase login again, or make a new key in your account." } }, { status: 401 });
   const taste = owner && {
     ...owner,
     save: (id: string, action: TasteAction, look?: string, reason?: string) => saveTaste(env.DB, owner.userId, id, action, look, owner.agent, reason),
-    // After the answer is sent, so keeping it never slows the agent; losing one entry is fine.
     ...(owner.keepsLog && { log: (a: Answer) => waitUntil(logActivity(env.DB, owner.userId, owner.agent, a).catch((e: Error) => console.error("activity:", e.message))) }),
   };
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });

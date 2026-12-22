@@ -1,5 +1,3 @@
-// A segmented control for React islands: a .seg group that renders its own sliding pill (lib/seg.ts), so the pill is
-// part of what React renders and hydration matches. Children are the aria-pressed buttons.
 import { useEffect, useRef, type ReactNode } from "react";
 import { trackSeg } from "../lib/seg.ts";
 

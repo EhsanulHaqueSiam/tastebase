@@ -1,15 +1,6 @@
-// Design resources: not installed, but they help an agent or a person design. tastebase only links to them and never
-// calls them with anyone's account. `mcp` is a server the user can connect under their own account; when the agent
-// has it, plan answers say what to search for. Verified on 2026-11-08; the second batch (from @siamships bookmarks)
-// on 2026-11-10; Cue and Emil Kowalski Skills on 2026-11-11; the third batch and the
-// "reviewed" list (every bookmarked design site tastebase looked at and does not recommend, with why) on 2026-11-12;
-// everything the Col, designeer and Design Index directories list on 2026-11-21 (each with `addedAt`); everything
-// designeer added since, with its galleries, reading list, portfolios (portfolios.ts) and X finds (finds.ts), on 2026-11-28.
-
 import { finds } from "./finds.ts";
 import { portfolios } from "./portfolios.ts";
 
-/** Resource categories, in the order the site and agents list them. */
 export const resourceKinds = {
   references: "References",
   inspiration: "Inspiration",
@@ -30,10 +21,6 @@ export const resourceKinds = {
 } as const;
 export type ResourceKind = keyof typeof resourceKinds;
 export const isResourceKind = (id: string): id is ResourceKind => Object.hasOwn(resourceKinds, id);
-/** Categories agents are pointed at. The rest are on the site and answer `get <category>`, never advertised: "reviewed"
- *  lists what tastebase looked at and does not recommend; galleries to browse, mockups, icon finders (agents install
- *  an icon library), tools (editors, hosts, recorders) and reading (essays) do not help an agent build a UI. A `get`
- *  answer shows a category's first ten, so put the best first. */
 const siteOnly: ResourceKind[] = ["inspiration", "icons", "mockups", "tools", "reading", "reviewed"];
 export const agentResourceKinds = (Object.keys(resourceKinds) as ResourceKind[]).filter((k) => !siteOnly.includes(k));
 
@@ -44,14 +31,11 @@ export type Resource = {
   kind: ResourceKind;
   goodFor: string;
   cost: string;
-  /** Usable for real without paying. */
   free: boolean;
-  /** ISO date it joined tastebase, so the site can show what is new. Entries from before 2026-11-21 have none. */
   addedAt?: string;
   /** What the site's screenshot is made from when `url` cannot be shot (an X post behind a login): a page, or an
    *  image (.webp, .jpg, .png) fitted to the card. */
   shotFrom?: string;
-  /** What to know before relying on it (young, overlaps a better pick, paid-first, off-topic): shown with the entry. */
   caveat?: string;
   /** ISO date the site was found down; it stays listed, greyed out on the site and left out of agent answers. */
   down?: string;

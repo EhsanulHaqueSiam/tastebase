@@ -1,7 +1,5 @@
 name: Deploy
 
-# Every push to main (merged PRs included) deploys stage prod. Manual runs redeploy main, for example
-# after rotating a secret. Switched on by the DEPLOY_ENABLED variable that stacks/github.ts sets.
 on:
   push:
     branches: [main]
@@ -32,7 +30,7 @@ jobs:
       ALCHEMY_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
@@ -65,13 +63,9 @@ jobs:
               target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`,
             });
 
-  # The CLI (`npx tastebase`) bundles the registry, so every deploy publishes it too. npm trusts this workflow
-  # (trusted publishing), so there is no npm token. package.json holds major.minor; the patch is this run's number.
-  # shortcut: publishes even when only the site changed; add a paths check if the version churn ever matters.
   publish:
     name: Publish CLI to npm
     needs: deploy
-    # Off until npm trusts this workflow (docs/operations/deploy.md); until then the CLI is published by hand.
     if: vars.NPM_PUBLISH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -80,7 +74,7 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm, registry-url: "https://registry.npmjs.org" }
       - run: pnpm install --frozen-lockfile

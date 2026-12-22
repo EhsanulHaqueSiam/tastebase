@@ -1,12 +1,3 @@
-// pnpm flows <url> [name ...]: walks the site's flows the way a person does (real mouse, keys and wheel through the
-// DevTools protocol) at phone and desktop sizes, and fails on the first broken step of each: the /browse sheet (open,
-// close by ×, Esc, backdrop and Back, Forward, "Try these", a job while open, and its layout beside the nav rail on wide
-// screens), filters and scroll surviving Back, detail panels that must not scroll the page, the taste survey, the
-// card buttons signed out, keyboard focus (skip link, sheets that take focus and give it back), and a tab left open
-// across a deploy. Against `pnpm dev`
-// it also signs up a throwaway user and checks the account (hearts, folders, hiding, the agent key), and against the local
-// copy `pnpm serve` runs, the dashboard: a choice made there changes what the agent gets. Each flow runs in a
-// fresh profile. Point it at `pnpm dev` or a preview stage, never prod.
 import { withChrome, type Tab } from "../src/cdp.ts";
 import { target } from "./target.ts";
 
@@ -20,7 +11,6 @@ const PHONE: Size = { w: 390, h: 844, phone: true };
 const DESKTOP: Size = { w: 1440, h: 900 };
 const WIDE: Size = { w: 2560, h: 1440 };
 
-/** One tab with the helpers every flow needs. Expressions run in the page and must be JSON-serialisable. */
 async function page(tab: Tab, size: Size, path: string) {
   const errors: string[] = [];
   tab.on("Runtime.exceptionThrown", (p) => errors.push(String(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text).slice(0, 300)));
@@ -39,9 +29,7 @@ async function page(tab: Tab, size: Size, path: string) {
     throw new Error(`timed out waiting for ${what}`);
   };
   const center = async (selector: string) => {
-    // Scrolls only when the element is off screen, as a person would.
     await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}), r = e?.getBoundingClientRect(); if (r && (r.top < 56 || r.bottom > innerHeight)) e.scrollIntoView({ block: "center" }); })()`);
-    // Waits for it to stop moving: a press on a sheet still sliding in lands on its backdrop and closes it.
     const at = () => js<{ x: number; y: number } | null>(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
     for (let i = 0, last = await at(); i < 30; i++) {
       await sleep(80);
@@ -62,7 +50,6 @@ async function page(tab: Tab, size: Size, path: string) {
     await tab.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers, windowsVirtualKeyCode: vk });
   };
   const type = (text: string) => tab.send("Input.insertText", { text });
-  // Load, then a moment for islands to hydrate.
   const go = async (p: string) => (await tab.send("Page.navigate", { url: base + p }), await until(`document.readyState === "complete"`, "load"), await sleep(1200));
   await go(path);
   return { js, until, click, clickAt, center, key, type, mouse, go, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
@@ -73,7 +60,6 @@ const expect = (ok: unknown, what: string) => {
   if (!ok) throw new Error(what);
 };
 const CARD = '[data-sheet-host] a[href^="/browse/"]';
-// The first library card wholly on screen, marked so a click can find it.
 const ON_SCREEN = "[data-flow-card]";
 const markCard = (p: P) => p.js(`(() => { document.querySelector("${ON_SCREEN}")?.removeAttribute("data-flow-card"); const a = [...document.querySelectorAll('${CARD}')].find((a) => { const r = a.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }); a.dataset.flowCard = ""; return a.pathname; })()`);
 const SHEET = '[role=dialog][aria-label=Library]';
@@ -81,14 +67,12 @@ const sheetReady = (p: P) => p.until(`document.querySelector('${SHEET} iframe')?
 const openSheet = async (p: P) => (await markCard(p), await p.click(ON_SCREEN), await sheetReady(p));
 const closed = (p: P, what: string) => p.until(`!document.querySelector('${SHEET}') && !document.documentElement.hasAttribute("data-sheet") && location.pathname === "/browse"`, what);
 const noSideScroll = async (p: P) => expect(await p.js("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways");
-// Scrolls the window to y and waits for the end-of-list loader to settle there.
 const scrollTo = async (p: P, y: number) => {
   for (let i = 0; i < 8 && (await p.js<number>("scrollY")) < y - 5; i++) await p.js(`scrollTo({ top: ${y}, behavior: "instant" })`), await sleep(400);
   return p.js<number>("scrollY");
 };
 
 const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
-  // The bug that started this: wide screens left the folded job list far from the rail, and the sheet beside it.
   "sheet-layout": [DESKTOP, WIDE].map((s) => [s, "/browse", async (p) => {
     const rail = await p.js<number>(`document.querySelector("main").getBoundingClientRect().left + parseFloat(getComputedStyle(document.querySelector("main")).paddingLeft)`);
     expect(Math.abs((await p.js<number>(`document.querySelector("aside[aria-label=Jobs]").getBoundingClientRect().left`)) - rail) < 2, "the job list is not against the nav rail");
@@ -105,7 +89,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     for (const [how, close] of [
       ["×", () => p.click(`${SHEET} button[aria-label=Close]`)],
       ["Esc", () => p.key("Escape")],
-      ["the backdrop", () => p.clickAt({ x: DESKTOP.w - 30, y: DESKTOP.h / 2 })], // the strip right of the sheet
+      ["the backdrop", () => p.clickAt({ x: DESKTOP.w - 30, y: DESKTOP.h / 2 })],
       ["Back", () => p.back()],
     ] as const) {
       await openSheet(p);
@@ -125,12 +109,10 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await sheetReady(p);
     await p.click(`${SHEET} button[aria-label=Close]`);
     await closed(p, "× after Try these to come back to the grid");
-    // A job pressed while the sheet is open closes it and shows that job from the top.
     await openSheet(p);
     await p.click('aside[aria-label=Jobs] button:nth-of-type(5)');
     await p.until(`!document.querySelector('${SHEET}') && new URL(location.href).searchParams.has("job")`, "a job to close the sheet and filter");
   }]],
-  // Filters live in the URL; Back from another page brings them and the scroll back, never the footer.
   "browse-back": [DESKTOP, PHONE].map((s) => [s, "/browse", async (p) => {
     await p.go("/browse?q=react&sort=stars");
     expect(await p.js(`document.querySelector('[data-sheet-host] input[type=search]').value === "react"`), "?q= did not fill the search");
@@ -143,15 +125,12 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     expect(Math.abs(at.y - y) < 60, `Back put the scroll at ${at.y}, not ${y}`);
     expect(at.bottom - at.y > 400, "Back landed at the footer");
   }]),
-  // Reaching the bottom loads the next cards below the reader; the footer must not hold the view (it would pin the
-  // reader there while every card loads).
   "browse-bottom": [[DESKTOP, "/browse", async (p) => {
     await p.js(`scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" })`);
     await sleep(2000);
     const left = await p.js<number>("document.documentElement.scrollHeight - innerHeight - scrollY");
     expect(left > 400, `the view stayed at the footer (${left}px from the bottom) while cards loaded`);
   }]],
-  // Phones open the library as a page; Back returns to the same place in the grid.
   "phone-library": [[PHONE, "/browse", async (p) => {
     const y = await scrollTo(p, 7000);
     await markCard(p);
@@ -164,7 +143,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     const at = await p.js<number>("scrollY");
     expect(Math.abs(at - y) < 60, `Back put the scroll at ${at}, not ${y}`);
   }]],
-  // Desktop detail pages scroll inside their panels; reaching a panel's end must not move the page into the footer.
   "detail-panels": [[DESKTOP, "/browse/ark-ui", async (p) => {
     const over = await p.center("[data-detail] > section");
     for (let i = 0; i < 25; i++) await p.mouse("mouseWheel", over.x, over.y, { deltaX: 0, deltaY: 600 });
@@ -177,7 +155,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await sleep(500);
     expect((await p.js<number>("scrollY")) === 0, "the full-page capture scrolled the page");
   }]],
-  // Like and skip by button, key and drag, then save the liked libraries as hearts (signed out: this browser).
   survey: [PHONE, DESKTOP].map((s) => [s, "/", async (p) => {
     await p.until(`!document.getElementById("taste")?.hidden`, "the taste banner");
     await p.click("#taste [data-start]");
@@ -207,21 +184,18 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await p.js(`[...document.querySelectorAll("button")].find((b) => b.textContent === "Save to my hearts").click()`);
     await p.until(`JSON.parse(localStorage.getItem("tastebase:saved") || "[]").length > 0`, "the liked libraries to be hearted");
   }]),
-  // Signed out: the heart keeps the library in this browser; hide and add to folder ask to sign in.
   "card-buttons": [PHONE, DESKTOP].map((s) => [s, "/browse", async (p) => {
     const id = await p.js<string>(`document.querySelector('${CARD}').pathname.slice(8)`);
     await p.click(`button[aria-label^="Save "]`);
     await p.until(`JSON.parse(localStorage.getItem("tastebase:saved") || "[]").includes("${id}")`, "the heart to save");
     for (const button of ['button[aria-label$=" to a folder"]', 'button[aria-label^="Hide "]']) {
-      await p.go("/browse/ark-ui"); // "Try these" cards carry all three
+      await p.go("/browse/ark-ui");
       await p.until(`!!document.querySelector('${button}')`, `${button} to hydrate`);
       await p.click(button);
       await p.until(`[...document.querySelectorAll("dialog[open] h2")].some((h) => h.textContent === "Sign in")`, `${button} to open sign in`);
       await p.key("Escape");
     }
   }]),
-  // Leaving a page stops its unfinished screenshots (lib/prefetch.ts); a navigation overtaken by an in-page #link
-  // keeps the page, so they must come back.
   "cancelled-nav": [[DESKTOP, "/browse", async (p) => {
     await p.js(`(() => { for (const [id, href] of [["flow-go", "/atlas"], ["flow-stay", "#dir-title"]]) { const a = document.createElement("a"); a.id = id; a.href = href; document.querySelector("main").append(a); } document.getElementById("flow-go").click(); })()`);
     await sleep(20);
@@ -230,22 +204,18 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     const blank = await p.js<number>(`[...document.querySelectorAll("main img")].filter((i) => i.src.startsWith("data:")).length`);
     expect(blank === 0, `${blank} screenshots stayed blank after a cancelled navigation`);
   }]],
-  // Phones get to /browse from the tab bar.
-  // ⌘K from the header's Search pill: Esc gives focus back to the pill, a Tab straight after moves on from it, and
-  // ⌘K again while it is still closing has the typing focus.
   palette: [[DESKTOP, "/about", async (p) => {
     await p.js(`document.querySelector('[data-shell="header"] .island button').focus()`);
     await p.key("k", "KeyK", 4);
     await p.until(`!!document.querySelector("[cmdk-input]")`, "⌘K to open the palette");
     await p.key("Escape");
-    await p.key("Tab"); // straight away, while the panel animates out: focus moves on, not into the closing input
+    await p.key("Tab");
     await p.until(`!document.querySelector("[cmdk-input]")`, "Esc to close the palette");
     expect(await p.js("document.activeElement !== document.body && !document.activeElement.closest('[data-shell=\"header\"] .island')"), "Tab right after closing the palette did not move on from the Search pill");
-    // Reopened while it is still animating out, its input has the focus.
     await p.key("k", "KeyK", 4);
     await p.until(`document.activeElement?.matches("[data-palette] [cmdk-input]")`, "the palette's input to take focus");
     await p.key("Escape");
-    await sleep(120); // closed and animating out, not yet gone
+    await sleep(120);
     await p.key("k", "KeyK", 4);
     await sleep(300);
     expect(await p.js(`document.activeElement?.matches("[data-palette] [cmdk-input]")`), "a palette reopened as it closed does not have the typing focus");
@@ -254,16 +224,13 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await p.until(`location.pathname === "/browse"`, "the tab bar to reach /browse");
     await noSideScroll(p);
   }]],
-  // A tab left open across a deploy: a navigation into another build's page loads it whole (lib/prefetch.ts), so the
-  // old page's scripts never meet the new page. The build is faked by rewriting this page's id.
-  // Back lands on a #hash URL, which a plain same-URL assignment would only scroll to.
   "new-build": [[DESKTOP, "/about#main", async (p) => {
     const go = (href: string) => p.js(`(() => { window.flowMark = 1; const a = document.createElement("a"); a.href = "${href}"; document.querySelector("main").append(a); a.click(); })()`);
     const old = () => p.js(`document.querySelector('meta[name="tb-build"]').content = "old"`);
     await go("/terms");
     await p.until(`location.pathname === "/terms"`, "a client navigation");
     expect(await p.js("window.flowMark === 1"), "a navigation within one build loaded the page whole");
-    await old(); // Back, within this document: the router's traverse
+    await old();
     await p.js("window.flowMark = 1");
     await p.back();
     await p.until(`location.pathname === "/about" && document.readyState === "complete"`, "Back from an old build");
@@ -275,7 +242,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await sleep(500);
     expect(await p.js("window.flowMark === undefined"), "a navigation from an old build swapped the page instead of loading it");
   }]],
-  // Keyboard only: the skip link comes first, and the library and sign-in sheets take focus and give it back.
   keyboard: [[DESKTOP, "/browse", async (p) => {
     const focused = () => p.js<string>(`(document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent ?? "").trim()`);
     await p.key("Tab");
@@ -289,7 +255,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await p.key("Escape");
     await closed(p, "Esc to close the sheet");
     expect(await p.js(`document.activeElement?.pathname === "${href}"`), `closing the sheet left focus on "${await focused()}", not the card`);
-    // Enter on a job while the sheet is open closes it and filters, like a press does.
     await p.js(`document.querySelector("${ON_SCREEN}").focus()`);
     await p.key("Enter");
     await sheetReady(p);
@@ -302,7 +267,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await p.key("Escape");
     await p.until(`document.activeElement?.getAttribute("aria-label") === "Sign in"`, "focus back on Sign in");
   }]],
-  // Signed in as the local copy's account, whose agent key asks /mcp what the page says it will get.
   ...(cookie && agentKey && {
     dashboard: [DESKTOP, PHONE].map((s): [Size, string, (p: P) => Promise<void>] => [s, "/terms", async (p) => {
       const [name, ...value] = cookie.split("=");
@@ -330,7 +294,6 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
       expect(/^vaul: [^\n]*the user's pick: slow/m.test(await agent("bottom sheet")), "the agent does not lead with the user's pick and reason");
       await press(verdict("Vaul", "Use"));
       await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => !m.reviews.some((r) => r.id === "vaul"))`, "pressing it again to forget it");
-      // What the agent just asked is in the log; a tab opens from its link, and Back returns.
       await p.click('nav[aria-label="Account"] a[href="#activity"]');
       await p.until(`[...document.querySelectorAll("main li")].some((l) => l.textContent.includes("bottom sheet"))`, "the agent's question in Activity");
       await p.click('nav[aria-label="Account"] a[href="#reviews"]');
@@ -345,16 +308,15 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
       await noSideScroll(p);
     }]),
   }),
-  // Signed in. Only `pnpm dev` has email sign-up (lib/auth.ts), so only there.
   ...(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base) && {
     "signed-in": [[DESKTOP, "/browse/ark-ui", async (p) => {
       const me = <T>(field: string) => p.js<T>(`fetch("/api/me").then((r) => r.json()).then((m) => m.${field})`);
       const up = await p.js<number>(`fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "flows-" + Date.now() + "@example.test", password: "flows-password-1", name: "Flows" }) }).then((r) => r.status)`);
-      if (up === 404) return console.log("      signed-in: skipped, this .env has no sign-in provider"); // auth() is off without one
-      if (up === 400) return console.log("      signed-in: skipped, a production build has no email sign-up"); // the copy pnpm serve runs
+      if (up === 404) return console.log("      signed-in: skipped, this .env has no sign-in provider");
+      if (up === 400) return console.log("      signed-in: skipped, a production build has no email sign-up");
       expect(up === 200, `sign-up answered ${up}`);
-      await p.js(`localStorage.setItem("tastebase:account", "1")`); // what signIn() sets before the provider's page
-      await p.go("/browse/ark-ui"); // "Try these" cards carry heart, folder and hide
+      await p.js(`localStorage.setItem("tastebase:account", "1")`);
+      await p.go("/browse/ark-ui");
       await p.until(`!!document.querySelector('[aria-label^="Account: "]')`, "the account button");
       await p.click('button[aria-label^="Save "]');
       await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.saved.length > 0)`, "the heart to reach the account");

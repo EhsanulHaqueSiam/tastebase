@@ -1,7 +1,3 @@
-// Client-side: interface sound cues, off by default. Each cue is one quiet sine note (two for going to a page) that eases
-// in, glides a little and fades within a tenth of a second (after ehsanulhaquesiam.netlify.app); notes come from C major
-// pentatonic, so any run of them sounds musical. Elements opt in with data-sound="<cue>" (typing: keys pressed in the field); code plays cue().
-// prefers-reduced-motion keeps every cue silent. The choice lives in localStorage; no audio starts until it is on.
 import { useSyncExternalStore } from "react";
 
 const KEY = "tb-sound";
@@ -15,7 +11,6 @@ const stored = () => {
 };
 
 let ctx: AudioContext | undefined;
-/** The running context, created and resumed on demand; cues are only ever played from a gesture or after one. */
 const audio = () => {
   if (!stored() || quiet() || typeof AudioContext === "undefined") return;
   ctx ??= new AudioContext();
@@ -23,8 +18,6 @@ const audio = () => {
   return ctx;
 };
 
-/** One sine note: 5ms in (no click), then an exponential fade over `dur` while the pitch glides to `freq * glide`.
- *  `delay` (seconds) starts it later, for a second note. */
 function tone(freq: number, dur: number, gain: number, glide = 0.8, delay = 0) {
   const a = audio();
   if (!a) return;
@@ -44,7 +37,6 @@ const PENTA = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51];
 let step = 0, lastSelect = 0, lastKey = 0;
 const cues = {
   tap: () => tone(640, 0.06, 0.06, 0.75),
-  // Picks in a row walk up the scale; a pause starts it again.
   select: () => {
     const now = performance.now();
     if (now - lastSelect > 1200) step = 0;
@@ -53,7 +45,6 @@ const cues = {
   },
   toggle: () => tone(760, 0.07, 0.05, 1.25),
   close: () => tone(560, 0.07, 0.05, 0.8),
-  // Going somewhere: a soft step up the scale, G then C.
   navigate: () => (tone(783.99, 0.09, 0.035, 1), tone(1046.5, 0.12, 0.035, 1, 0.06)),
   type: () => {
     const now = performance.now();
@@ -70,7 +61,6 @@ const isCue = (c: string | null | undefined): c is Cue => !!c && c in cues;
 const subscribe = (fn: () => void) => (addEventListener("tb:sound", fn), () => removeEventListener("tb:sound", fn));
 export const useSound = () => useSyncExternalStore(subscribe, stored, () => false);
 
-/** Base.astro, once per full page load: one delegated listener per event, so client navigations keep working. */
 export function startSound() {
   document.addEventListener("click", (e) => {
     const c = (e.target as Element).closest?.("[data-sound]")?.getAttribute("data-sound");
@@ -84,10 +74,9 @@ export function startSound() {
 export function setSound(on: boolean) {
   try {
     on ? localStorage.setItem(KEY, "on") : localStorage.removeItem(KEY);
-  } catch {} // storage blocked (private mode): sound stays off
+  } catch {}
   dispatchEvent(new Event("tb:sound"));
   if (on) cues.toggle(); // from the click that switched it on, so the browser lets audio start
 }
 
-/** A cue from code, for moments no click marks (search results arriving). */
 export const cue = (name: Cue) => cues[name]();

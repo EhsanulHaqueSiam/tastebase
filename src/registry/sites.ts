@@ -1,6 +1,5 @@
 import type { SiteType } from "./schema.ts";
 
-// Hand-written. `signals` are matched against a brief the way a look's are; phrase signals weigh more.
 export default [
   {
     id: "3d-site",

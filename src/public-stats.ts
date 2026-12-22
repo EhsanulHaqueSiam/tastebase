@@ -10,7 +10,6 @@ const snapshot = z.record(z.string(), z.object({
   trend: z.enum(["rising", "steady", "fading"]).optional(), starsAsOf: z.iso.date().optional(), updatedAt: z.iso.date().optional(),
 }));
 
-/** The public feed is identical for every query. Only an explicit trending call needs the network. */
 export function publicStats(libs: Library[], base = SITE, request = fetch) {
   let cached: { until: number; result: Promise<Library[]> } | undefined;
   return () => {

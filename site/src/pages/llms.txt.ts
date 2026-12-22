@@ -1,5 +1,3 @@
-// /llms.txt: a user pastes "Set up tastebase from <origin>/llms.txt" into any agent, and the agent installs the
-// MCP server and skill for every project; "Update" is where the MCP server sends agents whose skill is stale. Prerendered; the tool list comes from the real MCP server.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { APIRoute } from "astro";

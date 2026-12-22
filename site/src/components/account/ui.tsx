@@ -1,4 +1,3 @@
-// The dashboard's shared pieces: headings, list rows, a library's name, and the verdict control with its reason.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../../lib/haptics.ts";
 import { kindMeta, shot, thumb } from "../../lib/kinds.ts";
@@ -6,10 +5,8 @@ import { reviewOf, setReview, useAccount, type Item, type Review, type Verdict }
 import { LibMark } from "../LibMark.tsx";
 import type { Kind } from "../../../../src/registry/schema.ts";
 
-/** A library by id: its name and kind. */
 export type LibNames = Record<string, { name: string; kind: Kind }>;
 export const itemOf = (libs: LibNames, id: string): Item => ({ id, name: libs[id]?.name ?? id, href: `/browse/${id}` });
-/** The one everyone else on the page sees: what the user's look is called. */
 export type LookNames = ReadonlyMap<string, string>;
 
 export const btn = "press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-s3 px-3 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--color-line2)] disabled:opacity-50 max-sm:h-11";
@@ -18,7 +15,6 @@ export const danger = "text-[#ff7b7b] [[data-theme=light]_&]:text-[#b42318]";
 export const field = "flex h-9 items-center gap-2 rounded-[9px] bg-s2 px-2.5 shadow-[inset_0_0_0_1px_var(--color-line)] focus-within:shadow-[inset_0_0_0_1px_var(--color-blue)] max-sm:h-11";
 export const input = "min-w-0 flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-fg3 focus-visible:outline-none max-sm:text-[16px]";
 
-/** A panel's heading, with what sits at its right end. It carries no id equal to its hash, so opening it never jumps the page. */
 export function Panel({ title, lead, aside, children }: { title: string; lead?: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <section aria-labelledby="panel-title">
@@ -58,7 +54,6 @@ export function Undo({ onClick, children }: { onClick: () => void; children: Rea
   return <button type="button" onClick={() => (haptic("selection"), onClick())} className={quiet}>{children}</button>;
 }
 
-/** A library's mark and name, linked to its page. */
 export function Lib({ id, libs, dim }: { id: string; libs: LibNames; dim?: boolean }) {
   const l = libs[id];
   return (
@@ -75,13 +70,11 @@ export const VERDICTS: { id: Verdict; label: string; on: string; line: string }[
   { id: "never", label: "Never", on: "bg-[#ff7b7b] text-black", line: "bg-[#ff7b7b]" },
 ];
 
-/** What holds for an item: the user's review everywhere, else its mark under their own look. */
 export function useReview(id: string): Review | undefined {
   const { reviews, look } = useAccount();
   return reviewOf(reviews, id) ?? (look ? reviewOf(reviews, id, look) : undefined);
 }
 
-/** Use, Depends or Never for one item. Pressing the one that is on forgets it. A resource or a kit part can only be ruled out. */
 export function VerdictControl({ item, onlyNever }: { item: Item; onlyNever?: boolean }) {
   const now = useReview(item.id);
   return (
@@ -107,11 +100,8 @@ export function VerdictControl({ item, onlyNever }: { item: Item; onlyNever?: bo
 const QUICK = ["Clashes with my look", "Too heavy", "Hard to theme", "Weak accessibility"];
 const ASK: Record<Verdict, string> = { use: "Why you use it (optional)", depends: "Only when…", never: "Why not (optional)" };
 
-/** What a review says, in one line: the look it holds under, then the reason. */
 export const saying = (r: Review, looks: LookNames) => [r.look && `Not in ${looks.get(r.look) ?? r.look}`, r.reason].filter(Boolean).join(". ");
 
-/** One library a user can decide about: its name, why it is here, and the verdict. A review reads as a line until they
- *  change it, then its reason is a field. `why`: what the engine says of it. */
 export function Choice({ id, libs, looks, why, rising }: { id: string; libs: LibNames; looks: LookNames; why?: string; rising?: number }) {
   const item = itemOf(libs, id);
   const review = useReview(id);
@@ -133,7 +123,6 @@ export function Choice({ id, libs, looks, why, rising }: { id: string; libs: Lib
   );
 }
 
-/** The reason behind a verdict, in the user's words: their agent reads it. A "never" can also hold under their look alone. */
 export function Reason({ item, review, looks, focus }: { item: Item; review: Review; looks: LookNames; focus?: boolean }) {
   const { look: mine } = useAccount();
   const [draft, setDraft] = useState(review.reason);

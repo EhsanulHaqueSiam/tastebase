@@ -1,9 +1,5 @@
-// Trending stats: GitHub stars, stars gained this week, npm weekly downloads. Runs in the Worker's hourly cron
-// and stores one JSON blob in KV under STATS_KEY. Uses only fetch, so it works in Workers and Node alike.
-
 import type { Library } from "./registry/schema.ts";
 
-// Yesterday first, relative to starsAsOf. A missed day has no observation.
 type Sample = NonNullable<Library["stats"]> & { history?: (number | null)[] };
 export type Stats = Record<string, Sample>;
 export const STATS_KEY = "stats:v1";
@@ -23,7 +19,6 @@ function recordStars(old: Sample, stars: unknown, today: string): Sample {
   const previousWeek = week == null || fortnight == null ? undefined : week - fortnight;
   let trend: Sample["trend"];
   if (netWeek !== undefined && previousWeek !== undefined) {
-    // Require both a five-star change and 25% of last week's pace to call a shift.
     const threshold = Math.max(5, Math.abs(previousWeek) / 4);
     const change = netWeek - previousWeek;
     trend = change >= threshold ? "rising" : change <= -threshold ? "fading" : "steady";
@@ -71,7 +66,6 @@ export async function refreshStats(libs: Library[], prev: Stats, opts: { githubT
 
 type Sql = { accountId: string; token: string; dataset: string; fetch?: Fetch };
 
-/** One Analytics Engine SQL API call (one subrequest); undefined when it fails, so callers keep their last numbers. */
 async function query<T>(o: Sql, sql: string): Promise<T[] | undefined> {
   const r = await (o.fetch ?? fetch)(`https://api.cloudflare.com/client/v4/accounts/${o.accountId}/analytics_engine/sql`, {
     method: "POST",
@@ -82,30 +76,22 @@ async function query<T>(o: Sql, sql: string): Promise<T[] | undefined> {
   return ((await r.json()) as { data: T[] }).data;
 }
 
-/**
- * How often agents used each library in the last 7 days: MCP `get` calls plus picks offered, as the Worker wrote them
- * to Analytics Engine (one data point per use: blob1 = library id). Nothing about the caller or their query is ever written.
- */
 export async function fetchUsage(o: Sql): Promise<Record<string, number> | undefined> {
   const data = await query<{ id: string; n: number | string }>(o, `SELECT blob1 AS id, SUM(_sample_interval) AS n FROM ${o.dataset} WHERE timestamp > NOW() - INTERVAL '7' DAY GROUP BY id FORMAT JSON`);
   return data && Object.fromEntries(data.map((d) => [d.id, Number(d.n)]));
 }
 
-/** Site page views and visitors over the last 30 days, shown on the home page and /sponsor. */
 export type Views = { views: number; visitors: number };
 export const VIEWS_KEY = "views:v1";
 
-/** Totals of /api/hit's data points: one per send, double2 + 1 page views each (older points have double2 = 0), double1 = 1 when the browser had not been counted for 30 days. */
 export async function fetchViews(o: Sql): Promise<Views | undefined> {
   const data = await query<{ views: number | string | null; visitors: number | string | null }>(o, `SELECT SUM(_sample_interval * (1 + double2)) AS views, SUM(_sample_interval * double1) AS visitors FROM ${o.dataset} WHERE timestamp > NOW() - INTERVAL '30' DAY FORMAT JSON`);
   return data && { views: Number(data[0]?.views ?? 0), visitors: Number(data[0]?.visitors ?? 0) };
 }
 
-/** Writes this week's agent uses into stats; a library with none drops to zero rather than keeping an old count. */
 export const withUsage = (stats: Stats, uses: Record<string, number>): Stats =>
   Object.fromEntries([...new Set([...Object.keys(stats), ...Object.keys(uses)])].map((id) => [id, { ...stats[id], agentUses: uses[id] ?? 0 }]));
 
-/** Attach stats to libraries for ranking and display. */
 export function withStats(libs: Library[], stats: Stats, now = Date.now()): Library[] {
   const cutoff = new Date(now - 2 * 86_400_000).toISOString().slice(0, 10);
   return libs.map(l => {
@@ -118,7 +104,6 @@ export function withStats(libs: Library[], stats: Stats, now = Date.now()): Libr
   });
 }
 
-/** Maps with at most `n` calls in flight. */
 async function pool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = [];
   let next = 0;

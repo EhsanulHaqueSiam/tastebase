@@ -1,4 +1,3 @@
-// The dashboard's Look tab: the look and framework an agent uses when a brief names none, and the plan it then gets.
 import { ArrowUpRight, Check, Search } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -10,17 +9,14 @@ import { FW } from "../../lib/kinds.ts";
 import { Seg } from "../Seg.tsx";
 import { btn, field, input, Panel } from "./ui.tsx";
 
-/** One look as the picker draws it; `family` is its family's name, or its own for a family. */
 export type LookOption = { id: string; name: string; family: string; swatch: Swatch };
 
-// None names a look, so the saved one shows; a look the brief names would win over it.
 const BRIEFS = ["pricing page with a signup form", "habit tracker with charts and a bottom sheet", "settings page with a data table"];
 const chip = (on: boolean) => `press rounded-lg px-2.5 py-1 text-[13px] font-medium max-sm:min-h-11 max-sm:px-3.5 ${on ? "bg-fg text-bg" : "bg-s2 text-fg2 shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-fg"}`;
 
 export default function Look() {
   const { look, framework } = useAccount();
   const [looks, setLooks] = useState<LookOption[]>();
-  // Their swatches are most of the page's weight and only this tab draws them.
   useEffect(() => void fetch("/looks.json").then((r) => r.json() as Promise<LookOption[]>).then(setLooks, () => toast.error("Couldn't load the looks. Reload to try again.")), []);
   return (
     <Panel title="Look" lead="When a brief names no look, your agent builds in this one. A look the brief names still wins.">
@@ -41,7 +37,6 @@ export default function Look() {
   );
 }
 
-/** The look picker: the chosen look large, then every look as a small specimen, searchable, grouped by family. */
 function LookPicker({ looks, value }: { looks: LookOption[]; value: string | null }) {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(!value);
@@ -97,7 +92,6 @@ function LookPicker({ looks, value }: { looks: LookOption[]; value: string | nul
   );
 }
 
-/** A look in miniature: its ground, a panel in its surface, radius and material, a line of its type, its accent. */
 function Tile({ look: { name, swatch: s }, bare, className = "" }: { look: LookOption; bare?: boolean; className?: string }) {
   return (
     <span aria-hidden className={`grid place-items-center overflow-hidden p-2.5 ${className}`} style={{ background: s.bg, color: s.text }}>
@@ -109,19 +103,18 @@ function Tile({ look: { name, swatch: s }, bare, className = "" }: { look: LookO
   );
 }
 
-/** A brief in, the plan text the agent would read out: with the user's taste, or as everyone gets it. */
 function TryBrief() {
   const [brief, setBrief] = useState(BRIEFS[0]!);
   const [mine, setMine] = useState(true);
   const [out, setOut] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const last = useRef(0); // the newest request wins, so the plan shown always matches the brief and toggle shown
+  const last = useRef(0);
   const run = async (e?: FormEvent, b = brief, m = mine) => {
     e?.preventDefault();
-    const n = ++last.current; // even an empty brief cancels the answer still on its way
+    const n = ++last.current;
     if (!b.trim()) return setBusy(false), setOut(undefined);
     setBusy(true);
-    if (m) await tasteSaved(); // a choice made just before must be in D1 when the server reads it
+    if (m) await tasteSaved();
     const r = await fetch("/api/try", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief: b, mine: m }) }).catch(() => null);
     const j = ((await r?.json().catch(() => null)) ?? {}) as { text?: string; error?: string };
     if (n !== last.current) return;
@@ -147,7 +140,6 @@ function TryBrief() {
       {out && (
         <pre tabIndex={0} aria-label="Your agent's plan" className="mt-3 max-h-[440px] overflow-auto rounded-xl bg-s1 p-3.5 font-mono text-[12px] leading-relaxed whitespace-pre-wrap text-fg2 shadow-[inset_0_0_0_1px_var(--color-line)]">
           {out.split("\n").map((line, i) => (
-            // The lines a user's taste changes read brighter: the look and framework, and the notes about hidden items.
             <span key={i} className={/^(look|framework):|^the user /.test(line) ? "text-fg" : undefined}>{line}{"\n"}</span>
           ))}
         </pre>

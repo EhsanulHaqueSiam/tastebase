@@ -1,7 +1,3 @@
-// Homepage, under the hero (after Design Index's): a two-tone tagline whose words rise in one by one, then a bento of
-// what tastebase is: the mark, its categories, natural-language search, the hand-picked count and the articles. Cards
-// rise in with a stagger when the grid scrolls into view; their inner graphics slide in after. Hover lifts a card 4px,
-// or raises its graphic on the cards that have one. Everything plays once, and only on entry or hover.
 import { ArrowLeft, ArrowRight, ChevronDown, RotateCw } from "lucide-react";
 import { AnimatePresence, motion, MotionConfig, stagger, useInView, type Variants } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -18,7 +14,6 @@ export default function HomeFeatures({ categories, libraries, articles, sample }
   return (
     <MotionConfig reducedMotion="user">
       <section className="mx-auto w-full max-w-[1250px] px-4 pt-20 pb-16 md:px-8 md:pt-28">
-        {/* The words are aria-hidden for the reveal, so the heading carries the text (a hidden copy would double /index.md). */}
         <h2 aria-label={`${LINE_1} ${LINE_2}`} className="text-[24px] leading-[1.08] font-medium tracking-[-0.03em] sm:text-[30px] md:text-[36px]">
           <Words text={LINE_1} />
           <Words text={LINE_2} className="text-fg3" delay={0.35} />
@@ -82,7 +77,6 @@ export default function HomeFeatures({ categories, libraries, articles, sample }
   );
 }
 
-/** Words that rise out of a blur one after another, once, when the line scrolls into view. */
 function Words({ text, className = "", delay = 0 }: { text: string; className?: string; delay?: number }) {
   return (
     <motion.span className={`block ${className}`} initial="hidden" whileInView="shown" viewport={{ once: true, amount: 0.6 }} transition={{ delayChildren: delay, staggerChildren: 0.05 }}>
@@ -113,7 +107,6 @@ function Bento({ second, children }: { second?: boolean; children: ReactNode }) 
   );
 }
 
-/** A bento card. `raise` lifts its graphic on hover instead of the whole card. */
 function Card({ href, onClick, raise, cls, children }: { href?: string; onClick?: () => void; raise?: boolean; cls: string; children: ReactNode }) {
   const Tag = href ? motion.a : motion.div;
   return (
@@ -131,7 +124,6 @@ function Card({ href, onClick, raise, cls, children }: { href?: string; onClick?
 
 const Title = ({ cls = "text-[22px] md:text-[34px]", children }: { cls?: string; children: ReactNode }) => <p className={`leading-[0.95] font-semibold tracking-[-0.03em] ${cls}`}>{children}</p>;
 
-/** A card's graphic: slides in (x from the right, else up) after the card, and rises 12px when a `raise` card is hovered. */
 function Slide({ x, className, children }: { x?: boolean; className: string; children: ReactNode }) {
   return (
     <motion.div
@@ -151,7 +143,6 @@ const Bar = ({ className }: { className: string }) => (
   <motion.div variants={{ hidden: { opacity: 0, scaleX: 0 }, shown: { opacity: 1, scaleX: 1, transition: { duration: 0.6, ease, delay: 0.7 } } }} className={`origin-left rounded ${className}`} />
 );
 
-/** Example queries that swap every 3s, only while on screen. */
 function Rotating({ items }: { items: string[] }) {
   const ref = useRef<HTMLSpanElement>(null);
   const visible = useInView(ref);

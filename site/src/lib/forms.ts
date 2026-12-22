@@ -1,12 +1,9 @@
-// The three public forms (submit a tool, feedback, sponsor): what each asks, how the server validates it, and the plain
-// text email the admin gets. Shared by the form island (field names, categories) and /api/forms (schemas, email).
 import { z } from "astro/zod";
 import { categories } from "./categories.ts";
 
 export const FORMS = { submit: "Submit a tool", feedback: "Feedback", sponsor: "Sponsor inquiry" } as const;
 export type FormId = keyof typeof FORMS;
 
-/** Submissions per IP per hour, counted only after Turnstile passes. */
 export const RATE_LIMIT = 5;
 export const rateKey = (ip: string, now = Date.now()) => `forms:${ip}:${Math.floor(now / 3_600_000)}`;
 
@@ -23,7 +20,6 @@ export const schemas = {
 
 export const request = z.object({ form: z.enum(Object.keys(FORMS) as [FormId, ...FormId[]]), token: z.string().min(1, "Complete the check first").max(4096), fields: z.record(z.string(), z.string()) });
 
-/** The admin's email: a subject without line breaks (header injection) and the fields as plain text. */
 export function mailFor(form: FormId, fields: Record<string, string>) {
   const lead = fields.name ?? fields.company ?? "";
   const subject = `[tastebase] ${FORMS[form]}${lead ? `: ${lead}` : ""}`.replace(/[\r\n]+/g, " ").slice(0, 200);

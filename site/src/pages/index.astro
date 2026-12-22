@@ -14,7 +14,6 @@ import { comparisons, roundups } from "../lib/articles.ts";
 import { categories } from "../lib/categories.ts";
 import { listedResources, recentListings } from "../lib/listings.ts";
 
-// Prerendered at build time: no Worker CPU per visit. Live stats load in islands from /api/stats.
 export const prerender = true;
 
 const BRIEFS = [
@@ -31,7 +30,6 @@ const commands = ["Set up tastebase from https://tastebase.design/llms.txt"];
 
 <Base>
   <Hero client:load counts={{ libs: libs.length, resources: listedResources.length, looks: aesthetics.length }} />
-  {/* First visits only: plain HTML, so the survey's code loads only when Start opens it in the account sheet. */}
   <div id="taste" hidden class="mx-auto w-full max-w-[632px] px-4">
     <div class="flex items-center gap-2 rounded-xl bg-s2 py-2 pr-2 pl-3.5 text-[13px] shadow-[inset_0_0_0_1px_var(--color-line2)]">
       <p class="min-w-0 flex-1 text-fg2"><b class="font-semibold text-fg">Find your taste in 30 seconds.</b> <span class="max-sm:hidden">Swipe a few looks; your agent learns from it.</span></p>
@@ -51,7 +49,7 @@ const commands = ["Set up tastebase from https://tastebase.design/llms.txt"];
       el.hidden = false;
       el.addEventListener("click", (e) => {
         const b = e.target.closest("button");
-        if (b && "start" in b.dataset) dispatchEvent(new Event("tb:survey")); // AccountButton opens the survey
+        if (b && "start" in b.dataset) dispatchEvent(new Event("tb:survey"));
         else if (b) { try { localStorage.setItem("tastebase:survey", "dismissed"); } catch {} el.remove(); }
       });
     })();

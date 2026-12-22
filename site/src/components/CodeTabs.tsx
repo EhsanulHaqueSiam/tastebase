@@ -4,7 +4,6 @@ import { CopyButton } from "./fx.tsx";
 
 const TABS = ["usage", "prompt.md", "install"] as const;
 
-/** Bottom pane on a library page: usage, the agent note (prompt.md) and the install command. */
 export default function CodeTabs({ usage, prompt, install }: { usage: string; prompt: string; install: string }) {
   const [tab, setTab] = useState<(typeof TABS)[number]>("usage");
   const body = tab === "usage" ? usage : tab === "install" ? install : prompt;

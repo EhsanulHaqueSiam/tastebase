@@ -1,6 +1,4 @@
 #!/bin/sh
-# pnpm bombadil <url> [time-limit]: Bombadil explores the site with bombadil/specification.ts at desktop, wide-screen and
-# phone size, and stops at the first broken property. Traces land in bench-results/ for `bombadil browser inspect`.
 set -eu
 url="${1:?usage: pnpm bombadil <url> [time-limit, default 3m]}"
 limit="${2:-3m}"

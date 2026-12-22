@@ -1,5 +1,4 @@
 ---
-// Page shell: head (SEO, Open Graph, JSON-LD), header, view transitions, and the islands that persist across pages.
 import { ClientRouter } from "astro:transitions";
 import AccountButton from "../components/AccountButton.tsx";
 import BackToTop from "../components/BackToTop.tsx";
@@ -24,20 +23,15 @@ interface Props {
   description?: string;
   ogType?: "website" | "article";
   noindex?: boolean;
-  /** A screenshot (/shots/<id>.webp) for this page's OG card; site/build.ts draws it beside the title. */
   shot?: string;
-  /** Breadcrumb trail after Home, as [name, path] pairs: becomes BreadcrumbList JSON-LD. */
   crumbs?: [string, string][];
 }
 const { title = "tastebase", description = "Hand-picked UI libraries, with notes your coding agent uses to pick the right one.", ogType = "website", noindex = false, shot, crumbs } = Astro.props;
 const path = Astro.url.pathname;
-// The page change. Astro's fade is 180ms ease-in-out-quart both ways, which keeps the new page nearly invisible for its
-// first ~60ms on top of the swap itself; here the old page leaves fast and the new one eases in from its first frame.
 const swap = { old: { name: "astroFadeOut", duration: "90ms", easing: "ease-in", fillMode: "both" }, new: { name: "astroFadeIn", duration: "160ms", easing: "cubic-bezier(0.23, 1, 0.32, 1)", fillMode: "both" } };
 const pageSwap: TransitionDirectionalAnimations = { forwards: swap, backwards: swap };
 const current = sections.find((s) => isCurrent(s, path));
 const canonical = `${ORIGIN}${canonicalPath(path)}`;
-// Only prerendered pages get their own card and Markdown copy (site/build.ts writes them from the built HTML).
 const own = Astro.isPrerendered && !noindex;
 const ogImage = `${ORIGIN}${ogImagePath(own ? canonicalPath(path) : "/")}`;
 const graph = [
@@ -67,9 +61,6 @@ const graph = [
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#000000" />
     <meta name="tb-build" content={__BUILD__} />
-    <!-- Theme, the hidden rail (⌘B) and embed mode (framed by our own /browse sheet, DetailSheet.tsx) before first
-         paint, and again after each client navigation (the router replaces <html>'s attributes). Also marks listing screenshots that fail to load, so their fallback shows (ListingCard.tsx);
-         the listener sits in the head so it catches errors from before any island hydrates. -->
     <script is:inline>
       (() => {
         const apply = () => {
@@ -78,7 +69,7 @@ const graph = [
           document.documentElement.dataset.theme = t;
           document.documentElement.toggleAttribute("data-rail-hidden", rail);
           let framed = false;
-          try { framed = window !== top && top.location.origin === location.origin; } catch {} // another origin: not ours
+          try { framed = window !== top && top.location.origin === location.origin; } catch {}
           document.documentElement.toggleAttribute("data-embed", framed);
           document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#ffffff" : "#000000");
         };
@@ -95,8 +86,6 @@ const graph = [
           e.stopImmediatePropagation();
           dispatchEvent(new CustomEvent("tb:sheet", { detail: into || null }));
         });
-        // Back to a scrolled /browse: hold the grid tall enough to restore into before its cards mount, so the reader
-        // sees the grid filling in, never the footer of the short prerendered page. Directory.tsx drops the hold.
         document.addEventListener("astro:before-swap", (e) => {
           const b = window.tbBack;
           if (b && b.index === history.state?.index && b.y > innerHeight && e.newDocument.querySelector("[data-sheet-host]")) e.newDocument.documentElement.style.setProperty("--tb-hold", `${b.y + innerHeight}px`);
@@ -132,15 +121,12 @@ const graph = [
     <ClientRouter />
   </head>
   <body class="max-lg:pb-[calc(60px+env(safe-area-inset-bottom))]">
-    <!-- Desktop: a 56px icon rail (Rail.tsx), a top bar with the section name and search, and the page inside a rounded
-         inset frame. Phones: the top bar and a bottom tab bar (TabBar.tsx). All three persist across navigations. -->
     {/* persist-props: navigations do not re-render persisted islands, so one clicked before it hydrated is not updated
         early (React #424). Rail follows the path itself (usePath); its prop is only the first value. */}
     <a href="#main" data-skip class="sr-only rounded-lg bg-fg px-3 py-2 text-[13px] font-semibold text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60]">Skip to content</a>
     <Rail client:load path={path} transition:persist="rail" transition:persist-props />
 
     <header data-shell="header" class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-4 px-5 lg:left-14 lg:pl-2.5" transition:persist="header">
-      <!-- Phones: content scrolls under the header, so it fades out through a progressive blur (Motion Primitives). -->
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 bg-gradient-to-b from-bg/80 to-transparent lg:hidden"><ProgressiveBlur direction="top" blurLayers={6} blurIntensity={0.6} className="h-full" /></div>
       <button type="button" data-toggle-nav aria-label="Show sidebar" title="Show sidebar (⌘B)" class="press hidden size-9 place-items-center rounded-[10px] text-fg2 hover:text-fg lg:[[data-rail-hidden]_&]:grid">
         <svg viewBox="0 0 24 24" class="size-[18px]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" /><path d="M9 3v18M14 9l3 3-3 3" /></svg>
@@ -163,8 +149,6 @@ const graph = [
       <a href="https://github.com/EhsanulHaqueSiam/tastebase" aria-label="GitHub" class="press text-fg2 hover:text-fg lg:hidden"><GithubMark size={18} /></a>
     </header>
 
-    <!-- The inset frame: one fixed ring whose huge spread paints the gutters black, so pages keep scrolling the window
-         and need no layout of their own. Painted once; scrolling never repaints it. -->
     <div aria-hidden="true" data-shell="frame" class="pointer-events-none fixed top-14 right-2 bottom-2 left-16 z-30 hidden rounded-2xl shadow-[0_0_0_100vmax_var(--color-bg),inset_0_0_0_1px_var(--color-line2)] lg:block"></div>
 
     <main id="main" transition:animate={pageSwap} data-shell="main" class="lg:pr-2 lg:pl-16">
@@ -173,7 +157,6 @@ const graph = [
     </main>
 
     <script>
-      // One page view per page shown, client navigations included (lib/views.ts), and the sound cues if switched on.
       import { countView } from "../lib/views.ts";
       import { startSound } from "../lib/sound.ts";
       import { toggleNav } from "../lib/rail.ts";
@@ -222,22 +205,15 @@ const graph = [
       }, true);
       startSound();
       startPrefetch();
-      // Screenshots marked data-late (ListingCard's `late`) wait for the page's load, so on a slow phone they do not
-      // share bandwidth with the page's largest paint; after a client navigation the page is already loaded.
       const late = () => document.querySelectorAll<HTMLImageElement>("img[data-late]").forEach((i) => ((i.src = i.dataset.late!), i.removeAttribute("data-late")));
       addEventListener("load", late, { once: true });
       document.addEventListener("astro:page-load", () => document.readyState === "complete" && late());
-      // Phones have no hover to prefetch on: once the first page has loaded, and after each navigation, warm the tab
-      // bar's pages so a tab switch swaps at once.
       const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn) : setTimeout(fn, 200));
       const tabs = () => matchMedia("(max-width: 1023.98px)").matches && document.querySelectorAll<HTMLAnchorElement>('nav[data-shell="tabbar"] a[href^="/"]').forEach((a) => warm(a.href, true));
       addEventListener("load", () => (idle(tabs), document.addEventListener("astro:page-load", () => idle(tabs))), { once: true });
-      // The header's "Show sidebar" button, there only while the rail is hidden. The header persists, so one listener.
       document.addEventListener("click", (e) => (e.target as Element).closest?.("[data-toggle-nav]") && toggleNav());
     </script>
     <script>
-      // Sliding pills for segmented controls (lib/seg.ts) that Astro renders. Controls inside islands render their own
-      // (Seg.tsx): adding one here before React hydrates would make the DOM differ from what React rendered.
       import { trackSeg } from "../lib/seg.ts";
       const untrack: (() => void)[] = [];
       document.addEventListener("astro:before-swap", () => untrack.splice(0).forEach((stop) => stop()));
@@ -252,8 +228,6 @@ const graph = [
       );
     </script>
     <script>
-      // WebMCP: browsers with an in-page agent (navigator.modelContext) get tastebase's picker as a tool. Registered once;
-      // the script is a module, so client navigations don't run it again.
       type Tool = { name: string; description: string; inputSchema: object; execute: (args: { need?: string }) => Promise<unknown> };
       const mc = (navigator as Navigator & { modelContext?: { registerTool?: (tool: Tool) => void } }).modelContext;
       mc?.registerTool?.({

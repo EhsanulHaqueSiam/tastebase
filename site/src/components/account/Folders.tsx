@@ -1,4 +1,3 @@
-// The dashboard's Folders tab: hearts first, then the user's folders, each with its libraries and who can see it.
 import { FolderPlus, Globe, Heart, Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { haptic } from "../../lib/haptics.ts";

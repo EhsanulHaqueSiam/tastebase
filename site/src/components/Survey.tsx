@@ -1,6 +1,3 @@
-// The taste survey, inside the account sheet (AccountButton.tsx loads it on open): six looks, then six libraries that
-// follow the looks liked. Like or skip by dragging the card, the ✕ and ♥ buttons, or ← →. The result hearts the
-// libraries liked through the saved store, so they reach an agent key like any other heart.
 import { animate, motion, useMotionValue, useReducedMotion, useTransform, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -21,7 +18,7 @@ export default function Survey({ onKey, onSignIn }: { onKey: () => void; onSignI
   const [failed, setFailed] = useState(false);
   const [i, setI] = useState(0);
   const [liked, setLiked] = useState<string[]>([]);
-  const [libIds, setLibIds] = useState<string[]>(); // chosen once the looks are done
+  const [libIds, setLibIds] = useState<string[]>();
   useEffect(() => void load().then(setD, () => setFailed(true)), []);
 
   const looks = d?.looks ?? [];
@@ -34,7 +31,7 @@ export default function Survey({ onKey, onSignIn }: { onKey: () => void; onSignI
     try {
       localStorage.setItem(SURVEY_KEY, "done");
     } catch {}
-    document.getElementById("taste")?.remove(); // the home banner, if this page has it
+    document.getElementById("taste")?.remove();
   }, [done]);
 
   if (failed) return <p className="px-2 pb-2 text-[14px] text-fg2">Couldn't load the cards. Check your connection and open it again.</p>;
@@ -53,7 +50,6 @@ export default function Survey({ onKey, onSignIn }: { onKey: () => void; onSignI
   return <Deck deck={deck} i={i} total={total} onDecide={decide} />;
 }
 
-/** The card stack, progress and buttons. Flings the top card off before reporting the decision. */
 function Deck({ deck, i, total, onDecide }: { deck: Card[]; i: number; total: number; onDecide: (like: boolean) => void }) {
   const x = useMotionValue(0);
   const reduce = useReducedMotion();
@@ -119,7 +115,6 @@ function Deck({ deck, i, total, onDecide }: { deck: Card[]; i: number; total: nu
   );
 }
 
-/** One card: a look drawn from its swatch, or a library's screenshot. */
 function Face({ card }: { card: Card }) {
   const [name, line] = "look" in card ? [card.look.name, card.look.summary] : [card.lib.name, card.lib.tagline];
   return (
@@ -135,7 +130,6 @@ function Face({ card }: { card: Card }) {
   );
 }
 
-/** Like and Skip fade in over the top card as it is dragged toward either side. */
 function Stamps({ x }: { x: MotionValue<number> }) {
   const like = useTransform(x, [24, 110], [0, 1]);
   const skip = useTransform(x, [-110, -24], [1, 0]);
@@ -147,7 +141,6 @@ function Stamps({ x }: { x: MotionValue<number> }) {
   );
 }
 
-/** A small screen in the look: its ground, a panel in its material and radius, its type and its accent. */
 function Specimen({ look: { name, swatch: s } }: { look: SurveyLook }) {
   return (
     <div className="grid size-full place-items-center p-5" style={{ background: s.bg, color: s.text }}>
@@ -163,7 +156,6 @@ function Specimen({ look: { name, swatch: s } }: { look: SurveyLook }) {
   );
 }
 
-/** "Your taste": the looks liked, the libraries liked as chips, and Save to my hearts. */
 function Result({ looks, libs, onAgain, onKey, onSignIn }: { looks: SurveyLook[]; libs: SurveyLib[]; onAgain: () => void; onKey: () => void; onSignIn: () => void }) {
   const { user, loading, look } = useAccount();
   const [saved, setSaved] = useState(false);

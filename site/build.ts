@@ -1,7 +1,3 @@
-// Build-time Astro integration: after every page is prerendered, writes card-sized screenshots and each page's share card (/og/<path>.jpg,
-// 1200x630, from its og:title, og:description and screenshot) and its Markdown copy (/<path>.md, for AI crawlers and
-// agents, a static file each page links as rel=alternate). Runs in Node on the build machine, so no request ever pays for it.
-// Only pages whose own og:image points at their own card get one (Base.astro decides: prerendered, not noindex).
 import type { AstroIntegration } from "astro";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -27,13 +23,11 @@ async function* htmlFiles(dir: string): AsyncGenerator<string> {
 
 const font = (weight: 400 | 600) => readFile(createRequire(import.meta.url).resolve(`@fontsource/inter/files/inter-latin-${weight}-normal.woff`));
 
-/** The tastebase mark (Rail.tsx), white with the blue dot. */
 const mark = (size: number) =>
   h("svg", { width: size, height: size, viewBox: "0 0 100 100" }, h("path", { d: "M44 18V64Q44 80 60 80H68M28 40H64", fill: "none", stroke: C.fg, strokeWidth: 13, strokeLinecap: "round" }), h("circle", { cx: 76, cy: 24, r: 7.5, fill: C.blue }));
 
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
-/** One card: name and description on the left; the site's screenshot, when the page has one, bleeding off the right. */
 function card(title: string, description: string, shot?: string): ReactNode {
   const wide = !shot;
   return h(
@@ -52,11 +46,8 @@ function card(title: string, description: string, shot?: string): ReactNode {
   );
 }
 
-/** Card-sized screenshots (/shots/720/<id>.webp, under half the bytes of the 1200px ones): cards and the phone
- * detail image show a screenshot at most ~420px wide. Written at build; the dev server makes them on request. */
 const THUMB = 720;
 const thumb = (src: string) => sharp(src).resize(THUMB).webp({ quality: 70 }).toBuffer();
-/** The same, kept between local builds (pnpm serve): resizing every screenshot is half of one. */
 async function keptThumb(src: string) {
   if (!process.env.TB_LOCAL_BUILD) return thumb(src);
   const dir = fileURLToPath(new URL("./node_modules/.cache/tastebase-thumbs/", import.meta.url));
@@ -88,7 +79,7 @@ export function shareCopies(): AstroIntegration {
         await mkdir(join(shots, String(THUMB)), { recursive: true });
         for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await keptThumb(join(shots, f)))));
         logger.info(`Wrote ${files.length} card-sized screenshots.`);
-        if (process.env.TB_LOCAL_BUILD) return; // pnpm serve: cards take most of a build and no perf tool reads them
+        if (process.env.TB_LOCAL_BUILD) return;
         const fonts = [
           { name: "Inter", data: await font(400), weight: 400 as const },
           { name: "Inter", data: await font(600), weight: 600 as const },
@@ -100,7 +91,6 @@ export function shareCopies(): AstroIntegration {
         const pages: string[] = [];
         for await (const file of htmlFiles(root)) pages.push(file);
         let cards = 0;
-        // A few at a time: each card is ~50ms of satori + sharp, and a few hundred pages run in well under a minute.
         for (let i = 0; i < pages.length; i += 8)
           await Promise.all(
             pages.slice(i, i + 8).map(async (file) => {

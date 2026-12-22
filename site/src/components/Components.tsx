@@ -1,5 +1,3 @@
-// /components: every listed component, grouped by name, so "Date Picker" shows each library that ships one. A running
-// sponsor leads the list and follows every 8th group.
 import { ArrowUpRight, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Kind } from "../../../src/registry/schema.ts";
@@ -7,14 +5,11 @@ import { useSponsors, withSponsors } from "../lib/sponsors.ts";
 import { withUtm } from "../lib/utm.ts";
 import { LibMark } from "./LibMark.tsx";
 
-/** One component name and every library that documents it. `terms` is what search matches. */
 export type Group = { name: string; terms: string; libs: { id: string; name: string; kind: Kind; url: string }[] };
 type Shown = Omit<Group, "terms">;
 
 export const SHOWN = 120;
 
-/** `first`: the groups shown before any search, without terms. Search fetches every group once (/components.json);
- * until it arrives, a query matches the shown groups by name. */
 export default function Components({ first, groupCount, parts, libCount }: { first: Shown[]; groupCount: number; parts: number; libCount: number }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState<Group[]>();

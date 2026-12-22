@@ -1,19 +1,14 @@
 import type { Framework } from "./registry/schema.ts";
 
-// "no shaders", "without animations or gradients": the words after a negation, up to the next clause.
 const NEGATED = /\b(no(?!-)|without|avoid|never|skip|not|rather than|instead of|don'?t (?:want|use|need))\b([^.,;:!?()]*?)(?=[.,;:!?()]|\b(?:but|with|just|only)\b|$)/g;
 
-/** What a brief asks for (`want`) and what it rules out (`not`), both lowercased. */
 export function negations(brief: string): { want: string; not: string } {
   const not: string[] = [];
-  // "a plain blue background" is a CSS colour, not a background library.
   let want = brief.toLowerCase().replace(/\b(?:plain|solid|flat)\s+(?:[a-z]+\s+){0,2}background\b/g, " colour fill ")
-    .replace(/\bone[- ]time (?:password|passcode|code)\b|\b(?:2fa|verification|sms) code\b/g, "otp"); // what kits call it
-  // Until nothing changes: the rest of "no motion and no gradients" comes back with its own "no" to read.
+    .replace(/\bone[- ]time (?:password|passcode|code)\b|\b(?:2fa|verification|sms) code\b/g, "otp");
   for (let prev = ""; prev !== want; ) {
     prev = want;
     want = want.replace(NEGATED, (_, cue: string, span: string) => {
-      // "no animation and charts" rules out animation only; "without animations and gradients" rules out both.
       const [neg = "", rest = ""] = /^(no|not|never)$/.test(cue) ? span.split(/\band\b(.*)/s) : [span];
       not.push(neg);
       return ` ${rest} `;
@@ -27,9 +22,7 @@ export const htmlOnly = (text: string) =>
 
 const divider = /^(?:a |an )?(?:(?:one|1)[ -]?(?:pixel|px) )?(?:horizontal rule|divider|separator)[.!?]?$/i;
 
-/** Installation constraints apply to the whole plan. “No animation libraries” still permits a kit. */
 export function noInstall(brief: string) {
-  // A source-only editor can defer installation to a build machine while allowing new dependencies.
   const deferred = /\b(?:install commands?|install later|build machine|install (?:in|on) ci)\b/i.test(brief);
   const constraints = deferred && /\b(?:no installs? (?:here|locally)|imports? (?:are )?allowed|(?:dependencies|packages) (?:can|may) be imported)\b/i.test(brief)
     ? brief.replace(/\bno installs?\b/gi, "")
@@ -70,7 +63,6 @@ export function decisions(brief: string, framework: Framework, { want, not } = n
   return lines;
 }
 
-// A cue for one element shouldn't choose the type, kit or palette for the entire page.
 const style = "(playful|bold|quiet|retro|hand-drawn|editorial|minimal|glassy|brutalist|organic)";
 const part = "((?:success |error |empty )?(?:confirmation|message|state|receipt|toast|button|headline|hero|detail))";
 const localStyles = [

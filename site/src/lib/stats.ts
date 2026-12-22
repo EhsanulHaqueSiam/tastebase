@@ -1,4 +1,3 @@
-// Client-side: one shared fetch of /api/stats per page load, for islands that show live numbers.
 import { useEffect, useState } from "react";
 import type { Stats } from "../../../src/trending.ts";
 

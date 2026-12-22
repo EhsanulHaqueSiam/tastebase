@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// `npx tastebase` starts the MCP server on stdio: signed in, it relays to the hosted server with the user's key; signed
-// out, it answers from the registry it ships with. `login` signs this machine in (browser, or --token), `logout` out.
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { captureLocal } from "./capture-local.ts";
 import { login, logout, relay, savedKey } from "./login.ts";

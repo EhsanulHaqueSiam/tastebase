@@ -1,4 +1,3 @@
-// Worker entry: Astro's request handler plus the hourly cron that refreshes trending stats.
 import handler from "@alchemy.run/frontend-frameworks/astro/entrypoints/server";
 import type { WebsiteEnv } from "../../alchemy.run.ts";
 import { warmUp } from "../../src/warm.ts";

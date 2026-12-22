@@ -1,4 +1,3 @@
-// Kits that are a look: retro OS, neo-brutalism, hand-drawn, sci-fi. Picked by the looks that name them.
 import type { Library } from "../schema.ts";
 
 export default [

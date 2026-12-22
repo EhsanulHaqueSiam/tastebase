@@ -1,6 +1,3 @@
-// `pnpm shot` in a design build's project: screenshots the built page at desktop and phone width into shots/, so the
-// building agent can look at its work the way a person's agent with a browser would. Copied into the starter with
-// browser.ts beside it; it imports only that and Node.
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -20,7 +17,6 @@ const server = createServer((req, res) => {
 await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
 mkdirSync("shots", { recursive: true });
-// Two seconds in, once entrances have played out.
 const ready = "performance.now() > 2000 && !document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity) ? 'ok' : undefined";
 await browse(chrome, async (shoot) => {
   await shoot(url, { width: 1440, height: 900, reduced: false, png: "shots/desktop.png" }, ready);

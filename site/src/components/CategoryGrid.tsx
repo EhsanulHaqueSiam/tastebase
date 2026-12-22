@@ -1,6 +1,3 @@
-// A category page's grid: a pricing filter (All, Free, Paid, Freemium, each with its count) over a 4-column card grid,
-// with an empty state that offers the way back. Sponsors lead the grid and follow every 8th card (lib/sponsors.ts).
-// The filter lives in ?pricing= so a filtered page can be linked.
 import { SearchX } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Listing, Pricing } from "../lib/categories.ts";

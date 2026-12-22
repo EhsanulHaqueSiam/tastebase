@@ -14,8 +14,8 @@ test("posts are credited to the libraries they name, by name, site or repo, with
       post("a", "Shipping a drawer with Vaul today", 100),
       post("b", "github.com/emilkowalski/vaul just hit 10k stars", 40),
       post("c", "Liquid glass in the browser: Glisse", 30),
-      post("d", "Vaul was great last month", 999, "2026-11-01T00:00:00Z"), // older than a week
-      post("a", "Shipping a drawer with Vaul today", 100), // the same post twice counts once
+      post("d", "Vaul was great last month", 999, "2026-11-01T00:00:00Z"),
+      post("a", "Shipping a drawer with Vaul today", 100),
     ],
     libs,
     now,

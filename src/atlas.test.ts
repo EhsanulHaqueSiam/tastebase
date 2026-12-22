@@ -39,7 +39,6 @@ test("parts matrix lines up renamed components, marks paid-only ones and gives e
   assert.deepEqual(m.columns, ["Dialog", "Tabs", "Globe", "Marquee", "Menu", "Toast"]);
   assert.deepEqual(m.rows.find((r) => r.lib.id === b!.id)!.cells, ["free", "free", undefined, undefined, "free", "paid"]);
   assert.equal(m.rows.length, 5);
-  // With four columns the effects kits still get Globe, ahead of the more common Toast.
   assert.deepEqual(partsMatrix(libs, 4)!.columns, ["Dialog", "Tabs", "Globe", "Menu"]);
   assert.equal(partsMatrix([a!, b!].map((l) => ({ ...l, parts: { free: ["Dialog", "Tabs"] } }))), undefined, "two libraries are too few to compare");
 });

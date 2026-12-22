@@ -1,7 +1,4 @@
 ---
-// /components: the component index grouped by name. The page carries the groups it shows (without search terms);
-// the island fetches the rest from /components.json when search is first used. Every group's props rode along on
-// each visit before (~440 KB of HTML), parsed on every tab switch.
 import Components, { SHOWN } from "../components/Components.tsx";
 import Base from "../layouts/Base.astro";
 import { components } from "../../../src/registry/components.ts";

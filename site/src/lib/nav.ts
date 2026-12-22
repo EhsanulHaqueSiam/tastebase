@@ -1,5 +1,3 @@
-// Client-safe: every section of the site, in rail order. The desktop rail (Rail.tsx) shows them all; the phone tab bar
-// (TabBar.tsx) shows the `tab` ones and puts the rest in its More sheet, so every section is reachable everywhere.
 import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
 import { useEffect, useRef, useState, type ForwardRefExoticComponent, type RefAttributes } from "react";
 import { BlocksIcon } from "../components/icons/blocks.tsx";
@@ -17,11 +15,9 @@ import { SparklesIcon } from "../components/icons/sparkles.tsx";
 import { TerminalIcon } from "../components/icons/terminal.tsx";
 import { categories } from "./categories.ts";
 
-/** A lucide-animated icon: it plays on its own hover, or when a parent holding its ref calls start/stop. */
 export type IconHandle = { startAnimation: () => void; stopAnimation: () => void };
 export type AnimatedIcon = ForwardRefExoticComponent<{ size?: number; className?: string } & RefAttributes<IconHandle>>;
 
-/** `also`: other paths that belong to the section (every category page belongs to Resources). */
 export type Section = { href: string; label: string; icon: AnimatedIcon; tab?: boolean; also?: readonly string[] };
 
 export const sections: Section[] = [
@@ -40,12 +36,9 @@ export const sections: Section[] = [
   { href: "/contribute", label: "Contribute", icon: GitPullRequestIcon, also: ["/submit", "/feedback", "/sponsor", "/about", "/terms"] },
 ];
 
-/** Whether a path is in a section: Home only on "/", hash links never (they are places on Home, not pages). */
 export const isCurrent = ({ href, also = [] }: Pick<Section, "href" | "also">, path: string) =>
   href === "/" ? path === "/" : !href.includes("#") && [href, ...also].some((p) => path === p || path.startsWith(`${p}/`));
 
-/** The current path for navigation that persists across client navigations (Rail, TabBar). It moves when a navigation
- * starts, so the tapped tab lights up at once instead of after the next page arrives; page-load settles it. */
 export function usePath(initial = "") {
   const [path, setPath] = useState(initial);
   useEffect(() => {
@@ -59,7 +52,6 @@ export function usePath(initial = "") {
   return path;
 }
 
-/** Lets a whole row or button play its icon, not only the 18px glyph: spread `on` onto the parent, pass `ref` to the icon. */
 export function useIconHover() {
   const ref = useRef<IconHandle>(null);
   const start = () => ref.current?.startAnimation();

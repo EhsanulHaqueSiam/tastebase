@@ -2,7 +2,6 @@ import { useState } from "react";
 import type { Kind } from "../../../src/registry/schema.ts";
 import { kindMeta } from "../lib/kinds.ts";
 
-/** The library's favicon when captured, otherwise its initial on the kind's colour. */
 export function LibMark({ lib, size = 32 }: { lib: { id: string; name: string; kind: Kind }; size?: number }) {
   const [broken, setBroken] = useState(false);
   // A load that failed before this island hydrated never reached onError.

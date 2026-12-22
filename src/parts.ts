@@ -11,7 +11,6 @@ export function shadcnSetup(want: string) {
   if (base || preset) return { init: `npx shadcn@latest init -b ${base ?? "base"} -p ${preset ?? "nova"}`, note: trigger };
 }
 
-// This copy-in registry ships multiple unrelated parts. Its example installs a destructive-action control.
 export function seatMap(libs: Library[], framework: Framework, excluded: string) {
   if (/\b(?:kokonut|kokonutui|shadcn|tailwind|motion)\b/.test(excluded)) return;
   const kit = libs.find(l => l.id === "kokonut-ui" && l.frameworks.includes(framework) && l.parts?.free.includes("Seat Map"));

@@ -1,7 +1,4 @@
 ---
-// The footer on every page (after Design Index's): a wavy ribbon with text running along it, an about paragraph and a
-// submit box, a six-column sitemap that rises in as it scrolls into view, social links, credits and a huge clipped
-// wordmark. The ribbon's text moves only while the page scrolls (its offset follows scroll position), never on a loop.
 import { ArrowUpRight, HeartHandshake, Package } from "lucide-react";
 import { GithubMark } from "./GithubMark.tsx";
 
@@ -14,7 +11,6 @@ const groups: [string, [string, string][]][] = [
   ["Articles", [["Best icon libraries", "/best/best-icon-libraries"], ["Best animation libraries", "/best/best-animation-libraries"], ["Lucide alternatives", "/alternatives/lucide-alternatives"], ["All articles", "/best"]]],
   ["Support", [["Submit a tool", "/submit"], ["Feedback", "/feedback"], ["Sponsor", "/sponsor"], ["Contribute", "/contribute"], ["Integrations", "/integrations"], ["About", "/about"], ["Terms", "/terms"]]],
 ];
-// The ribbon: a wave in a 1200x520 box (Design Index's TextLoop geometry), drawn as a thick stroke with text on it.
 const CY = 260, A = 55;
 const wave = `M -320 ${CY} Q -160 ${CY - A} 0 ${CY} T 320 ${CY} T 640 ${CY} T 960 ${CY} T 1280 ${CY} T 1520 ${CY}`;
 const unit = "Find the right UI library ✦ ";
@@ -122,8 +118,6 @@ const year = new Date().getFullYear();
 </style>
 
 <script>
-  // The ribbon's text fills its path exactly (as many repeats as fit, spaced to the length) and slides along it as the
-  // page scrolls: one repeat of travel per screen of scroll, so it loops seamlessly. Idle when off screen.
   const setup = () => {
     const svg = document.querySelector<SVGSVGElement>("[data-footer] [data-ribbon]");
     const path = svg?.querySelector<SVGPathElement>("path");
@@ -133,9 +127,9 @@ const year = new Date().getFullYear();
     const unit = tp.dataset.unit!;
     tp.textContent = unit;
     const unitWidth = text.getComputedTextLength();
-    if (!unitWidth) return; // not rendered: a page framed by /browse's sheet hides the footer
+    if (!unitWidth) return;
     const length = path.getTotalLength();
-    const reps = Math.max(1, Math.round(length / unitWidth)) + 1; // one extra repeat to slide into
+    const reps = Math.max(1, Math.round(length / unitWidth)) + 1;
     tp.textContent = unit.repeat(reps);
     text.setAttribute("textLength", String((length / (reps - 1)) * reps));
     text.setAttribute("lengthAdjust", "spacing");

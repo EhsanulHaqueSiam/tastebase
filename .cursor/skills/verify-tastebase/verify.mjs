@@ -122,7 +122,6 @@ if (command === "launch") {
   mkdirSync("bench-results", { recursive: true });
   writeFileSync(lock, JSON.stringify({ pid: process.pid, port }), { flag: "wx" });
   process.on("exit", () => { if (existsSync(lock) && read(lock).pid === process.pid) rmSync(lock); });
-  // serve.ts installs its shutdown hooks only after seeding and binding both ports.
   for (const signal of ["SIGINT", "SIGTERM"]) process.once(signal, () => {
     if (!existsSync(LOCAL)) process.exit(1);
   });

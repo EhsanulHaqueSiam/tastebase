@@ -1,6 +1,4 @@
 ---
-// One /best or /alternatives article (after Design Index's): intro, cards, a comparison table, FAQs, related chips and
-// JSON-LD (BreadcrumbList, ItemList, FAQPage). Everything comes from site/src/lib/articles.ts.
 import { ChevronDown, FileText } from "lucide-react";
 import { articleJsonLd, jsonLd, pillsFor, PUBLISHED, type Article } from "../lib/articles.ts";
 import { libraryListing } from "../lib/listings.ts";
@@ -104,7 +102,6 @@ const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 </article>
 
 <style>
-  /* FAQ disclosure: the answer's height animates where the browser can (interpolate-size), and simply opens elsewhere. */
   @supports (interpolate-size: allow-keywords) {
     .faq { interpolate-size: allow-keywords; }
     .faq::details-content { height: 0; overflow: clip; transition: height 220ms var(--ease-out), content-visibility 220ms allow-discrete; }

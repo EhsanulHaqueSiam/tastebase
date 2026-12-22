@@ -1,4 +1,3 @@
-// Tests only: an in-memory node:sqlite database behind the slice of the D1 API that auth-data.ts and better-auth use.
 /// <reference types="node" />
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 

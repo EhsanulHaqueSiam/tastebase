@@ -16,7 +16,6 @@ export const GET: APIRoute = async ({ request }) => {
   if (!user) return json({ providers: providers(), user: null });
   const account = await loadAccount(env.DB, user.id);
   const named = (id: string) => {
-    // One part of a kit, ruled out through the agent's taste tool: listed by the kit's name and page.
     const p = partOf(libraries, id);
     const l = byId.get(p?.lib.id ?? id);
     return { id, name: p ? `${p.lib.name}: ${p.part}` : (l?.name ?? id), href: l?.href ?? "/" };

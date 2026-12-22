@@ -1,5 +1,3 @@
-// The dashboard's Activity tab: what the user's agents asked and were offered, kept only while the user wants it. An answer
-// opens on its picks, each with the verdict control, so a bad pick is fixed where it was seen.
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -20,7 +18,7 @@ export default function Activity({ libs, looks }: { libs: LibNames; looks: LookN
   const { log, keys } = useAccount();
   const [items, setItems] = useState<Answer[]>();
   const [busy, setBusy] = useState(false);
-  const [sure, setSure] = useState(false); // turning it off deletes what was kept
+  const [sure, setSure] = useState(false);
   useEffect(() => void (log && loadActivity().then(setItems, () => toast.error("Couldn't load your activity. Check your connection."))), [log]);
   const turn = async (on: boolean) => {
     setBusy(true);

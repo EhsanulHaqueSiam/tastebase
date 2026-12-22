@@ -1,7 +1,3 @@
-// Header account control. Signed out: "Sign in", which opens the sign-in dialog with a button for each provider this
-// stage has keys for (GitHub, Google, X; also opened by askSignIn() when a signed-out visitor reaches for a folder).
-// Signed in: the avatar, a link to /account, where everything the user controls lives. The taste survey (Survey.tsx,
-// loaded on open) opens in a sheet, from the dialog, the home banner or the dashboard (a `tb:survey` event).
 import { ChevronRight, Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
@@ -56,13 +52,11 @@ export default function AccountButton() {
   );
 }
 
-/** Sign in, as a centered native <dialog>: the browser gives it focus, Escape and the top layer; this adds a click on the
- *  backdrop to close and puts focus back where it was. */
 function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () => void; onSurvey: () => void }) {
   const { user } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const pressed = useRef(false); // a press that starts on the backdrop: only then does its click close the dialog
+  const pressed = useRef(false);
   const [going, setGoing] = useState<Provider>();
   const [offered, setOffered] = useState<Provider[]>();
   useEffect(() => {
@@ -114,7 +108,6 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
             </ul>
           </>
         )}
-        {/* Last in order, so opening the dialog focuses its first provider rather than Close. */}
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute top-4 right-4 grid size-8 place-items-center rounded-full bg-s3 text-fg2 transition-transform hover:text-fg active:scale-90">
           <X size={15} aria-hidden />
         </button>
@@ -123,7 +116,6 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
   );
 }
 
-/** A row that opens another view: the taste survey. */
 function ViewRow({ icon, value, onPick, children }: { icon: ReactNode; value: string; onPick: () => void; children: ReactNode }) {
   return (
     <li>
@@ -137,7 +129,6 @@ function ViewRow({ icon, value, onPick, children }: { icon: ReactNode; value: st
   );
 }
 
-/** How each provider is named and marked on its button. better-auth calls X "twitter". */
 const PROVIDERS: Record<Provider, { name: string; Mark: () => ReactNode }> = {
   github: { name: "GitHub", Mark: () => <GithubMark size={18} /> },
   google: {

@@ -1,5 +1,3 @@
-// /connect?id=<sha256 of the terminal's secret>&name=host: where `tastebase login` sends the browser. The signed-in user
-// checks the short code against their terminal and approves; the terminal then claims a key named after its machine.
 import { useState } from "react";
 import { idFrom, loginCode } from "../../../src/login-code.ts";
 import { haptic } from "../lib/haptics.ts";

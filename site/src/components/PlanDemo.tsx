@@ -7,12 +7,9 @@ import { kindMeta } from "../lib/kinds.ts";
 import type { PlanJson } from "../lib/server.ts";
 import { CopyButton, Rise, SpotCard } from "./fx.tsx";
 
-/** The `plan` tool, live: edit the brief, the stack re-ranks. First result is server-rendered. */
 export default function PlanDemo({ initial, briefs }: { initial: PlanJson; briefs: string[] }) {
   const [brief, setBrief] = useState(briefs[0] ?? "");
   const [p, setP] = useState(initial);
-  // The last answer stays up while the next loads; only a slow answer (past 200ms) turns it into a Skullet skeleton
-  // measured from these rows, so typing on a fast connection never flashes.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (brief === briefs[0]) return setP(initial);
@@ -29,8 +26,6 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
     return () => (clearTimeout(t), clearTimeout(wait), ctl.abort());
   }, [brief]);
 
-  // The box only grows while someone tries briefs: a shorter answer would pull everything below it up under the
-  // cursor. A resize starts over, since the stacked phone layout and the two columns differ in height.
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = grid.current;
@@ -94,8 +89,6 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
                 {p.items.map(({ kind, pick, empty }, i) => {
                   const m = kindMeta[kind];
                   return (
-                    // Keyed by job, not job + library: a row whose pick changes stays in place and fades its content,
-                    // so only rows that come or go move the list.
                     <motion.li
                       key={kind}
                       layout

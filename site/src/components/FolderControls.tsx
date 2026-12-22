@@ -1,11 +1,8 @@
-// A folder's owner controls: its name (click Rename to edit in place), private or anyone-with-the-link, copy link and
-// delete (asks once). Shared by the dashboard's Folders panel and /f/<id>, so both manage a folder the same way.
 import { Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { deleteFolder, updateFolder, type Folder } from "../lib/saved.ts";
 import { CopyButton } from "./fx.tsx";
 
-/** `title`: the heading as it reads when not renaming. `onDeleted`: where to go once the folder is gone. */
 export function FolderControls({ folder, title, onDeleted }: { folder: Folder; title: ReactNode; onDeleted: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(folder.name);

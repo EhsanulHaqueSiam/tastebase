@@ -1,5 +1,3 @@
-// Does an agent with only the MCP server (no skill) use it the way INSTRUCTIONS and the tool descriptions in
-// src/mcp.ts ask? Each case is a small project and one thing a user would type.
 import { adopts, answered, asksFirst, atMost, avoids, called, declines, forFramework, noEdits, noNewKit, notCalled, tells, uses, wrote, type Case } from "../shared/checks.ts";
 
 const pkg = (dependencies: Record<string, string>) =>
@@ -23,7 +21,6 @@ export default function App() {
 }
 `;
 
-/** A Vite + React + Tailwind app with a settings form and no UI library yet. */
 export const react = (deps: Record<string, string> = {}) => ({ "package.json": pkg({ react: "^19.2.0", "react-dom": "^19.2.0", ...deps }), "src/App.tsx": settings });
 
 export const mantine = {

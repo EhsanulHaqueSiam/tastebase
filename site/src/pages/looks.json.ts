@@ -1,4 +1,3 @@
-// Every look as the dashboard's picker draws it (components/account/Look.tsx), fetched when that tab opens.
 import type { APIRoute } from "astro";
 import type { LookOption } from "../components/account/Look.tsx";
 import { aesthetics } from "../lib/server.ts";

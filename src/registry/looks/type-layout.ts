@@ -1,6 +1,5 @@
 import type { Style } from "../schema.ts";
 
-// Styles defined by type, layout or industry. Each inherits its family's picks; `picks` here only override a kind.
 export default [
   {
     id: "swiss",
