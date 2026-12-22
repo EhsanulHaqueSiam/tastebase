@@ -4,14 +4,15 @@
 // screens), filters and scroll surviving Back, detail panels that must not scroll the page, the taste survey, the
 // card buttons signed out, keyboard focus (skip link, sheets that take focus and give it back), and a tab left open
 // across a deploy. Against `pnpm dev`
-// it also signs up a throwaway user and checks the account (hearts, folders, hiding, the agent key). Each flow runs in a
+// it also signs up a throwaway user and checks the account (hearts, folders, hiding, the agent key), and against the local
+// copy `pnpm serve` runs, the dashboard: a choice made there changes what the agent gets. Each flow runs in a
 // fresh profile. Point it at `pnpm dev` or a preview stage, never prod.
 import { withChrome, type Tab } from "../src/cdp.ts";
 import { target } from "./target.ts";
 
 const [at, ...only] = process.argv.slice(2);
 if (!at) throw new Error("usage: pnpm flows <url, or local> [flow ...]");
-const { base } = target([at]);
+const { base, cookie, key: agentKey } = target([at]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Size = { w: number; h: number; phone?: boolean };
@@ -60,10 +61,11 @@ async function page(tab: Tab, size: Size, path: string) {
     await tab.send("Input.dispatchKeyEvent", { type: key === "Enter" ? "keyDown" : "rawKeyDown", key, code, modifiers, windowsVirtualKeyCode: vk, ...(key === "Enter" && { text: "\r" }) });
     await tab.send("Input.dispatchKeyEvent", { type: "keyUp", key, code, modifiers, windowsVirtualKeyCode: vk });
   };
+  const type = (text: string) => tab.send("Input.insertText", { text });
   // Load, then a moment for islands to hydrate.
   const go = async (p: string) => (await tab.send("Page.navigate", { url: base + p }), await until(`document.readyState === "complete"`, "load"), await sleep(1200));
   await go(path);
-  return { js, until, click, clickAt, center, key, mouse, go, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
+  return { js, until, click, clickAt, center, key, type, mouse, go, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
 }
 type P = Awaited<ReturnType<typeof page>>;
 
@@ -300,6 +302,49 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
     await p.key("Escape");
     await p.until(`document.activeElement?.getAttribute("aria-label") === "Sign in"`, "focus back on Sign in");
   }]],
+  // Signed in as the local copy's account, whose agent key asks /mcp what the page says it will get.
+  ...(cookie && agentKey && {
+    dashboard: [DESKTOP, PHONE].map((s): [Size, string, (p: P) => Promise<void>] => [s, "/terms", async (p) => {
+      const [name, ...value] = cookie.split("=");
+      await p.js(`document.cookie = ${JSON.stringify(`${name}=${value.join("=")}; path=/`)}; localStorage.setItem("tastebase:account", "1")`);
+      const agent = async (need: string) => {
+        const r = await fetch(`${base}/mcp`, { method: "POST", headers: { authorization: `Bearer ${agentKey}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "pick", arguments: { need } } }) });
+        return ((await r.json()) as { result: { content: { text: string }[] } }).result.content[0]!.text;
+      };
+      const row = (job: string) => `[...document.querySelectorAll("main li > button[aria-expanded]")].find((b) => b.textContent.startsWith(${JSON.stringify(job)}))`;
+      const verdict = (lib: string, v: string) => `[...document.querySelectorAll('[aria-label="Verdict on ${lib}"] button')].find((b) => b.textContent === "${v}")`;
+      const press = async (expression: string) => (await p.js(`(() => { document.querySelector("[data-flow]")?.removeAttribute("data-flow"); ${expression}.setAttribute("data-flow", ""); })()`), await p.click("[data-flow]"));
+      await p.go("/account");
+      await p.until(`!!${row("Sheets")}`, "the stack");
+      expect(await p.js(`${row("Sheets")}.textContent.includes("Vaul")`), "the stack does not start on Vaul");
+      await press(row("Sheets"));
+      await press(verdict("Vaul", "Never"));
+      await p.until(`!${row("Sheets")}.textContent.includes("Vaul")`, "the row to leave Vaul");
+      expect(!/^vaul:/m.test(await agent("bottom sheet")), "the agent still gets what the page ruled out");
+      await p.js(`document.querySelector('[aria-label="Reason for Vaul"]').focus()`);
+      await p.type("slow");
+      await p.key("Enter");
+      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.reviews.find((r) => r.id === "vaul")?.reason === "slow")`, "the reason to be saved");
+      await press(verdict("Vaul", "Use"));
+      await p.until(`${row("Sheets")}.textContent.includes("yours")`, "the row to say yours");
+      expect(/^vaul: [^\n]*the user's pick: slow/m.test(await agent("bottom sheet")), "the agent does not lead with the user's pick and reason");
+      await press(verdict("Vaul", "Use"));
+      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => !m.reviews.some((r) => r.id === "vaul"))`, "pressing it again to forget it");
+      // What the agent just asked is in the log; a tab opens from its link, and Back returns.
+      await p.click('nav[aria-label="Account"] a[href="#activity"]');
+      await p.until(`[...document.querySelectorAll("main li")].some((l) => l.textContent.includes("bottom sheet"))`, "the agent's question in Activity");
+      await p.click('nav[aria-label="Account"] a[href="#reviews"]');
+      await p.until(`!!document.querySelector('[aria-label="Find a library to review"]')`, "Reviews");
+      await p.back();
+      await p.until(`document.querySelector("#panel-title")?.textContent === "Activity"`, "Back to Activity");
+      for (const [hash, title] of [["key", "Settings"], ["hidden", "Reviews"], ["hearts", "Folders"], ["connect", "Settings"]]) {
+        await p.go(`/account#${hash}`);
+        await p.js("location.reload()"), await sleep(300);
+        await p.until(`document.querySelector("#panel-title")?.textContent === ${JSON.stringify(title)}`, `#${hash} to open ${title}`);
+      }
+      await noSideScroll(p);
+    }]),
+  }),
   // Signed in. Only `pnpm dev` has email sign-up (lib/auth.ts), so only there.
   ...(/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base) && {
     "signed-in": [[DESKTOP, "/browse/ark-ui", async (p) => {
@@ -320,7 +365,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
       await p.key("Escape");
       await p.until(`!document.querySelector('input[aria-label="New folder name"]')`, "the folder picker to close");
       await p.click('button[aria-label^="Hide "]');
-      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.hidden.length > 0)`, "hiding to reach the account");
+      await p.until(`fetch("/api/me").then((r) => r.json()).then((m) => m.reviews.some((r) => r.verdict === "never"))`, "hiding to reach the account");
       await p.go("/account#key");
       await p.until(`[...document.querySelectorAll("main button")].some((b) => b.textContent === "Make a key")`, "the connect section");
       await p.js(`[...document.querySelectorAll("main button")].find((b) => b.textContent === "Make a key").click()`);

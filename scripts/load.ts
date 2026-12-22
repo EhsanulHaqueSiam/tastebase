@@ -59,7 +59,9 @@ const steps: Step[] = [
         signedIn("GET", "/api/requests"),
         signedIn("POST", "/api/try", () => ({ brief: any(briefs), mine: true })),
         signedIn("POST", "/api/saved", () => ({ lib: any(ids), on: Math.random() < 0.5 })),
-        signedIn("POST", "/api/hidden", () => ({ item: "nes-css", on: Math.random() < 0.5 })),
+        signedIn("GET", "/api/stack"),
+        signedIn("GET", "/api/activity"),
+        signedIn("POST", "/api/review", () => ({ item: "nes-css", verdict: any(["never", "depends", null]), reason: "Only for a game" })),
         signedIn("POST", "/api/prefs", () => ({ look: any(["minimal", "apple", null]), framework: "react" })),
       ]
     : []),

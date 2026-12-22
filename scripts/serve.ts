@@ -3,7 +3,7 @@
 // too, without deploying a stage or spending its quota.
 //   pnpm serve                build, serve, print the URL, run until Ctrl+C
 //   pnpm serve --no-build     serve the last build
-//   pnpm serve --port 1400    where to listen (1400 by default)
+//   pnpm serve --port 1400    where to listen (1400 by default); the next port is the same over HTTP/2, for the bench
 // Writes bench-results/local.json (URL, session cookie, agent key), which the other tools read as `local`:
 //   pnpm bench local · pnpm load local · pnpm agent local
 import * as AstroFramework from "@alchemy.run/frontend-frameworks/astro";
@@ -17,8 +17,12 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, request } from "node:http";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { createServer, request, type IncomingMessage, type OutgoingHttpHeaders, type ServerResponse } from "node:http";
+import { createSecureServer, type Http2ServerRequest, type Http2ServerResponse } from "node:http2";
+import type { Server } from "node:net";
+import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { brotliCompress, constants } from "node:zlib";
 import { LOCAL, type Target } from "./target.ts";
@@ -63,19 +67,29 @@ const secret = "local-only-secret-local-only-secret";
 const account = await busyAccount(secret);
 const migrations = readdirSync(join(root, "migrations")).sort().flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/^\s*--.*$/gm, "").split(/;\s*(?:\n|$)/).map((s) => s.trim()).filter(Boolean));
 
-/** Compresses as Cloudflare's edge does in front of a Worker, which workerd alone does not: page weight is most of a
- *  phone's load time. Each static file is compressed once. */
-function edge(origin: URL) {
+/** Stands in for Cloudflare's edge in front of the Worker, which workerd alone does not: Brotli, since page weight is most
+ *  of a phone's load, and HTTP/2, since over HTTP/1.1 a browser fetches six files at a time and a page's fifty small
+ *  bundles queue for seconds. Browsers speak HTTP/2 only over TLS, so theirs is the https port. */
+function edge(origin: URL, http: string) {
   const done = new Map<string, Buffer>();
-  return createServer((req, res) => {
-    const up = request({ host: origin.hostname, port: origin.port, path: req.url, method: req.method, headers: req.headers }, (from) => {
-      const { "content-length": length, ...headers } = from.headers;
+  const answer = (req: IncomingMessage | Http2ServerRequest, res: ServerResponse | Http2ServerResponse) => {
+    // The Worker sees one plain-http site on both ports: its origin checks and cookie names depend on it.
+    const kept = Object.fromEntries(Object.entries(req.headers).filter(([k]) => !k.startsWith(":")));
+    const headers = { ...kept, host: new URL(http).host, ...(kept.origin && { origin: http }) };
+    const write = (status: number, h: OutgoingHttpHeaders, body?: Buffer) => {
+      // Neither belongs in HTTP/2, which has no connections to keep.
+      const { connection: _, "transfer-encoding": __, "keep-alive": ___, ...rest } = h;
+      (res as ServerResponse).writeHead(status, rest);
+      if (body) (res as ServerResponse).end(body);
+    };
+    const up = request({ host: origin.hostname, port: origin.port, path: req.url, method: req.method, headers }, (from) => {
+      const { "content-length": length, ...h } = from.headers;
       const wants = /\bbr\b/.test(String(req.headers["accept-encoding"])) && /text|json|javascript|xml|svg/.test(from.headers["content-type"] ?? "");
-      if (!wants || req.method === "HEAD") return void (res.writeHead(from.statusCode!, { ...headers, ...(length && { "content-length": length }) }), from.pipe(res));
+      if (!wants || req.method === "HEAD") return void (write(from.statusCode!, { ...h, ...(length && { "content-length": length }) }), from.pipe(res as ServerResponse));
       const chunks: Buffer[] = [];
       from.on("data", (c: Buffer) => chunks.push(c)).on("end", () => {
         const key = from.headers.etag && `${req.url} ${from.headers.etag}`;
-        const send = (body: Buffer) => (key && done.set(key, body), res.writeHead(from.statusCode!, { ...headers, "content-encoding": "br", vary: "accept-encoding" }), res.end(body));
+        const send = (body: Buffer) => (key && done.set(key, body), write(from.statusCode!, { ...h, "content-encoding": "br", vary: "accept-encoding" }, body));
         const hit = key && done.get(key);
         if (hit) return send(hit);
         brotliCompress(Buffer.concat(chunks), { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }, (e, body) => (e ? res.destroy(e) : send(body)));
@@ -83,7 +97,17 @@ function edge(origin: URL) {
     });
     up.on("error", () => res.destroy());
     req.pipe(up);
-  });
+  };
+  return { plain: createServer(answer), secure: createSecureServer({ ...certificate(), allowHTTP1: true }, answer) };
+}
+
+/** A throwaway certificate; the bench tells its own Chrome to accept it. */
+function certificate() {
+  const dir = mkdtempSync(join(tmpdir(), "tastebase-cert-")), key = join(dir, "key.pem"), cert = join(dir, "cert.pem");
+  execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "7", "-subj", "/CN=127.0.0.1", "-keyout", key, "-out", cert], { stdio: "ignore" });
+  const pem = { key: readFileSync(key), cert: readFileSync(cert) };
+  rmSync(dir, { recursive: true });
+  return pem;
 }
 
 await Effect.runPromise(
@@ -105,11 +129,13 @@ await Effect.runPromise(
       });
       const seeded = yield* Effect.promise(() => fetch(`${url.origin}/__seed`, { method: "POST", body: JSON.stringify({ sql: [...migrations.map((m) => [m]), ...account.sql], kv: account.kv }) }));
       if (!seeded.ok) throw new Error(`seeding failed: ${seeded.status} ${yield* Effect.promise(() => seeded.text())}`);
-      const front = edge(url), base = `http://127.0.0.1:${port}`;
-      yield* Effect.callback<void, Error>((ok) => void front.once("error", (e) => ok(Effect.fail(e))).listen(port, "127.0.0.1", () => ok(Effect.void)));
-      yield* Effect.addFinalizer(() => Effect.sync(() => front.close()));
+      const base = `http://127.0.0.1:${port}`, { plain, secure } = edge(url, base);
+      const listen = (server: Server, at: number) => Effect.callback<void, Error>((ok) => void server.once("error", (e) => ok(Effect.fail(e))).listen(at, "127.0.0.1", () => ok(Effect.void)));
+      yield* listen(plain, port);
+      yield* listen(secure, port + 1);
+      yield* Effect.addFinalizer(() => Effect.sync(() => (plain.close(), secure.close())));
       mkdirSync(join(root, "bench-results"), { recursive: true });
-      writeFileSync(LOCAL, JSON.stringify({ base, cookie: account.cookie, key: account.key } satisfies Target));
+      writeFileSync(LOCAL, JSON.stringify({ base, secure: `https://127.0.0.1:${port + 1}`, cookie: account.cookie, key: account.key } satisfies Target));
       yield* Effect.addFinalizer(() => Effect.sync(() => rmSync(LOCAL, { force: true })));
       console.log(`ready at ${base}`);
       yield* Effect.callback<void>((done) => {

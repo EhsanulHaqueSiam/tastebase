@@ -12,13 +12,14 @@ import { jobFramework, pick, plan } from "../src/engine.ts";
 import { createServer, planAnswer, tastedPick, type Taste } from "../src/mcp.ts";
 import { aesthetics, libraries } from "../src/registry/index.ts";
 import { resources } from "../src/registry/resources.ts";
+import { stack } from "../src/stack.ts";
 import { withStats } from "../src/trending.ts";
 import { warmUp } from "../src/warm.ts";
 
 const BUDGET = 5, COLD_BUDGET = 10, COLD_RUNS = 7;
 const queries = ["toast", "bottom sheet", "date picker", "pricing table", "command menu", "charts dashboard", "glass card", "data grid"];
 const briefs = ["iOS-feel habit tracker with a bottom sheet", "neo-brutalist landing page with marquee", "analytics dashboard with charts and a data table", "dev-tool landing page like Resend with a shader hero"];
-const TASTE: Taste = { hide: new Set(["magic-ui", "shadcn-ui/date-picker"]), like: new Set(["sonner", "vaul"]), offLook: new Map(["minimal", "apple", "neo-brutalism", "technical"].map((l) => [l, new Set(["motion", "lucide"])])), look: "minimal", framework: "react", save: async () => {} };
+const TASTE: Taste = { hide: new Set(["magic-ui", "shadcn-ui/date-picker"]), like: new Set(["sonner", "vaul"]), offLook: new Map(["minimal", "apple", "neo-brutalism", "technical"].map((l) => [l, new Set(["motion", "lucide"])])), verdicts: new Map([["visx", { verdict: "use", reason: "matches our design" }], ["phosphor", { verdict: "use", reason: "" }], ["cmdk", { verdict: "depends", reason: "only on desktop" }]]), look: "minimal", framework: "react", save: async () => {} };
 
 const cpuNow = () => { const { user, system } = process.threadCpuUsage(); return (user + system) / 1000; };
 /** What getLibraries (site/src/lib/server.ts) makes once a minute per isolate, and hands to every request until then. */
@@ -97,6 +98,8 @@ ok.push(
   await time("GET /api/plan", (i) => plan(libs, aesthetics, brief(i))),
   // The dashboard's "try your agent" with a full taste: a saved look, hides, hearts and an off-look mark that replans.
   await time("POST /api/try (taste)", (i) => planAnswer(libs, aesthetics, { brief: brief(i) }, TASTE)),
+  // The dashboard's home: a pick for each of its twelve jobs, and the plan's base kit.
+  await time("GET /api/stack (taste)", () => stack(libs, aesthetics, TASTE)),
   await time("GET /api/libs", () => JSON.stringify({ libs: libs.map((l) => ({ id: l.id, name: l.name, tagline: l.tagline, kind: l.kind, search: l.useFor.join(" ") })), resources: resources.map((r) => ({ id: r.id, name: r.name, goodFor: r.goodFor, kind: r.kind })) })),
   // Once a minute per isolate the merge hands the engine new library objects; the request that pays for it.
   await time("first pick after a stats merge", (i) => pick(merge(), q(i))),
