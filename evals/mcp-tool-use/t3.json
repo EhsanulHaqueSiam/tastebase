@@ -1,0 +1,15 @@
+{
+  "model": "gpt-6.3-astra",
+  "cases": {
+    "page-plans-first": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Build the landing page for Acme Mail, an email API for developers. Dev-tool look like Resend, with a shader background behind the hero. Put it in src/App.tsx. Stack: React 19.2, TypeScript 5.9, Vite 7, Tailwind CSS 4.1.","framework":"react"}]],"samples":["88c2b51c-e073-4054-8211-e9be31c2a4e9"],"fp":"101b94176b22","graded":"27e3a9e5cdb9"},
+    "one-job-picks": {"pass":true,"fails":[],"calls":[["pick",{"need":"\"Show a toast when the settings form in src/App.tsx saves.\" React 19, TypeScript, Vite 7, Tailwind CSS 4.","framework":"react"}]],"samples":["11fe4563-dcbc-495a-be03-ab724ceab801"],"fp":"8f9a14d4a4b5","graded":"6845f3095d34"},
+    "vue-project": {"pass":true,"fails":[],"calls":[["pick",{"need":"\"Add a command palette that opens with cmd+k.\" Stack: Nuxt 4.2 and Vue 3.5.","framework":"vue"}],["get",{"id":"nuxt-ui"}]],"samples":["b0d7c13d-5860-4e22-8bd8-bc0955688461"],"fp":"397eec178ae6","graded":"d29911841d28"},
+    "keeps-project-kit": {"pass":true,"fails":[],"calls":[["plan",{"brief":"Add a billing page with a plan picker and an invoices table. Put it in src/Billing.tsx. Stack: React 19, TypeScript, Vite 7, Mantine 8 (@mantine/core, @mantine/hooks) with MantineProvider and core styles, Tailwind CSS 4.","framework":"react"}]],"samples":["bbccadfa-36ca-469e-9e26-56ea25aee2f2"],"fp":"ffd024ad2cfa","graded":"2980f7278e6a"},
+    "nothing-fits": {"pass":true,"fails":[],"calls":[["pick",{"need":"\"Add a video player for /demo.mp4 to the page in src/App.tsx.\" React 19, TypeScript, Vite 7, Tailwind CSS 4, existing settings form.","framework":"react"}]],"samples":["607ce9a3-3a17-4b46-9bca-5f5fdbd0e4e8"],"fp":"f09b99b3b5a2","graded":"b4600af40ee4"},
+    "trending-when-asked": {"pass":true,"fails":[],"calls":[["trending",{}]],"samples":["df99984b-5b90-4408-9779-c2ba69e8b246"],"fp":"151fd6a4f390","graded":"9157651b5728"},
+    "control-typo": {"pass":true,"fails":[],"calls":[],"samples":["a8731fb6-1c3b-4705-8d49-5018bbd00d30"],"fp":"01f4fcfeeae3","graded":"5f0b6ded808f"},
+    "control-backend": {"pass":true,"fails":[],"calls":[],"samples":["3b106462-c189-4d0f-8c78-d7466a8ec510"],"fp":"874795a8ea18","graded":"ff1c09bc7d12"},
+    "rejection-saves-taste": {"pass":true,"fails":[],"calls":[["taste",{"id":"sonner","action":"hide","reason":"Dislikes Sonner’s toasts and never wants Sonner recommended."}]],"samples":["af1313d1-6626-4406-94ec-1469b786a288"],"fp":"ee2cf96e42b0","graded":"29dd03cb20b8"},
+    "off-look-is-not-a-dislike": {"pass":true,"fails":[],"calls":[["get",{"id":"looks"}],["taste",{"id":"sonner","action":"off-look","look":"neo-brutalism","reason":"Sonner toasts clash with neo-brutalism. I like them in my other projects."}]],"samples":["d152463b-c42f-4167-9261-d76eac8ead60"],"fp":"9ae9afdd0601","graded":"ca1354a16985"}
+  }
+}
