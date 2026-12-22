@@ -53,9 +53,16 @@ export const folderName = (v: unknown) => {
 
 export const bearer = (request: Request) => request.headers.get("authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
 
-export async function keyTaste(request: Request) {
+type AgentAccess =
+  | { kind: "anonymous"; owner: undefined }
+  | { kind: "invalid" }
+  | { kind: "authenticated"; owner: NonNullable<Awaited<ReturnType<typeof tasteForKey>>> };
+
+export async function agentAccess(request: Request): Promise<AgentAccess> {
   const key = bearer(request);
-  return key ? ((await tasteForKey(env.DB, key)) ?? null) : undefined;
+  if (!key) return { kind: "anonymous", owner: undefined };
+  const owner = await tasteForKey(env.DB, key);
+  return owner ? { kind: "authenticated", owner } : { kind: "invalid" };
 }
 
 export const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "private, no-store" } });

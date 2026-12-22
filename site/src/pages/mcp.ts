@@ -9,14 +9,15 @@ import { createServer } from "../../../src/mcp.ts";
 import type { Answer, TasteAction } from "../../../src/taste.ts";
 import pkg from "../../../package.json" with { type: "json" };
 import { logActivity, saveTaste } from "../lib/auth-data.ts";
-import { keyTaste } from "../lib/auth.ts";
+import { agentAccess } from "../lib/auth.ts";
 import { aesthetics, getLibraries } from "../lib/server.ts";
 
 export const ALL: APIRoute = async ({ request }) => {
   // No server-initiated stream in stateless mode; the spec answers GET with 405.
   if (request.method === "GET") return new Response(null, { status: 405, headers: { allow: "POST" } });
-  const owner = await keyTaste(request);
-  if (owner === null) return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unknown tastebase agent key. Run tastebase login again, or make a new key in your account." } }, { status: 401 });
+  const access = await agentAccess(request);
+  if (access.kind === "invalid") return Response.json({ jsonrpc: "2.0", id: null, error: { code: -32001, message: "Unknown tastebase agent key. Run tastebase login again, or make a new key in your account." } }, { status: 401 });
+  const { owner } = access;
   const taste = owner && {
     ...owner,
     save: (id: string, action: TasteAction, look?: string, reason?: string) => saveTaste(env.DB, owner.userId, id, action, look, owner.agent, reason),

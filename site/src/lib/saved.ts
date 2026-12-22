@@ -49,18 +49,16 @@ const set = (next: Partial<State>) => ((state = { ...snapshot(), ...next }), sub
 function snapshot(): State {
   if (state) return state;
   state = { ...EMPTY, saved: readLocal(), look: store.get(LOOK), loading: !!store.get(SIGNED_IN) };
-  if (state.loading) void load();
+  if (state.loading) void loadAccount();
   return state;
 }
 
-let queue = Promise.resolve();
-let edits = 0;
-function write(method: string, url: string, body: () => unknown, done?: () => void) {
-  edits++;
-  queue = queue.then(() =>
-    api(method, url, body()).then(
+let tasteWrites = Promise.resolve();
+function saveTaste(url: string, body: () => unknown, done?: () => void) {
+  tasteWrites = tasteWrites.then(() =>
+    api("POST", url, body()).then(
       () => done?.(),
-      (e) => (fail(e), void queue.then(() => load(true))),
+      (e) => (fail(e), void tasteWrites.then(() => loadAccount("recover-taste"))),
     ),
   );
 }
@@ -71,31 +69,31 @@ function folderWrite<T>(f: () => Promise<T>) {
   return p;
 }
 
-export const tasteSaved = () => queue;
+export const tasteSaved = () => tasteWrites;
 
 let imported = false;
 
-async function load(recover = false) {
-  const at = edits;
-  await Promise.all([queue, folderWrites]);
+async function loadAccount(mode: "full" | "recover-taste" = "full") {
+  const pendingTaste = tasteWrites;
+  await Promise.all([pendingTaste, folderWrites]);
   const me = await early<{ user: User | null; reviews?: Review[]; admin?: boolean } & Partial<Omit<AccountData, "reviews">>>("/api/me").catch(() => undefined);
   if (!me) return set({ loading: false });
-  if (recover && !snapshot().user) return;
+  if (mode === "recover-taste" && !snapshot().user) return;
   if (!me.user) return store.set(SIGNED_IN, null), set({ ...EMPTY, saved: readLocal(), look: store.get(LOOK) });
-  if (at !== edits && recover) return void queue.then(() => load(true));
+  if (pendingTaste !== tasteWrites && mode === "recover-taste") return void tasteWrites.then(() => loadAccount("recover-taste"));
   const local = readLocal();
-  const taste = at === edits ? { saved: [...new Set([...(me.saved ?? []), ...local])], reviews: me.reviews ?? [], look: me.look ?? null, framework: me.framework ?? null } : {};
-  if (recover) return set(taste);
+  const taste = pendingTaste === tasteWrites ? { saved: [...new Set([...(me.saved ?? []), ...local])], reviews: me.reviews ?? [], look: me.look ?? null, framework: me.framework ?? null } : {};
+  if (mode === "recover-taste") return set(taste);
   set({ user: me.user, loading: false, folders: me.folders ?? [], keys: me.keys ?? [], log: !!me.log, admin: !!me.admin, ...taste });
   if (imported) return;
   imported = true;
   const localLook = store.get(LOOK);
-  if (localLook && !me.look) set({ look: localLook }), write("POST", "/api/prefs", () => ({ look: snapshot().look, framework: snapshot().framework }), () => store.set(LOOK, null));
+  if (localLook && !me.look) set({ look: localLook }), saveTaste("/api/prefs", () => ({ look: snapshot().look, framework: snapshot().framework }), () => store.set(LOOK, null));
   else store.set(LOOK, null);
-  if (local.length) write("POST", "/api/saved", () => ({ merge: local }), () => store.set(KEY, null));
+  if (local.length) saveTaste("/api/saved", () => ({ merge: local }), () => store.set(KEY, null));
 }
 
-export const refreshAccount = () => (snapshot().user ? load() : Promise.resolve());
+export const refreshAccount = () => (snapshot().user ? loadAccount() : Promise.resolve());
 
 function subscribe(cb: () => void) {
   const onStorage = (e: StorageEvent) => e.key === KEY && !snapshot().user && set({ saved: readLocal() });
@@ -127,7 +125,7 @@ export function toggleSaved(id: string) {
   set({ saved: on ? [...saved, id] : saved.filter((x) => x !== id) });
   if (!user) return store.set(KEY, JSON.stringify(snapshot().saved));
   if (!on && readLocal().includes(id)) store.set(KEY, JSON.stringify(readLocal().filter((x) => x !== id)));
-  write("POST", "/api/saved", () => ({ lib: id, on: snapshot().saved.includes(id) }));
+  saveTaste("/api/saved", () => ({ lib: id, on: snapshot().saved.includes(id) }));
 }
 
 export function saveAll(ids: string[]) {
@@ -136,7 +134,7 @@ export function saveAll(ids: string[]) {
   if (!add.length) return;
   set({ saved: [...saved, ...add] });
   if (!user) return store.set(KEY, JSON.stringify(snapshot().saved));
-  write("POST", "/api/saved", () => ({ merge: add }));
+  saveTaste("/api/saved", () => ({ merge: add }));
 }
 
 export const reviewOf = (reviews: Review[], id: string, look = "") => reviews.find((r) => r.id === id && r.look === look);
@@ -147,7 +145,7 @@ export function setReview(item: Item, { verdict, look = "", reason = "" }: { ver
   if (!user) return askSignIn();
   const rest = reviews.filter((r) => r.id !== item.id || (look && r.look !== look && (r.look || r.verdict !== "never")));
   set({ reviews: verdict ? [{ id: item.id, name: item.name, href: item.href, verdict, look, reason, by: "", createdAt: Date.now() }, ...rest] : rest });
-  write("POST", "/api/review", () => {
+  saveTaste("/api/review", () => {
     const now = reviewOf(snapshot().reviews, item.id, look);
     return { item: item.id, look, verdict: now?.verdict ?? null, reason: now?.reason ?? "" };
   });
@@ -160,12 +158,12 @@ export function setPrefs(p: Partial<Prefs>) {
   const next = { look, framework, ...p };
   set(next);
   if (!user) return store.set(LOOK, next.look);
-  write("POST", "/api/prefs", () => ({ look: snapshot().look, framework: snapshot().framework }), () => store.set(LOOK, null));
+  saveTaste("/api/prefs", () => ({ look: snapshot().look, framework: snapshot().framework }), () => store.set(LOOK, null));
 }
 
 export const toggleOffLook = ({ look, ...item }: OffLook) => setReview(item, { look, verdict: reviewOf(snapshot().reviews, item.id, look) ? null : "never" });
 
-export const loadStack = () => queue.then(() => early<StackRow[]>("/api/stack"));
+export const loadStack = () => tasteWrites.then(() => early<StackRow[]>("/api/stack"));
 export const loadActivity = () => api<Activity[]>("GET", "/api/activity");
 export async function setLog(on: boolean) {
   const ok = !!(await api("POST", "/api/activity", { on }).catch(fail));
@@ -234,7 +232,7 @@ export function updateFolder(id: string, p: { name?: string; public?: boolean; a
   }));
   return folderWrite(() => api("PATCH", `/api/folders/${id}`, p)).then(
     () => true,
-    (e) => (fail(e), void folderWrites.then(() => load()), false),
+    (e) => (fail(e), void folderWrites.then(() => loadAccount()), false),
   );
 }
 
@@ -242,7 +240,7 @@ export function deleteFolder(id: string) {
   putFolder(id, () => null);
   return folderWrite(() => api("DELETE", `/api/folders/${id}`)).then(
     () => true,
-    (e) => (fail(e), void folderWrites.then(() => load()), false),
+    (e) => (fail(e), void folderWrites.then(() => loadAccount()), false),
   );
 }
 
