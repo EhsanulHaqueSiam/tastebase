@@ -1,4 +1,3 @@
-import { dateChoice } from "./decisions.ts";
 import type { Framework, Library } from "./registry/schema.ts";
 
 export function shadcnSetup(want: string) {
@@ -23,8 +22,7 @@ export function supportsDate(lib: Library) {
   return lib.parts?.free.some(p => /^Date ?Picker$/i.test(p)) ?? lib.useFor.some(u => /date pickers?/i.test(u));
 }
 
-export function pickPart(lib: Library, want: string) {
-  if (!dateChoice.test(want)) return lib;
+export function datePicker(lib: Library, want: string) {
   if (lib.id === "mantine") return { ...lib, install: lib.install + " @mantine/dates dayjs" };
   if (lib.id === "intent-ui")
     return { ...lib, install: "npx shadcn@latest add @intentui/date-picker" };

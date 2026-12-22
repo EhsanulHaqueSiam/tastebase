@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { tastedPick, tastedPlan, tasteNotes, type Taste } from "../../../src/mcp.ts";
-import { emptySlot, firstStep, formatSite, install, kitInstall, MOBILE } from "../../../src/format.ts";
+import { emptySlot, firstStep, install, MOBILE, planInstall, siteRules } from "../../../src/format.ts";
 import { aesthetics, libraries } from "../../../src/registry/index.ts";
 import { kinds, type Aesthetic, type Framework, type Kind, type Library } from "../../../src/registry/schema.ts";
 import { STATS_KEY, withStats, type Stats } from "../../../src/trending.ts";
@@ -82,7 +82,6 @@ export type PlanJson = {
 export function planJson(libs: Library[], brief: string, look?: string, taste?: Taste): PlanJson {
   const p = tastedPlan(libs, aesthetics, { brief, look }, taste);
   const { name, summary, type, colour, motion, avoid } = p.look;
-  const base = p.items[0]?.pick?.lib;
   const out: PlanJson = {
     look: { name, summary, type, colour, motion, avoid, guessed: p.lookGuessed, also: p.also.map((a) => a.name) },
     framework: p.framework,
@@ -90,8 +89,13 @@ export function planJson(libs: Library[], brief: string, look?: string, taste?: 
     decisions: p.decisions,
     first: [...p.decisions, firstStep(p)].filter(Boolean).join(" ") || undefined,
     mobile: p.mobile ? MOBILE : undefined,
-    site: p.site && formatSite(p.site).replace(/^site: /, ""),
-    items: p.items.map(({ kind, pick: s, components }, i) => ({ kind, pick: s && { lib: { ...lite(s.lib), install: i === 0 ? kitInstall(s.lib, p.framework, components ?? [], p.shadcn).split(" | ")[0]! : install(s.lib, p.framework, base) }, why: s.why, caution: s.caution }, empty: s ? undefined : emptySlot(p, kind) })),
+    site: p.site && siteRules(p.site),
+    items: p.items.map(({ kind, pick }, i) => {
+      if (!pick) return { kind, empty: emptySlot(p, kind) };
+      const { lib, why, caution } = pick;
+      const { command } = planInstall(p, i, lib);
+      return { kind, pick: { lib: { ...lite(lib), install: command }, why, caution } };
+    }),
   };
   const notes = taste && tasteNotes(libs, taste, values(out), p.look.id);
   return notes?.length ? { ...out, taste: notes } : out;

@@ -1,4 +1,4 @@
-import { supportsDate, pickPart, seatMap, shadcnSetup } from "./parts.ts";
+import { supportsDate, datePicker, seatMap, shadcnSetup } from "./parts.ts";
 import { artDirection, dateChoice, decisions, htmlOnly, matchesSeatMap, negations, noInstall } from "./decisions.ts";
 import { paywalled } from "./atlas.ts";
 import { siteTypes } from "./registry/index.ts";
@@ -263,7 +263,7 @@ export function pick(
     .filter((s) => !off.has(s) && (!date || supportsDate(s.lib)))
     .sort((a, b) => Number(b.mine) - Number(a.mine) || b.score - a.score)
     .slice(0, opts.limit ?? 3)
-    .map(({ home: _, fit: __, picked: ___, mine: ____, ...s }) => slot ? s : { ...s, lib: pickPart(s.lib, want) });
+    .map(({ lib, score, why, caution }) => ({ lib: date ? datePicker(lib, want) : lib, score, why, caution }));
 }
 
 function lookBonus(lib: Library, look: Aesthetic, usable?: Set<string>): number {
@@ -282,7 +282,6 @@ const NO_ALSO: Record<string, string[]> = { shader: ["webgl", "webgpu", "glsl", 
 const STILL = /no looping animation[^.;]*|nothing moves unless[^.;]*|^(?:almost )?none\b[^.;]*/i;
 const MOVING: Kind[] = ["motion", "text-effects", "background"];
 const KIND_OF = new Set(["masonry", "gantt", "org", "infinite", "virtual", "virtualized", "kanban", "tree", "flame", "sankey", "radar", "nested"].map(stem));
-const QUALITY = new Set(["accessible", "simple", "basic", "custom", "styled", "responsive", "modern", "clean", "nice", "good", "small", "large", "big", "mobile", "keyboard", "searchable"].map(stem));
 
 export function kitParts(libs: Library[], need: string, opts: { framework?: Framework; look?: Aesthetic } = {}) {
   const { want: lower, not } = negations(need);

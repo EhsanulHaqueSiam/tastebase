@@ -63,7 +63,6 @@ function logNormal(value: number, [p10, median]: readonly [number, number]) {
   const z = (Math.log(value) - Math.log(median)) / (Math.SQRT2 * sigma);
   return Math.min(1, Math.max(0, (1 - erf(z)) / 2));
 }
-const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
 const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
 
 const OBSERVE = `(() => {

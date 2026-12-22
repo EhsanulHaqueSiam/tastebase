@@ -70,7 +70,7 @@ export const formatIntegrations = () =>
   "MCP servers for UI libraries and design tools (the user connects them):\n" +
   integrations.map((i) => `${integrationLine(i)} | ${i.goodFor}${i.note ? ` | ${i.note}` : ""}`).join("\n");
 
-export const formatSite = (s: SiteType) => `site: ${s.name} (its rules beat the look's motion rule) | ${s.build} | avoid: ${s.avoid.join("; ")}`;
+export const siteRules = (s: SiteType) => `${s.name} (its rules beat the look's motion rule) | ${s.build} | avoid: ${s.avoid.join("; ")}`;
 
 const rules = (L: Aesthetic) => [
   `vs: ${L.vs}`,
@@ -97,22 +97,26 @@ export const formatLooks = (looks: Aesthetic[]) =>
 const DIY: Partial<Record<Framework, string>> = { "react-native": "React Native's Animated and Pressable, or Reanimated" };
 
 const SOURCES = new Set(["look's pick", "look's own kit", "named in the brief", "the user's pick"]);
-const planLine = (s: Scored, fw: Framework, base?: Library, cmd = install(s.lib, fw, base)) =>
+const planLine = (s: Scored, cmd: string) =>
   `${s.lib.id}: ${s.why === s.lib.tagline ? s.why : SOURCES.has(s.why) ? `${s.lib.tagline} (${s.why})` : s.why} | ${cmd}${paywalled(s.lib) ? ` | mostly paid: ${s.lib.paid?.price}` : ""}${hot(s.lib)}${s.caution ? ` | careful: ${s.caution}` : ""}`;
 
-export function kitInstall(l: Library, fw: Framework, parts: string[], setup?: Plan["shadcn"]): string {
-  let cmd = install(l, fw);
+export function planInstall(p: Plan, index: number, l: Library) {
+  const base = p.items[0];
+  if (index > 0) return { command: install(l, p.framework, base?.pick?.lib) };
+  let command = install(l, p.framework);
+  let parts = base?.components ?? [];
   if (l.id === "shadcn-ui") {
-    if (setup) cmd = [setup.init, cmd.split(" && ").at(-1)].filter(Boolean).join(" && ");
+    if (p.shadcn) command = [p.shadcn.init, command.split(" && ").at(-1)].filter(Boolean).join(" && ");
     parts = [...new Set(parts.flatMap(p => p === "Date Picker" ? ["Calendar", "Popover"] : [p]))];
   }
-  if (!parts.length) return cmd;
-  if (parts.includes("Date Picker") && l.id === "mantine") cmd += " @mantine/dates dayjs";
-  const m = /^(.*npx shadcn@latest add )(.+)$/.exec(cmd);
-  if (!m) return `${cmd} | use its ${parts.join(", ")}`;
+  if (!parts.length) return { command };
+  if (parts.includes("Date Picker") && l.id === "mantine") command += " @mantine/dates dayjs";
+  const m = /^(.*npx shadcn@latest add )(.+)$/.exec(command);
+  if (!m) return { command, note: `use its ${parts.join(", ")}` };
   const args = m[2]!.split(/\s+/);
   const scope = /^@[\w-]+\//.exec(args[0]!)?.[0] ?? "";
-  return m[1] + [...parts.map((p) => scope + p.toLowerCase().replace(/\s+/g, "-")), ...args.filter((a) => a.startsWith("-"))].join(" ");
+  const names = parts.map(p => scope + p.toLowerCase().replace(/\s+/g, "-"));
+  return { command: m[1] + [...names, ...args.filter(a => a.startsWith("-"))].join(" ") };
 }
 
 /** A step the plan's installs need before anything else: shadcn registry adds fail on a fresh app until init runs. */
@@ -149,16 +153,17 @@ export function formatPlan(p: Plan): string {
     else if (i > 0 && it.pick.lib === base) out.push(`${it.kind} -> ${base.id}: the base kit ships it${it.part ? ` (${it.part})` : ""}${rest}`);
     else {
       const why = i === 0 ? (it.components?.length ? "its parts for this page" : undefined) : it.asked ?? ((p.site?.needs.includes(it.kind) && `a ${p.site.name} needs it`) || (p.look.needs?.includes(it.kind) && `the ${p.look.name} look needs it`) || DEFAULT_WHY[it.kind] || undefined);
-      const cmd = i === 0 ? kitInstall(it.pick.lib, p.framework, it.components ?? [], p.shadcn) : undefined;
-      out.push(`${it.pick.lib.addOn ? `add-on for ${base?.id ?? "the kit"}` : it.kind}${why ? ` (${why})` : ""} -> ${planLine(it.pick, p.framework, base, cmd)}${rest}`);
-      if (i > 0 && (it.kind === "icons" || why !== DEFAULT_WHY[it.kind]) && install(it.pick.lib, p.framework, base) === it.pick.lib.install) out.push(it.pick.lib.usage.split("\n").flatMap((l) => (l.trim() ? [`  ${l.trim()}`] : [])).join("\n"));
+      const { command, note } = planInstall(p, i, it.pick.lib);
+      const line = planLine(it.pick, note ? `${command} | ${note}` : command);
+      out.push(`${it.pick.lib.addOn ? `add-on for ${base?.id ?? "the kit"}` : it.kind}${why ? ` (${why})` : ""} -> ${line}${rest}`);
+      if (i > 0 && (it.kind === "icons" || why !== DEFAULT_WHY[it.kind]) && command === it.pick.lib.install) out.push(it.pick.lib.usage.split("\n").flatMap((l) => (l.trim() ? [`  ${l.trim()}`] : [])).join("\n"));
     }
   }
   if (p.items.length) out.push("Check each requested interaction, including custom work and failure states.");
   out.push(
     "",
     ...rules(p.look),
-    ...(p.site ? [formatSite(p.site)] : []),
+    ...(p.site ? [`site: ${siteRules(p.site)}`] : []),
     ...(p.mobile ? [`mobile: ${MOBILE}`] : []),
     ...(p.darkOnLight ? ["dark: this look is light by default; keep its type, accent and rules, swap the ground to near-black (#0b0b0c), raise surfaces by lightness not shadow, text #ededed"] : []),
   );

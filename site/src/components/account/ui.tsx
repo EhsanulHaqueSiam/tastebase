@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../../lib/haptics.ts";
-import { kindMeta, shot, thumb } from "../../lib/kinds.ts";
+import { shot, thumb } from "../../lib/kinds.ts";
 import { reviewOf, setReview, useAccount, type Item, type Review, type Verdict } from "../../lib/saved.ts";
 import { LibMark } from "../LibMark.tsx";
 import type { Kind } from "../../../../src/registry/schema.ts";

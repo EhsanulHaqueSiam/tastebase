@@ -3,7 +3,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
 import { z } from "zod";
 import { detectFramework, detectLooks, kitParts, negations, pick, plan, planLook, stillWanted, words, type Plan, type Scored } from "./engine.ts";
-import { formatIntegrations, formatLibrary, formatLook, formatLooks, formatPick, formatPlan, formatResources, formatSite, formatTrending, SITE } from "./format.ts";
+import { formatIntegrations, formatLibrary, formatLook, formatLooks, formatPick, formatPlan, formatResources, formatTrending, SITE, siteRules } from "./format.ts";
 import { siteTypes } from "./registry/index.ts";
 import { agentResourceKinds, isResourceKind, resources } from "./registry/resources.ts";
 import { frameworks, kinds, type Aesthetic, type Framework, type Library } from "./registry/schema.ts";
@@ -176,7 +176,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const l = byId.get(id);
       if (l) return onUse?.(l.id), reply(formatLibrary(l));
       const site = siteTypes.find((t) => t.id === id);
-      if (site) return reply(`${formatSite(site)}\npicks: ${JSON.stringify(site.picks)}`);
+      if (site) return reply(`site: ${siteRules(site)}\npicks: ${JSON.stringify(site.picks)}`);
       if (isResourceKind(id)) return text(formatResources(id, taste?.hide, query));
       if (id === "integrations") return text(formatIntegrations());
       if (id === "looks") return text(formatLooks(looks));
