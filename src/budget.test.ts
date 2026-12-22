@@ -114,10 +114,14 @@ test("get searches inside a category, and capture answers in text with a screens
   assert.deepEqual(r.content[1], { type: "image", data: "AAAA", mimeType: "image/jpeg" });
 });
 
-test("an unknown look id is answered with the closest ids", async () => {
+test("a look id that is a brand or a description is read as the look it names; one that names none gets the closest ids", async () => {
   const { client, text } = await connect();
-  assert.match(await text("plan", { brief: "habit tracker", look: "frosted-ios" }), /^Unknown look .*\bglass\b/);
+  assert.match(await text("plan", { brief: "landing page for an email API", look: "resend" }), /^"resend" is not a look id; read as technical[^\n]*\nlook: Technical/);
+  assert.match(await text("plan", { brief: "habit tracker", look: "frosted-ios" }), /^"frosted-ios" is not a look id; read as glassmorphism \(or pass [^\n]*\)\nlook: Glassmorphism/);
+  assert.match(await text("pick", { need: "toast", look: "neo-brutalist" }), /^"neo-brutalist" is not a look id; read as neo-brutalism/);
   assert.match(await text("pick", { need: "toast", look: "minimalist" }), /^Unknown look .*\bminimal\b/);
+  // A mark is saved, so a guessed look is refused, never guessed at.
+  assert.match(await text("taste", { id: "sonner", action: "off-look", look: "resend" }), /^Unknown look/);
   await client.close();
 });
 
