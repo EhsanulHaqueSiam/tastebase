@@ -1,7 +1,8 @@
 // Selection engine: pure functions over the registry. The MCP server formats what these return.
 // Everything is deterministic keyword scoring; the calling agent makes the final judgment from the reasons.
 
-import { dateChoice, decisions, htmlOnly, negations, noInstall } from "./decisions.ts";
+import { supportsDate, pickPart, seatMap, shadcnSetup } from "./parts.ts";
+import { dateChoice, decisions, htmlOnly, matchesSeatMap, negations, noInstall } from "./decisions.ts";
 import { paywalled } from "./atlas.ts";
 import { siteTypes } from "./registry/index.ts";
 import type { Aesthetic, AestheticId, Framework, Kind, Library, SiteType } from "./registry/schema.ts";
@@ -204,6 +205,13 @@ export function pick(
   opts: { framework?: Framework; look?: Aesthetic; kind?: Kind; limit?: number; base?: Library; like?: ReadonlySet<string>; use?: ReadonlySet<string> } = {},
 ): Scored[] {
   const { want, not, own, no, kinds, lead } = readNeed(need);
+  if (!opts.kind && noInstall(need)) return [];
+  if (!opts.kind && matchesSeatMap(want)) {
+    const project = libs.find(l => namesKit(l, words(want)) && !isEffectsKit(l));
+    if (project && project.id !== "shadcn-ui") return [];
+    const lib = seatMap(libs, opts.framework ?? "react", not);
+    return lib && opts.limit !== 0 ? [{ lib, score: 1, why: "Seat Map supports taken and accessible seat ids. Verify keyboard navigation and offer a labelled list." }] : [];
+  }
   // The words themselves, without synonyms: "no shaders" rules out shadergradient, not every background library.
   // "no shaders" also rules out what shaders run on (WebGL, three.js), not only libraries that say shader.
   const noWords = [...new Set(words(not).split(" ").filter((w) => w.length > 3 && !STOP.has(w)).flatMap((w) => [w, ...(NO_ALSO[w] ?? [])]))];
@@ -344,11 +352,12 @@ export function pick(
       const covers = (s: Scored) => s.lib.kind === k || !!s.lib.alsoCovers?.includes(k);
       if (fits.some((s) => covers(s) && says(s, k))) for (const s of fits) if (covers(s) && !says(s, k)) off.add(s);
     }
+  const date = !slot && dateChoice.test(want);
   return fits
-    .filter((s) => !off.has(s))
+    .filter((s) => !off.has(s) && (!date || supportsDate(s.lib)))
     .sort((a, b) => Number(b.mine) - Number(a.mine) || b.score - a.score)
     .slice(0, opts.limit ?? 3)
-    .map(({ home: _, fit: __, picked: ___, mine: ____, ...s }) => s);
+    .map(({ home: _, fit: __, picked: ___, mine: ____, ...s }) => slot ? s : { ...s, lib: pickPart(s.lib, want) });
 }
 
 /** `usable`: ids that run on the plan's framework, so a Svelte plan ranks shadcn-svelte as the look's first kit. */
@@ -500,6 +509,7 @@ export type Plan = {
   site?: SiteType;
   /** Jobs that need guidance beyond a package. A dependency-free plan has only these. */
   decisions: string[];
+  shadcn?: ReturnType<typeof shadcnSetup>;
   items: PlanItem[];
   framework: Framework;
   frameworkGuessed: boolean;
@@ -834,5 +844,11 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
       if (total(cand, alt) > total(baseItem.pick, items)) [baseItem, items] = [{ kind: baseKind, pick: cand, alternatives: others(cand) }, alt];
     }
   if (baseItem.pick) baseItem = { ...baseItem, components: kitComponents(baseItem.pick.lib, lookless(want, look), items) };
-  return { ...context, items: [baseItem, ...addOn, ...items], uncurated };
+  const shadcn = baseItem.pick?.lib.id === "shadcn-ui" ? shadcnSetup(want) : undefined;
+  if (shadcn) context.decisions.push(shadcn.note);
+  if (baseItem.pick?.lib.id === "shadcn-ui" && matchesSeatMap(want)) {
+    const lib = seatMap(libs, framework, not);
+    if (lib) items.push({ kind: "interaction", asked: "seat map", pick: { lib, score: 1, why: "Seat Map supports taken and accessible seat ids" }, alternatives: [] });
+  }
+  return { ...context, items: [baseItem, ...addOn, ...items], uncurated, shadcn };
 }

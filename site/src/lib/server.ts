@@ -1,7 +1,7 @@
 // Server-only: the registry, the engine and live stats. Islands import only its types; they get props or call /api.
 import { env } from "cloudflare:workers";
 import { tastedPick, tastedPlan, tasteNotes, type Taste } from "../../../src/mcp.ts";
-import { emptySlot, firstStep, formatSite, install, MOBILE } from "../../../src/format.ts";
+import { emptySlot, firstStep, formatSite, install, kitInstall, MOBILE } from "../../../src/format.ts";
 import { aesthetics, libraries } from "../../../src/registry/index.ts";
 import { kinds, type Aesthetic, type Framework, type Kind, type Library } from "../../../src/registry/schema.ts";
 import { STATS_KEY, withStats, type Stats } from "../../../src/trending.ts";
@@ -103,11 +103,11 @@ export function planJson(libs: Library[], brief: string, look?: string, taste?: 
     framework: p.framework,
     frameworkGuessed: p.frameworkGuessed,
     decisions: p.decisions,
-    first: firstStep(p),
+    first: [...p.decisions, firstStep(p)].filter(Boolean).join(" ") || undefined,
     mobile: p.mobile ? MOBILE : undefined,
     site: p.site && formatSite(p.site).replace(/^site: /, ""),
     // The install and empty-slot text agents read in formatPlan: BlockNote on shadcn/ui, Lucide on Vue.
-    items: p.items.map(({ kind, pick: s }) => ({ kind, pick: s && { lib: { ...lite(s.lib), install: install(s.lib, p.framework, base) }, why: s.why, caution: s.caution }, empty: s ? undefined : emptySlot(p, kind) })),
+    items: p.items.map(({ kind, pick: s, components }, i) => ({ kind, pick: s && { lib: { ...lite(s.lib), install: i === 0 ? kitInstall(s.lib, p.framework, components ?? [], p.shadcn).split(" | ")[0]! : install(s.lib, p.framework, base) }, why: s.why, caution: s.caution }, empty: s ? undefined : emptySlot(p, kind) })),
   };
   const notes = taste && tasteNotes(libs, taste, values(out), p.look.id);
   return notes?.length ? { ...out, taste: notes } : out;

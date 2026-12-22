@@ -199,6 +199,20 @@ test("raw looks build on primitives, and the framework is read from the brief", 
   ] as const) assert.equal(plan(libraries, aesthetics, brief).framework, fw, brief);
 });
 
+test("choose a compatible part, preserve a configured base and never install a different example", () => {
+  const commands = (need: string) => pick(libraries, need).map(s => s.lib.install).join(" ");
+  assert.doesNotMatch(commands("a date picker, we use shadcn"), /kanban|@intentui\/button|shadcn@latest init/);
+  assert.equal(commands("seat map in a Mantine app"), "");
+  assert.equal(commands("seat map, no Kokonut UI"), "");
+  assert.equal(commands("a one pixel horizontal rule"), "");
+  assert.match(commands("seat map with wheelchair spaces"), /@kokonutui\/seat-map/);
+  const answer = (brief: string) => formatPlan(plan(libraries, aesthetics, brief));
+  assert.match(answer("New shadcn/ui app with Radix and Maia"), /init -b radix -p maia/);
+  assert.match(answer("We use shadcn/ui and Base UI. Add a dialog."), /Use render/);
+  assert.match(answer("We use Mantine. Pick a date."), /@mantine\/dates dayjs/);
+  assert.doesNotMatch(answer("A Vue app with a seat map"), /kokonutui/);
+});
+
 test("installs match the plan's framework and base kit", () => {
   const bn = formatPlan(plan(libraries, aesthetics, "React Notion-like block editor on shadcn"));
   assert.match(bn, /@blocknote\/shadcn/);

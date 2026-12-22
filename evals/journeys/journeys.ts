@@ -34,6 +34,12 @@ export const journeys: Journey[] = [
   { name: "an iOS-feel phone app", calls: [["plan", { brief: "iOS-feel habit tracker with a bottom sheet and animated stats" }]], says: [/^look: Apple/, /^interaction .*-> vaul:/m, /^text-effects .*-> number-flow:/m], tokens: 1000 },
   { name: "a page with two things ruled out", calls: [["plan", { brief: "minimal pricing page, no animation, no shaders" }]], says: [/^left out \(brief said no\): .*motion/m], never: /^(motion|background) .*->/m, tokens: 720 },
 
+  { name: "static content needs no install", calls: [["plan", { brief: "Plain HTML and CSS only. Static privacy policy, no JavaScript." }]], says: [/HTML|native/i], never: /npx |npm i|pnpm add|run its install/, tokens: 620 },
+  { name: "native disclosure", calls: [["pick", { need: "FAQ using native details and summary, no new packages" }]], says: [/details/i], never: /npx |npm i|pnpm add/, tokens: 130 },
+  { name: "ticket checkout", calls: [["plan", { brief: "Let people pick a date, choose seats on a map, and pay. Playful music festival." }]], says: [/seat/i, /date/i, /payment/i, /keyboard/i], tokens: 1000 },
+  { name: "keyboard seat picker", calls: [["pick", { need: "a seat map with keyboard navigation in React" }]], says: [/^kokonut-ui: .*@kokonutui\/seat-map/, /keyboard/i], never: /hold-button|ag-grid/, tokens: 190 },
+  { name: "existing shadcn configuration", calls: [["plan", { brief: "We use shadcn/ui with Radix and Maia. Add a date picker to settings." }]], says: [/calendar/, /popover/, /asChild/], never: /shadcn@latest init|add .*date-picker/, tokens: 850 },
+
   // Looking things up.
   { name: "how to use a library it knows", calls: [["get", { id: "sonner" }]], says: [/^install: /m, /^usage:/m, /^avoid when: /m], tokens: 620 },
   { name: "the choice between two libraries", calls: [["get", { id: "motion" }], ["get", { id: "gsap" }]], says: [/^use for: /m, /^avoid when: /m], tokens: 1300 },

@@ -120,9 +120,14 @@ const planLine = (s: Scored, fw: Framework, base?: Library, cmd = install(s.lib,
 
 /** The base kit's install with the parts the page needs: a shadcn-style registry adds them by name, an npm kit lists
  * them. Builders skipped a kit whose line named no parts ("the page is one file"). */
-export function kitInstall(l: Library, fw: Framework, parts: string[]): string {
-  const cmd = install(l, fw);
+export function kitInstall(l: Library, fw: Framework, parts: string[], setup?: Plan["shadcn"]): string {
+  let cmd = install(l, fw);
+  if (l.id === "shadcn-ui") {
+    if (setup) cmd = [setup.init, cmd.split(" && ").at(-1)].filter(Boolean).join(" && ");
+    parts = [...new Set(parts.flatMap(p => p === "Date Picker" ? ["Calendar", "Popover"] : [p]))];
+  }
   if (!parts.length) return cmd;
+  if (parts.includes("Date Picker") && l.id === "mantine") cmd += " @mantine/dates dayjs";
   const m = /^(.*npx shadcn@latest add )(.+)$/.exec(cmd);
   if (!m) return `${cmd} | use its ${parts.join(", ")}`;
   const args = m[2]!.split(/\s+/);
@@ -172,7 +177,7 @@ export function formatPlan(p: Plan): string {
       // Why the slot is there: the brief's words, or the look or site that needs it. Builders skipped a look's shader
       // hero that the plan listed with no reason, as if it were optional.
       const why = i === 0 ? (it.components?.length ? "its parts for this page" : undefined) : it.asked ?? ((p.site?.needs.includes(it.kind) && `a ${p.site.name} needs it`) || (p.look.needs?.includes(it.kind) && `the ${p.look.name} look needs it`) || DEFAULT_WHY[it.kind] || undefined);
-      const cmd = i === 0 ? kitInstall(it.pick.lib, p.framework, it.components ?? []) : undefined;
+      const cmd = i === 0 ? kitInstall(it.pick.lib, p.framework, it.components ?? [], p.shadcn) : undefined;
       out.push(`${it.pick.lib.addOn ? `add-on for ${base?.id ?? "the kit"}` : it.kind}${why ? ` (${why})` : ""} -> ${planLine(it.pick, p.framework, base, cmd)}${rest}`);
       // Each specialist brings its usage: builders that saw only an install hand-wrote the part instead. Not the base kit
       // or motion where the user acts, which builders install and know. Icons do: builders knew lucide but set size and
