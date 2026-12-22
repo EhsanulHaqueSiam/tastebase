@@ -1,21 +1,24 @@
 // Client-side: what this visitor saved, shared by every island on the page. Signed out, hearts live in localStorage
 // (synced across tabs). Signed in, hearts and folders live in the account (D1, via /api/*) and follow them to any
-// device; the first sign-in on a device moves its local hearts (and look) into the account. Signed in only: what they hid
-// from their agent or marked wrong for one look, their default look and framework, and their agent keys, by
-// name and last 4 characters (/mcp reads all of it through a key).
+// device; the first sign-in on a device moves its local hearts (and look) into the account. Signed in only: their reviews
+// (what their agent should use, use on a condition, or never use), their default look and framework, and their agent
+// keys, by name and last 4 characters (/mcp reads all of it through a key).
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { Provider } from "./auth.ts";
-import type { AccountData, AgentKey, Folder, Prefs, SiteRequest } from "./auth-data.ts";
+import type { StackRow } from "../../../src/stack.ts";
+import type { AccountData, Activity, AgentKey, Folder, Prefs, Review as StoredReview, SiteRequest } from "./auth-data.ts";
 
-export type { AgentKey, Folder, Prefs, Provider, SiteRequest };
+export type { Activity, AgentKey, Folder, Prefs, Provider, SiteRequest, StackRow };
 export type User = { name: string; image: string | null };
-/** Something the user hid from their agent, with the name and page the account sheet lists it by. */
-export type Hidden = { id: string; name: string; href: string };
-/** Something left out of the agent's answers under one look only. */
-export type OffLook = Hidden & { look: string };
+/** A library, resource or kit part, with the name and page the account lists it by. */
+export type Item = { id: string; name: string; href: string };
+/** An item under one look. */
+export type OffLook = Item & { look: string };
+export type Review = Item & Omit<StoredReview, "item">;
+export type Verdict = Review["verdict"];
 /** `loading`: this browser signed in before and /api/me has not answered yet. `admin`: may set editor's picks. */
-type State = { user: User | null; loading: boolean; saved: string[]; folders: Folder[]; hidden: Hidden[]; offLook: OffLook[]; keys: AgentKey[]; admin: boolean } & Prefs;
+type State = { user: User | null; loading: boolean; saved: string[]; folders: Folder[]; reviews: Review[]; keys: AgentKey[]; log: boolean; admin: boolean } & Prefs;
 
 const KEY = "tastebase:saved";
 // Set when this browser starts a sign-in, cleared on sign-out. Without it no page asks /api/me, so signed-out visits
@@ -23,7 +26,7 @@ const KEY = "tastebase:saved";
 const SIGNED_IN = "tastebase:account";
 // A look chosen while signed out (the taste survey); the first sign-in saves it when the account has none.
 const LOOK = "tastebase:look";
-const EMPTY: State = { user: null, loading: false, saved: [], folders: [], hidden: [], offLook: [], keys: [], admin: false, look: null, framework: null };
+const EMPTY: State = { user: null, loading: false, saved: [], folders: [], reviews: [], keys: [], log: false, admin: false, look: null, framework: null };
 const subs = new Set<() => void>();
 let state: State | undefined;
 
@@ -96,16 +99,16 @@ let imported = false; // what this browser kept signed out joins the account onc
 async function load(recover = false) {
   const at = edits;
   await Promise.all([queue, folderWrites]); // a read that overtook a write would show the folders as they were
-  const me = await api<{ user: User | null; hidden?: Hidden[]; offLook?: OffLook[]; admin?: boolean } & Partial<Omit<AccountData, "hidden" | "offLook">>>("GET", "/api/me").catch(() => undefined);
+  const me = await early<{ user: User | null; reviews?: Review[]; admin?: boolean } & Partial<Omit<AccountData, "reviews">>>("/api/me").catch(() => undefined);
   // A network or server error keeps what is shown and the signed-in flag; only an answer of "no user" signs out.
   if (!me) return set({ loading: false });
   if (recover && !snapshot().user) return;
   if (!me.user) return store.set(SIGNED_IN, null), set({ ...EMPTY, saved: readLocal(), look: store.get(LOOK) });
   if (at !== edits && recover) return void queue.then(() => load(true));
   const local = readLocal();
-  const taste = at === edits ? { saved: [...new Set([...(me.saved ?? []), ...local])], hidden: me.hidden ?? [], offLook: me.offLook ?? [], look: me.look ?? null, framework: me.framework ?? null } : {};
+  const taste = at === edits ? { saved: [...new Set([...(me.saved ?? []), ...local])], reviews: me.reviews ?? [], look: me.look ?? null, framework: me.framework ?? null } : {};
   if (recover) return set(taste);
-  set({ user: me.user, loading: false, folders: me.folders ?? [], keys: me.keys ?? [], admin: !!me.admin, ...taste });
+  set({ user: me.user, loading: false, folders: me.folders ?? [], keys: me.keys ?? [], log: !!me.log, admin: !!me.admin, ...taste });
   if (imported) return;
   imported = true;
   const localLook = store.get(LOOK);
@@ -130,6 +133,13 @@ async function api<T = { ok: true }>(method: string, url: string, body?: unknown
   const out = (await r.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!r.ok) throw new Error(out.error ?? out.message ?? (r.status === 404 ? "Sign-in is not set up here." : `Request failed (${r.status}).`));
   return out;
+}
+/** A GET that /account's own inline script may have sent already, before any bundle loaded: that answer is used once. */
+function early<T>(url: string) {
+  const sent = (globalThis as { __early?: Record<string, Promise<Response> | undefined> }).__early;
+  const first = sent?.[url];
+  if (sent) delete sent[url];
+  return first ? first.then((r) => (r.ok ? (r.json() as Promise<T>) : api<T>("GET", url)), () => api<T>("GET", url)) : api<T>("GET", url);
 }
 const fail = (e: unknown) => void toast.error((e as Error).message);
 
@@ -159,17 +169,26 @@ export function saveAll(ids: string[]) {
   write("POST", "/api/saved", () => ({ merge: add }));
 }
 
-/** Whether the user hid this library or resource from their agent. */
-export const useHidden = (id: string) => useAccount().hidden.some((h) => h.id === id);
+/** The user's review of an item, everywhere or under one look. */
+export const reviewOf = (reviews: Review[], id: string, look = "") => reviews.find((r) => r.id === id && r.look === look);
+/** Whether the user ruled this library or resource out everywhere. */
+export const useHidden = (id: string) => reviewOf(useAccount().reviews, id)?.verdict === "never";
 
-/** Hides or unhides a library or resource from the user's agent. Signed out, it asks them to sign in first. */
-export function toggleHidden(item: Hidden) {
-  const { user, hidden } = snapshot();
+/** Sets what the user decided about an item, or forgets it (`verdict: null`). A decision that holds everywhere replaces
+ *  the item's marks for single looks, as the server does. Signed out, it asks them to sign in first. */
+export function setReview(item: Item, { verdict, look = "", reason = "" }: { verdict: Verdict | null; look?: string; reason?: string }) {
+  const { user, reviews } = snapshot();
   if (!user) return askSignIn();
-  const on = !hidden.some((h) => h.id === item.id);
-  set({ hidden: on ? [...hidden, item] : hidden.filter((h) => h.id !== item.id) });
-  write("POST", "/api/hidden", () => ({ item: item.id, on: snapshot().hidden.some((h) => h.id === item.id) }));
+  const rest = reviews.filter((r) => r.id !== item.id || (look && r.look !== look && (r.look || r.verdict !== "never")));
+  set({ reviews: verdict ? [{ id: item.id, name: item.name, href: item.href, verdict, look, reason, by: "", createdAt: Date.now() }, ...rest] : rest });
+  write("POST", "/api/review", () => {
+    const now = reviewOf(snapshot().reviews, item.id, look);
+    return { item: item.id, look, verdict: now?.verdict ?? null, reason: now?.reason ?? "" };
+  });
 }
+
+/** Rules an item out for the user's agent, or lets it back in. */
+export const toggleHidden = (item: Item) => setReview(item, { verdict: reviewOf(snapshot().reviews, item.id)?.verdict === "never" ? null : "never" });
 
 /** Sets the user's default look or framework for their agent (null: detect, as for everyone). Signed out, only the look,
  *  kept in this browser until the first sign-in. Callers wait while the account loads. */
@@ -183,13 +202,17 @@ export function setPrefs(p: Partial<Prefs>) {
 }
 
 /** Leaves an item out under one look only, or brings it back there. */
-export function toggleOffLook(item: OffLook) {
-  const { user, offLook } = snapshot();
-  if (!user) return askSignIn();
-  const same = (x: OffLook) => x.id === item.id && x.look === item.look;
-  const on = !offLook.some(same);
-  set({ offLook: on ? [...offLook, item] : offLook.filter((x) => !same(x)) });
-  write("POST", "/api/off-look", () => ({ item: item.id, look: item.look, on: snapshot().offLook.some(same) }));
+export const toggleOffLook = ({ look, ...item }: OffLook) => setReview(item, { look, verdict: reviewOf(snapshot().reviews, item.id, look) ? null : "never" });
+
+/** What the user's agent installs for each job, once every choice made so far has reached the server. */
+export const loadStack = () => queue.then(() => early<StackRow[]>("/api/stack"));
+/** What their agents asked and were offered in the last 30 days. */
+export const loadActivity = () => api<Activity[]>("GET", "/api/activity");
+/** Keeps their agents' answers from now on, or stops and deletes the ones kept. Resolves whether it worked. */
+export async function setLog(on: boolean) {
+  const ok = !!(await api("POST", "/api/activity", { on }).catch(fail));
+  if (ok) set({ log: on });
+  return ok;
 }
 
 /** Signs out the agent holding one key; the others keep working. Resolves whether it worked. */
@@ -277,7 +300,10 @@ export function deleteFolder(id: string) {
 }
 
 /** The user's requests to list a site, and an admin's queue. Asked when the Requests panel opens (and for the download). */
-export const loadRequests = () => api<{ mine: SiteRequest[]; open?: SiteRequest[] }>("GET", "/api/requests");
+/** `href`: the page of what an added request became. */
+export type ListedRequest = SiteRequest & { href?: string };
+/** `ids`: what an admin may settle a request as. */
+export const loadRequests = () => api<{ mine: ListedRequest[]; open?: ListedRequest[]; ids?: string[] }>("GET", "/api/requests");
 
 /** Files a request. Resolves to it, or to what went wrong: `field` names the input at fault, `request` is the earlier
  *  request for the same link. */

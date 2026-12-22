@@ -2,7 +2,7 @@
 // private/public, copy link and delete (FolderControls, as in the dashboard). Ownership comes from the account store, so the server page stays cacheable.
 import type { ShelfLib } from "../lib/server.ts";
 import { useAccount, type User } from "../lib/saved.ts";
-import { Avatar } from "./AccountSheet.tsx";
+import { Avatar } from "./Avatar.tsx";
 import { FolderControls } from "./FolderControls.tsx";
 import { LibCard } from "./LibCard.tsx";
 

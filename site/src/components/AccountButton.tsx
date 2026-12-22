@@ -7,7 +7,8 @@ import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "rea
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
 import { signIn, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
-import { Avatar, Sheet } from "./AccountSheet.tsx";
+import { Sheet } from "./AccountSheet.tsx";
+import { Avatar } from "./Avatar.tsx";
 import { GithubMark } from "./GithubMark.tsx";
 import { UserIcon } from "./icons/user.tsx";
 

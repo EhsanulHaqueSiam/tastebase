@@ -2,12 +2,12 @@ import { ChevronDown, Search, X } from "lucide-react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import { useState, type ComponentProps } from "react";
 import { frameworks, type Framework } from "../../../src/registry/schema.ts";
-import { kindMeta } from "../lib/kinds.ts";
+import { FW, kindMeta } from "../lib/kinds.ts";
 import { useSponsors, withSponsors } from "../lib/sponsors.ts";
 import type { LookChip, ShelfLib } from "../lib/server.ts";
 import { useStats } from "../lib/stats.ts";
 import { ArrowLink, Rise } from "./fx.tsx";
-import { FW, LibCard, SponsorLibCard, SORTS, sortBy, statBadge, type Sort } from "./LibCard.tsx";
+import { LibCard, SponsorLibCard, SORTS, sortBy, statBadge, type Sort } from "./LibCard.tsx";
 import { Seg } from "./Seg.tsx";
 
 const SHOWN = 12;

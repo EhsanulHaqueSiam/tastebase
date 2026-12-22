@@ -2,12 +2,12 @@
 // pieces both use.
 import { ArrowUpRight, EyeOff, Heart } from "lucide-react";
 import { memo, useState, type CSSProperties } from "react";
-import type { Framework, Kind } from "../../../src/registry/schema.ts";
+import type { Kind } from "../../../src/registry/schema.ts";
 import type { Stats } from "../../../src/trending.ts";
 import { haptic } from "../lib/haptics.ts";
 import { kindMeta, shot, thumb } from "../lib/kinds.ts";
 import { useEditorPick } from "../lib/picks.ts";
-import { toggleHidden, toggleSaved, useHidden, useSaved, type Hidden } from "../lib/saved.ts";
+import { toggleHidden, toggleSaved, useHidden, useSaved, type Item } from "../lib/saved.ts";
 import type { ShelfLib } from "../lib/server.ts";
 import type { Sponsor } from "../lib/sponsors.ts";
 import { withUtm } from "../lib/utm.ts";
@@ -26,7 +26,6 @@ export const SORTS = [
   ["name", "A to Z", "A to Z"],
 ] as const;
 export type Sort = (typeof SORTS)[number][0];
-export const FW: Record<Framework, string> = { react: "React", vue: "Vue", svelte: "Svelte", solid: "Solid", angular: "Angular", vanilla: "Vanilla JS", "react-native": "React Native" };
 export const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
 /** Comparator for a sort; missing stats count as zero, so libraries without numbers sink. */
@@ -99,7 +98,7 @@ export function SaveButton({ id, name, className = "" }: { id: string; name: str
 
 /** Hides one library or resource from the user's agent (their key, /mcp), or shows it again. Signed out, it asks them to
  *  sign in. A hidden card fades (`group-has-[[data-hidden]]`) under HiddenNote. */
-export function HideButton({ id, name, href, className = "" }: Hidden & { className?: string }) {
+export function HideButton({ id, name, href, className = "" }: Item & { className?: string }) {
   const on = useHidden(id);
   return (
     <button
@@ -116,7 +115,7 @@ export function HideButton({ id, name, href, className = "" }: Hidden & { classN
 }
 
 /** Over a hidden card: says so, with Undo. Renders nothing while the card is not hidden. */
-export function HiddenNote({ id, name, href }: Hidden) {
+export function HiddenNote({ id, name, href }: Item) {
   if (!useHidden(id)) return null;
   return (
     <div data-hidden className="absolute inset-x-2 bottom-2 z-20 flex items-center justify-between gap-2 rounded-lg bg-s2 px-3 py-2 text-[12.5px] shadow-[inset_0_0_0_1px_var(--color-line2)]">

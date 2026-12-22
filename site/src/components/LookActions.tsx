@@ -3,7 +3,7 @@
 import { Check, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { haptic } from "../lib/haptics.ts";
-import { setPrefs, toggleOffLook, useAccount, type OffLook } from "../lib/saved.ts";
+import { reviewOf, setPrefs, toggleOffLook, useAccount, type OffLook } from "../lib/saved.ts";
 
 export function UseLook({ id, name }: { id: string; name: string }) {
   const { user, loading, look } = useAccount();
@@ -24,8 +24,8 @@ export function UseLook({ id, name }: { id: string; name: string }) {
 
 /** `compact`: the eye alone, beside an alternative's name. */
 export function OffLookToggle({ item, compact }: { item: OffLook; compact?: boolean }) {
-  const { offLook } = useAccount();
-  const on = offLook.some((o) => o.id === item.id && o.look === item.look);
+  const { reviews } = useAccount();
+  const on = !!reviewOf(reviews, item.id, item.look);
   return (
     <button
       type="button"
