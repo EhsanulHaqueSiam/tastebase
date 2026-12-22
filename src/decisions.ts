@@ -31,7 +31,7 @@ const divider = /^(?:a |an )?(?:(?:one|1)[ -]?(?:pixel|px) )?(?:horizontal rule|
 export function noInstall(brief: string) {
   // A source-only editor can defer installation to a build machine while allowing new dependencies.
   const deferred = /\b(?:install commands?|install later|build machine|install (?:in|on) ci)\b/i.test(brief);
-  const constraints = deferred && /\b(?:imports? (?:are )?allowed|(?:dependencies|packages) (?:can|may) be imported)\b/i.test(brief)
+  const constraints = deferred && /\b(?:no installs? (?:here|locally)|imports? (?:are )?allowed|(?:dependencies|packages) (?:can|may) be imported)\b/i.test(brief)
     ? brief.replace(/\bno installs?\b/gi, "")
     : brief;
   return htmlOnly(brief) || divider.test(brief.trim())
