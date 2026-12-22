@@ -1,5 +1,5 @@
 import { withChrome, type Tab } from "../src/cdp.ts";
-import { target } from "./target.ts";
+import { requireNames, target } from "./target.ts";
 
 const [at, ...only] = process.argv.slice(2);
 if (!at) throw new Error("usage: pnpm flows <url, or local> [flow ...]");
@@ -339,6 +339,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
   }),
 };
 
+requireNames("flow", only, Object.keys(flows));
 let failed = 0;
 await withChrome(async (openTab) => {
   for (const [name, runs] of Object.entries(flows)) {

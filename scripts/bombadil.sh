@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 url="${1:?usage: pnpm bombadil <url> [time-limit, default 3m]}"
+url=$(node --experimental-strip-types --no-warnings --input-type=module -e 'import {target} from "./scripts/target.ts"; console.log(target([process.argv[1]]).base)' -- "$url")
 limit="${2:-3m}"
 mkdir -p bench-results
 stamp=$(date +%Y%m%d-%H%M%S)

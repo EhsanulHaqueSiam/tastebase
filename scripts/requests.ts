@@ -1,7 +1,9 @@
+import { target } from "./target.ts";
 import { withChrome } from "../src/cdp.ts";
 
-const [url, width = "1440"] = process.argv.slice(2);
-if (!url) throw new Error("usage: requests.ts <url> [width]");
+const [at, width = "1440"] = process.argv.slice(2);
+if (!at) throw new Error("usage: requests.ts <url> [width]");
+const { base: url } = target([at]);
 const rows: { url: string; type: string; bytes: number }[] = [];
 await withChrome(async (openTab) => {
   const tab = await openTab();

@@ -16,7 +16,7 @@
     "dist"
   ],
   "scripts": {
-    "dev": "sh scripts/with-env.sh sh -c 'cd site && alchemy dev -c ../alchemy.run.ts'",
+    "dev": "sh scripts/with-env.sh sh scripts/dev-stage.sh dev",
     "check": "pnpm typecheck && pnpm typecheck:site && pnpm test && pnpm eval mcp-tool-use skill usage --check && pnpm eval design --warn && pnpm build",
     "test": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\" \"site/src/**/*.test.ts\" \"evals/**/*.test.ts\"",
     "test:update": "node --test --test-update-snapshots --experimental-strip-types --no-warnings src/engine.test.ts",
@@ -37,7 +37,7 @@
     "plan": "sh scripts/with-env.sh alchemy plan --stage prod",
     "deploy": "sh scripts/with-env.sh alchemy deploy --stage prod",
     "logs": "sh scripts/with-env.sh alchemy logs --stage prod --tail",
-    "destroy:dev": "sh scripts/with-env.sh alchemy destroy",
+    "destroy:dev": "sh scripts/with-env.sh sh scripts/dev-stage.sh destroy",
     "capture": "node --experimental-strip-types --no-warnings scripts/capture.ts",
     "sync:repos": "node --experimental-strip-types --no-warnings scripts/sync-repos.ts",
     "setup:worktree": "node --experimental-strip-types --no-warnings scripts/setup-worktree.ts"

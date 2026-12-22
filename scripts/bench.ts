@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { withChrome, type Tab } from "../src/cdp.ts";
-import { target } from "./target.ts";
+import { requireNames, target } from "./target.ts";
 
 const args = process.argv.slice(2);
 const at = target(args), { cookie } = at;
@@ -10,7 +10,8 @@ const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >
 const runs = Number(flag("runs") ?? 3);
 const min = Number(flag("min") ?? 9.5);
 const jobs = Number(flag("jobs") ?? 1);
-const only = flag("only")?.split(",");
+const only = args.includes("--only") ? (flag("only") ?? "").split(",") : undefined;
+if (![runs, jobs].every(n => Number.isSafeInteger(n) && n > 0)) throw new Error("Use positive integers for --runs and --jobs.");
 
 const pages: { name: string; path: string; live?: boolean; bare?: boolean; user?: boolean; controls?: string }[] = [
   { name: "home", path: "/" },
@@ -41,6 +42,7 @@ const pages: { name: string; path: string; live?: boolean; bare?: boolean; user?
   { name: "embed", path: "/embed/vaul", bare: true },
   { name: "not-found", path: "/no-such-page" },
 ].filter((p) => (!only || only.includes(p.name)) && (cookie || !("user" in p && p.user)));
+requireNames("page", only ?? [], pages.map(p => p.name));
 if (!cookie) console.log("no signed-in account here, so the dashboard is measured signed out only; `pnpm bench local` measures it signed in");
 
 const curves = {

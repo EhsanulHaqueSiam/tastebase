@@ -19,8 +19,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
       - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
+      - run: node scripts/migrations.ts HEAD^
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
