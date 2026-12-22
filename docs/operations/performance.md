@@ -6,7 +6,7 @@ shared with real users.
 
 `pnpm serve` builds the site as a deploy does (without share cards) and serves it from workerd, Cloudflare's runtime,
 behind Brotli, with its own KV and D1. One busy account is signed in there (`scripts/busy-account.ts`: 90 hearts, 20
-folders, 25 hidden), so `local` is the only target that measures the dashboard's panels, the account routes and keyed MCP
+folders, some 45 reviews, 60 kept answers), so `local` is the only target that measures the dashboard's panels, the account routes and keyed MCP
 calls. Use a preview for what only the network can show: real latency, and whether Cloudflare accepts the Worker's
 startup time.
 

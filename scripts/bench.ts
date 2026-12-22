@@ -9,7 +9,9 @@ import { withChrome, type Tab } from "../src/cdp.ts";
 import { target } from "./target.ts";
 
 const args = process.argv.slice(2);
-const { base, cookie } = target(args);
+const at = target(args), { cookie } = at;
+const base = at.secure ?? at.base;
+if (at.secure) process.env.TB_CHROME_FLAGS = `${process.env.TB_CHROME_FLAGS ?? ""} --ignore-certificate-errors`;
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const runs = Number(flag("runs") ?? 3);
 const min = Number(flag("min") ?? 9.5);
@@ -42,7 +44,7 @@ const pages: { name: string; path: string; live?: boolean; bare?: boolean; user?
   { name: "match", path: "/match" },
   { name: "account", path: "/account" },
   // Its shell is the account page's, so each panel is measured alone; the first one also clicks through all the others.
-  ...["connect", "look", "dislikes", "hearts", "folders", "requests", "data"].map((p, i) => ({ name: `dashboard-${p}`, path: `/account#${p}`, user: true, bare: true, controls: i ? undefined : "nav[aria-label=Account] a" })),
+  ...["stack", "activity", "reviews", "look", "folders", "settings"].map((p, i) => ({ name: `dashboard-${p}`, path: `/account#${p}`, user: true, bare: true, controls: i ? undefined : "nav[aria-label=Account] a" })),
   { name: "about", path: "/about" },
   { name: "submit", path: "/submit" },
   { name: "contribute", path: "/contribute" },
@@ -325,7 +327,7 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
 }
 
 // Warm Cloudflare's edge first: the first request after a deploy fills its cache once, and is not what visitors get.
-await Promise.all(pages.map((p) => fetch(base + p.path).then((r) => r.arrayBuffer()).catch(() => {})));
+await Promise.all(pages.map((p) => fetch(at.base + p.path).then((r) => r.arrayBuffer()).catch(() => {})));
 
 const results: Result[] = [];
 await withChrome(async (openTab) => {

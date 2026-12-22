@@ -6,17 +6,29 @@ import type { Framework, Library } from "./registry/schema.ts";
 export const tasteActions = ["hide", "like", "off-look", "undo"] as const;
 export type TasteAction = (typeof tasteActions)[number];
 
-/** `hide`: never offered. `like`: hearted, a slight lead in plan and pick. `offLook`: look id -> ids never offered under
+/** What the user said about one library, for their agent to follow. `use`: it leads its job wherever it fits, unless the
+ *  brief says otherwise. `depends`: offered as usual, with their condition beside it. */
+export type Verdict = { verdict: "use" | "depends"; reason: string };
+/** One `plan` or `pick` answer, for the owner's activity log. */
+export type Answer = { tool: "plan" | "pick"; ask: string; look?: string; picks: string[] };
+
+/** `hide`: never offered. `like`: hearted, a slight lead in plan and pick. `verdicts`: by library id, newest first. `offLook`: look id -> ids never offered under
  *  that look. `look`, `framework`: the user's defaults, used only when the call and the brief name none. `save`: stores
- *  one change for the key's owner; absent without a key. */
+ *  one change for the key's owner; absent without a key. `log`: keeps an answer in their activity; absent unless they
+ *  turned that on. */
 export type Taste = {
   hide: ReadonlySet<string>;
   like: ReadonlySet<string>;
   offLook?: ReadonlyMap<string, ReadonlySet<string>>;
+  verdicts?: ReadonlyMap<string, Verdict>;
   look?: string;
   framework?: Framework;
   save?: (id: string, action: TasteAction, look?: string) => Promise<void>;
+  log?: (a: Answer) => void;
 };
+
+/** The libraries a user said to use, newest first. */
+export const used = (taste?: Taste): ReadonlySet<string> => new Set([...(taste?.verdicts ?? [])].flatMap(([id, v]) => (v.verdict === "use" ? [id] : [])));
 
 export const partSlug = (part: string) => part.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 

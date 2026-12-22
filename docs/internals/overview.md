@@ -9,9 +9,9 @@ src/registry (data) ──> src/engine.ts (pick, plan) ──> src/format.ts (co
 
 browser ──> /api/auth/* (better-auth: GitHub, Google, X) ──┐
         ──> /api/me, /api/saved, /api/folders,  ──┴──> D1 (migrations/): user, session, saved, folder,
-            /api/hidden, /api/off-look, /api/prefs,       hidden, off_look, pref, agent_key
-            /api/agent-key, /api/try, /api/connect,       site_request
-            /api/requests
+            /api/review, /api/stack, /api/activity,       review, activity, pref, agent_key
+            /api/prefs, /api/agent-key, /api/try,         site_request
+            /api/connect, /api/requests
         ──> /f/<id> (SSR, a shared folder)
 CLI (`tastebase login`) ──> /api/login ──> D1: device_login, agent_key
 ```
@@ -55,16 +55,21 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
 - **Hearts and folders hold registry ids only.** The API drops any id the registry does not know, which also bounds
   what one account can store; folders are capped at 100 per user. Every write is scoped `where userId = ?`, and a
   folder that is not yours answers 404, never 403, so private ids do not leak.
-- **An agent key carries a user's taste into `/mcp`, `/api/plan` and `/api/pick`, nothing else.** Signed in, people hide libraries and tools from
-  their agent, set a look and framework, and get agent keys (`tb_sk_…`, one per agent or machine, each signed out on its own; D1 keeps its SHA-256, name and last 4). A request with a key
-  (Bearer header only: a URL would leave it in logs and history) costs one D1 read: hidden ids leave every answer, hearted libraries get ×1.1 in `pick`
-  (a close call, never a clear one), and the saved look and framework stand in only where the call and the brief name
-  none (a look the brief names always wins, so a saved look never overrides what the user asked for). No key, no read: answers stay the same for everyone. A wrong key gets a 401,
-  not a quiet fallback. The `taste` tool writes through the same key: hide a library or one kit part
-  (`library/part`, stripped from the kit's parts so pick and plan never install it), heart one, or mark it off-look.
-  Off-look is not a dislike: it leaves the item out under that one look only, and its counts across users
-  (`/api/off-look`) are how tune-picks learns which look tags are wrong. Free text can still name a hidden library (a
-  note's "use sonner"), so an answer that does ends with a line saying the user hid it.
+- **An agent key carries a user's taste into `/mcp`, `/api/plan` and `/api/pick`, nothing else.** A request with a key
+  (`tb_sk_…`, one per agent or machine, each signed out on its own; Bearer header only, since a URL lands in logs and
+  history; D1 keeps its SHA-256, name and last 4) costs one D1 read. No key, no read: answers stay the same for everyone.
+  A wrong key gets a 401, not a quiet fallback.
+- **A review is one row: an item, a verdict and a reason** (`review` in D1). "Never" leaves every answer; under one look it
+  leaves that look's answers only, which is not a dislike, and its counts across users (`/api/off-look`) are how
+  tune-picks learns which look tags are wrong. "Use" leads its own kind of job wherever it fits. "Depends" is offered as
+  usual with the user's condition as a `careful` line. Order of say: the brief, then the user's reviews, then the look's
+  picks, then the score; so a kit or look the brief names still beats "use". A heart is only a bookmark that wins a close
+  call (×1.1), and the saved look and framework stand in only where the call and brief name none. The `taste` tool writes
+  through the same key, for a library or one kit part (`library/part`, stripped from the kit's parts so plans never
+  install it). Free text can still name a ruled-out library (a note's "use sonner"), so such an answer ends by saying so.
+- **What agents ask is kept only for users who turn it on** (`pref.log`, off by default), after the answer is sent, at most
+  200 a day each, for 30 days (the cron deletes, and reads never return older rows). Turning it off deletes what was
+  kept. The counts everyone contributes to (Analytics Engine) still hold library ids alone.
 - **`tastebase login` signs a machine in without a key in any config file.** It makes a random secret and opens
   `/connect?id=<its SHA-256>`; the signed-in user checks the short code shown there against the terminal and approves,
   and the CLI's poll (`POST /api/login` with the secret, every 2s for 10 minutes) claims one new key named after the
@@ -81,7 +86,7 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
   the sites people name as references.
 - **Requests to list a site live in D1, and load only when asked.** Signed in, a request (an https link and a note) goes
   to `site_request` with its status, capped in the insert itself (10 waiting, 5 a day; KV's 1,000 writes a day would not
-  survive abuse). `/api/requests` answers when the Requests panel opens, never on every page like `/api/me`. An admin
+  survive abuse). `/api/requests` answers when Settings opens, never on every page like `/api/me`. An admin
   settles every request for a link at once, as a registry id or with a reason, and sees requesters' names, never their
   emails. Signed out, `/submit` still emails the admin and stores nothing.
 - **One OAuth app per provider for every stage.** GitHub's app calls back to `tastebase.design` only (one callback
@@ -90,11 +95,13 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
   ([deploy.md](../operations/deploy.md#sign-in-providers)). better-auth builds the callback from the request host,
   limited to those hosts (`baseURL.allowedHosts`). Each provider is optional on its own keys and the sign-in sheet
   asks `/api/me` which ones to show; without any (CI's `pnpm check`) `/api/auth/*` answers 404 and the site runs signed out.
-- **`/account` is a static shell, and its preview is the agent's own text.** Everything a user controls lives in one
-  dashboard (the avatar links to it), a panel per job picked by the URL hash: Connect, Look, Dislikes, Hearts, Folders,
-  Requests, Data. Old hashes stay as aliases (the CLI prints `/account#key`), and `/folders` is a static page that sends
-  old links to `#folders`. Sign-in is a native `<dialog>`, not a sheet. "Try your agent" posts a brief to `/api/try`, which runs `planAnswer` from
-  `src/mcp.ts` with the user's taste: the exact text the `plan` tool returns, so the site never drifts from the agent.
+- **`/account` is a static shell whose home is the user's stack, computed by the engine their agent asks.** `/api/stack` is
+  one real plan for an app that needs every job (`src/stack.ts`), so the page cannot drift from the agent; its base kit is
+  settled first, because weighing three kits against eleven jobs cost 10ms of CPU. Tabs are picked by the URL hash: Stack,
+  Activity, Reviews, Look, Folders, Settings; all but the first load when opened. Old hashes stay as aliases (the CLI
+  prints `/account#key`), and `/folders` is a static page that sends old links to `#folders`. An inline script asks for
+  the account and the stack before any bundle loads. Sign-in is a native `<dialog>`, not a sheet. "Try your agent" posts a
+  brief to `/api/try`, which runs `planAnswer` with the user's taste: the exact text the `plan` tool returns.
 - **Each look has a prerendered page (`/looks/<id>`).** Its specimen, a small screen built from its swatch tokens to
   click and type in, every pick per job with its `useFor`, `avoidWhen` and pairings, and the installs `planJson` gives a
   page in that look, all at build time. Specimens are HTML strings from `site/src/lib/specimens.ts` with their CSS in

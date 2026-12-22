@@ -10,7 +10,7 @@ import { ArrowUpRight, ChevronDown, Heart, LayoutGrid, List, Search, Star } from
 import { memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { frameworks, kinds, type Framework, type Kind } from "../../../src/registry/schema.ts";
 import { stems } from "../../../src/words.ts";
-import { kindMeta } from "../lib/kinds.ts";
+import { FW, kindMeta } from "../lib/kinds.ts";
 import { useLoaded } from "../lib/loaded.ts";
 import { useEditorPicks } from "../lib/picks.ts";
 import { useSaved } from "../lib/saved.ts";
@@ -21,7 +21,7 @@ import type { ShelfLib } from "../lib/server.ts";
 import { useStats } from "../lib/stats.ts";
 import DetailSheet from "./DetailSheet.tsx";
 import { CopyButton } from "./fx.tsx";
-import { FW, KindIcon, LibCard, SaveButton, SponsorLibCard, SORTS, sortBy, statBadge, type Sort } from "./LibCard.tsx";
+import { KindIcon, LibCard, SaveButton, SponsorLibCard, SORTS, sortBy, statBadge, type Sort } from "./LibCard.tsx";
 import { LibMark } from "./LibMark.tsx";
 import { Seg } from "./Seg.tsx";
 

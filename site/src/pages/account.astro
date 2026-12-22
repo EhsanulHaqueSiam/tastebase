@@ -1,27 +1,54 @@
 ---
-// /account: the signed-in dashboard, one panel per hash (#connect, #folders...). Prerendered shell; the island reads the account store (lib/saved.ts). The look
-// picker's specimens and the hearts list's names come in as props, so the island needs no registry import.
-import Account, { type LibName, type LookOption } from "../components/Account.tsx";
+// /account: the signed-in dashboard (components/Account.tsx), one tab per hash. Prerendered shell; the island reads the
+// account store (lib/saved.ts). Names come in as props, so the island needs no registry import.
+import Account from "../components/Account.tsx";
 import Base from "../layouts/Base.astro";
-import { kindMeta } from "../lib/kinds.ts";
-import { allListings } from "../lib/listings.ts";
 import { aesthetics, libraries } from "../lib/server.ts";
 
 export const prerender = true;
 
-const famName = new Map(aesthetics.map((a) => [a.id, a.name]));
-const looks: LookOption[] = aesthetics.map(({ id, name, family, swatch: { layout: _, ...swatch } }) => ({ id, name, family: famName.get(family ?? id) ?? name, swatch }));
-// Every library and resource id to its page: where an added request links, and the ids an admin can pick.
-const hrefs = Object.fromEntries(allListings.map((l) => [l.id, l.href]));
-const libs: Record<string, LibName> = Object.fromEntries(libraries.map((l) => [l.id, { name: l.name, kind: kindMeta[l.kind].label }]));
+const TABS = ["Stack", "Activity", "Reviews", "Look", "Folders", "Settings"];
+const looks = aesthetics.map(({ id, name }): [string, string] => [id, name]);
+const libs = Object.fromEntries(libraries.map(({ id, name, kind }) => [id, { name, kind }]));
 ---
 
-<Base noindex title="Account · tastebase" description="Connect your agent, set your look, manage dislikes, folders and requests.">
-  <Account client:only="react" looks={looks} libs={libs} hrefs={hrefs}>
-    <!-- Same heading and space as the island, so nothing moves when it mounts. -->
+<Base noindex title="Account · tastebase" description="Choose what your agent uses and never uses, see what it asks, and set your look.">
+  <!-- Asks for the account and the stack before any bundle loads (a phone waits several round trips for those); lib/saved.ts
+       picks the answers up. The flag is the one a sign-in leaves, so signed-out visits ask nothing. Full page loads only:
+       arriving by a link, a choice made a moment ago may still be on its way to the server. -->
+  <script is:inline slot="head">
+    try {
+      if (document.readyState === "loading" && localStorage.getItem("tastebase:account")) {
+        const h = location.hash;
+        document.documentElement.dataset.member = "";
+        window.__early = { "/api/me": fetch("/api/me") };
+        if (h && h !== "#stack") document.documentElement.dataset.member = "tab"; // another tab: no stack frame
+        else window.__early["/api/stack"] = fetch("/api/stack");
+        for (const k in window.__early) window.__early[k].catch(() => {});
+      }
+    } catch {}
+  </script>
+  <Account client:only="react" looks={looks} libs={libs}>
+    <!-- The island's frame as plain HTML, on screen a phone's few seconds before its bundles are. Same boxes as Account.tsx
+         and Stack.tsx, so nothing moves when they mount. Only for a browser that has signed in (data-member, above). -->
     <section slot="fallback" class="mx-auto min-h-svh max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">
       <h1 class="text-[18px] font-semibold tracking-[-0.02em]">Account</h1>
-      <div class="mt-5 grid gap-x-10 lg:grid-cols-[200px_1fr]"><div class="h-9 lg:h-[300px]"></div><div class="h-[112px]"></div></div>
+      <div class="mt-5 hidden gap-x-10 lg:grid-cols-[180px_minmax(0,1fr)] [[data-member]_&]:grid">
+        <nav aria-label="Account" class="-mx-4 mb-5 flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:mb-0 lg:grid lg:content-start lg:gap-0.5 lg:self-start lg:px-0">
+          <div class="hidden h-12 lg:block"></div>
+          {TABS.map((t) => <a href={`#${t.toLowerCase()}`} class="flex shrink-0 items-center rounded-lg px-2.5 py-1.5 text-[13px] text-fg2 max-lg:min-h-11 max-lg:px-3">{t}</a>)}
+        </nav>
+        <div class="min-w-0 max-w-[880px]" data-stack-frame>
+          <h2 class="flex min-h-8 items-center text-[17px] font-semibold tracking-[-0.01em]">Your stack</h2>
+          <div class="mt-4 border-t border-line sm:mt-[42px]" aria-busy="true">
+            {Array.from({ length: 12 }, () => <div class="flex h-[71px] items-center border-b border-line sm:h-[50px]"><span class="h-3 w-40 rounded bg-s2" /></div>)}
+          </div>
+        </div>
+      </div>
     </section>
   </Account>
 </Base>
+
+<style is:global>
+  [data-member="tab"] [data-stack-frame] { visibility: hidden; }
+</style>

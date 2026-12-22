@@ -1,6 +1,6 @@
 // Client-safe: labels, icons and colours per kind. No registry import, so islands stay small.
 import { Bell, Box, Boxes, Code, Command, Gem, Image, Layers, LineChart, MessageSquare, MousePointerClick, PenLine, ScrollText, Shapes, Sparkles, Table, Type, type LucideIcon } from "lucide-react";
-import type { Kind } from "../../../src/registry/schema.ts";
+import type { Framework, Kind } from "../../../src/registry/schema.ts";
 
 /** One-shot hover motion for an icon (`[data-anim]` in styles.css), in the lucide-animated style. */
 export type Anim = "spin" | "ring" | "pop" | "drop" | "nudge" | "draw";
@@ -24,6 +24,9 @@ export const kindMeta: Record<Kind, { label: string; short: string; icon: Lucide
   editor: { label: "Editors", short: "Editor", icon: PenLine, color: "var(--color-violet)", anim: "ring" },
   code: { label: "Code blocks", short: "Code", icon: Code, color: "var(--color-cyan)", anim: "nudge" },
 };
+
+/** Frameworks as people write them. */
+export const FW: Record<Framework, string> = { react: "React", vue: "Vue", svelte: "Svelte", solid: "Solid", angular: "Angular", vanilla: "Vanilla JS", "react-native": "React Native" };
 
 export const shot = (id: string) => `/shots/${id}.webp`;
 /** The card-sized copy of a screenshot (build.ts writes them); other images pass through. */

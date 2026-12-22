@@ -3,6 +3,7 @@
 // agents, a static file each page links as rel=alternate). Runs in Node on the build machine, so no request ever pays for it.
 // Only pages whose own og:image points at their own card get one (Base.astro decides: prerendered, not noindex).
 import type { AstroIntegration } from "astro";
+import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
@@ -55,6 +56,18 @@ function card(title: string, description: string, shot?: string): ReactNode {
  * detail image show a screenshot at most ~420px wide. Written at build; the dev server makes them on request. */
 const THUMB = 720;
 const thumb = (src: string) => sharp(src).resize(THUMB).webp({ quality: 70 }).toBuffer();
+/** The same, kept between local builds (pnpm serve): resizing every screenshot is half of one. */
+async function keptThumb(src: string) {
+  if (!process.env.TB_LOCAL_BUILD) return thumb(src);
+  const dir = fileURLToPath(new URL("./node_modules/.cache/tastebase-thumbs/", import.meta.url));
+  const file = join(dir, `${createHash("sha256").update(await readFile(src)).digest("hex").slice(0, 24)}.webp`);
+  const kept = await readFile(file).catch(() => undefined);
+  if (kept) return kept;
+  const made = await thumb(src);
+  await mkdir(dir, { recursive: true });
+  await writeFile(file, made);
+  return made;
+}
 const publicShots = fileURLToPath(new URL("./public/shots/", import.meta.url));
 
 export function shareCopies(): AstroIntegration {
@@ -73,7 +86,7 @@ export function shareCopies(): AstroIntegration {
         const shots = join(root, "shots");
         const files = (await readdir(shots)).filter((f) => f.endsWith(".webp"));
         await mkdir(join(shots, String(THUMB)), { recursive: true });
-        for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await thumb(join(shots, f)))));
+        for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await keptThumb(join(shots, f)))));
         logger.info(`Wrote ${files.length} card-sized screenshots.`);
         if (process.env.TB_LOCAL_BUILD) return; // pnpm serve: cards take most of a build and no perf tool reads them
         const fonts = [
