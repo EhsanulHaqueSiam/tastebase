@@ -128,7 +128,7 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
 /** `onUse` hears each library an agent reads (`get`) or is offered (`plan`, `pick`); the hosted server counts them.
  *  `capture` runs the browser behind the capture tool (`npx tastebase`: the user's Chrome); without it the tool is not
  *  offered. */
-export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner): McpServer {
+export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner, publicFeed?: () => Promise<Library[]>): McpServer {
   const libs = without(all, taste?.hide);
   const server = new McpServer({ name: "tastebase", version }, { instructions: INSTRUCTIONS });
   const byId = new Map(libs.map((l) => [l.id, l]));
@@ -224,12 +224,15 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "trending",
     {
-      description: "UI libraries gaining the most GitHub stars this week, optionally for one kind or framework. Use when asked what is hot or new.",
-      inputSchema: { kind: z.enum(kinds).optional(), framework: fw },
+      description: "GitHub star gains and two-week momentum. Use for trends.",
+      inputSchema: { kind: z.enum(kinds).optional(), framework: fw, trend: z.enum(["rising", "steady", "fading"]).optional() },
       annotations: { readOnlyHint: true },
     },
-    async ({ kind, framework }) =>
-      text(formatTrending(libs.filter((l) => (!kind || l.kind === kind) && (!framework || l.frameworks.includes(framework))))),
+    async ({ kind, framework, trend }) => {
+      const data = publicFeed ? await publicFeed() : libs;
+      if (!data.length && publicFeed) return text("Trends unavailable offline. No current star counts.");
+      return text(formatTrending(data.filter(l => (!kind || l.kind === kind) && (!framework || l.frameworks.includes(framework))), 10, trend));
+    },
   );
 
   server.registerTool(

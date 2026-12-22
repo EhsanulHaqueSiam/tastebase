@@ -26,14 +26,20 @@ const list = (names: string[], cap: number, chars: number) => {
   return names.slice(0, n).join(", ") + (names.length > n ? `, +${names.length - n} more` : "");
 };
 
-/** Libraries gaining the most GitHub stars this week. */
-export function formatTrending(libs: Library[], limit = 10): string {
-  const ranked = libs.filter((l) => (l.stats?.starsWeek ?? 0) > 0).sort((a, b) => b.stats!.starsWeek! - a.stats!.starsWeek!);
-  if (!ranked.length) return "No trending data yet (stats refresh hourly).";
-  return ranked
-    .slice(0, limit)
-    .map((l) => `${l.id} (${l.kind}): +${l.stats!.starsWeek}★ this week, ${l.stats!.stars ?? "?"}★ total${l.stats!.downloadsWeek ? `, ${l.stats!.downloadsWeek.toLocaleString("en")} npm/wk` : ""} | ${l.tagline}`)
-    .join("\n");
+type Momentum = NonNullable<Library["stats"]>["trend"];
+const signed = (n: number) => n > 0 ? `+${n}` : String(n);
+
+export function formatTrending(libs: Library[], limit = 10, trend?: Momentum): string {
+  const ranked = libs.filter(({ stats }) => trend ? stats?.trend === trend : (stats?.starsWeek ?? 0) > 0)
+    .sort((a, b) => b.stats!.starsWeek! - a.stats!.starsWeek!);
+  if (!ranked.length) return trend ? "No matches with two measured weeks. Missing history is unknown." : "No recent gains recorded. Check the public feed when online.";
+  return ranked.slice(0, limit).map(l => {
+    const s = l.stats!;
+    const date = s.starsAsOf ?? s.updatedAt;
+    const change = s.trend && s.previousWeek !== undefined ? `, ${s.trend} vs ${signed(s.previousWeek)} prior` : "";
+    const label = s.netWeek === undefined ? "~" : "";
+    return `${l.id} (${l.kind}): ${label}${signed(s.netWeek ?? s.starsWeek ?? 0)}★ this week${change}, ${s.stars ?? "?"}★ total${date ? " as of " + date : ""}${s.downloadsWeek ? ", " + s.downloadsWeek.toLocaleString("en") + " npm/wk" : ""}`;
+  }).join("\n");
 }
 
 // Design references to look at before building. Linked, never called: an agent with one of the MCPs uses its own.

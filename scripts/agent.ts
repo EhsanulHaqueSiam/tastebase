@@ -35,7 +35,7 @@ async function cli(name: string, base?: string, key?: string): Promise<Way> {
   const config = mkdtempSync(join(tmpdir(), "tastebase-agent-"));
   const { TASTEBASE_KEY: _, TASTEBASE_URL: __, ...env } = process.env;
   const t = performance.now();
-  const proc = spawn(process.execPath, [join(import.meta.dirname, "../dist/cli.mjs")], { stdio: ["pipe", "pipe", "inherit"], env: { ...env, XDG_CONFIG_HOME: config, ...(base && key && { TASTEBASE_URL: base, TASTEBASE_KEY: key }) } });
+  const proc = spawn(process.execPath, [join(import.meta.dirname, "../dist/cli.mjs")], { stdio: ["pipe", "pipe", "inherit"], env: { ...env, XDG_CONFIG_HOME: config, ...(base ? { TASTEBASE_URL: base, TASTEBASE_KEY: key } : { TASTEBASE_OFFLINE: "1" }) } });
   const waiting = new Map<number, (m: Rpc) => void>();
   let buf = "", id = 0;
   proc.stdout.on("data", (d) => {
@@ -57,7 +57,7 @@ async function cli(name: string, base?: string, key?: string): Promise<Way> {
   return { name, keyed: !!key, send, startMs: performance.now() - t, close: () => (proc.kill(), rmSync(config, { recursive: true, force: true })) };
 }
 
-const ways: Way[] = [await cli("CLI")];
+const ways: Way[] = [await cli("CLI", to?.base)];
 if (to) ways.push(http("hosted", to.base));
 if (to?.key) ways.push(http("hosted + key", to.base, to.key), await cli("CLI signed in", to.base, to.key));
 // Saving taste writes to the key's account: only the local copy's is ours to change.
@@ -77,7 +77,7 @@ for (const j of journeys) {
   let cost = { calls: j.calls.length, tokens: 0 };
   for (const w of ways) {
     // Taste is saved only with a key, and stars come from the server's hourly stats, which the offline CLI does not have.
-    if ((saves && !(w.keyed && mine)) || (trends && w.name === "CLI")) { cells.push("-".padStart(14)); continue; }
+    if ((saves && !(w.keyed && mine)) || (trends && !to && w.name === "CLI")) { cells.push("-".padStart(14)); continue; }
     const times: number[] = [];
     for (let r = 0; r < RUNS; r++) {
       let total = 0;

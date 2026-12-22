@@ -75,7 +75,7 @@ export function claude(args: string[], stdin: string, cwd: string, timeoutMs: nu
 /** Files the run created or changed are returned in `files`; the caller removes `dir`. */
 export async function runAgent({ dir, prompt, model, tastebase, skill, turns, allow = [], maxUsd, timeoutMs = 300_000 }: Run): Promise<Trace> {
   const before = readProject(dir);
-  const servers = tastebase ? { tastebase: { command: process.execPath, args: ["--experimental-strip-types", "--no-warnings", join(root, "src/cli.ts")] } } : {};
+  const servers = tastebase ? { tastebase: { env: { TASTEBASE_OFFLINE: "1" }, command: process.execPath, args: ["--experimental-strip-types", "--no-warnings", join(root, "src/cli.ts")] } } : {};
   const trace: Trace = { calls: [], text: "", files: {}, usd: 0 };
   const pending = new Map<string, Call>();
   let ended = false;

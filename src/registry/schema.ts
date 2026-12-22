@@ -105,7 +105,19 @@ export type Library = {
   addedAt?: string;
   /** Filled by the Worker's cron (src/trending.ts); leave out in data files. */
   /** `agentUses` counts MCP `get` calls and picks offered in the last 7 days (src/trending.ts `fetchUsage`). */
-  stats?: { stars?: number; starsWeek?: number; downloadsWeek?: number; agentUses?: number; updatedAt?: string };
+  stats?: {
+    stars?: number;
+    /** UTC day of the last successful GitHub observation. updatedAt tracks refresh attempts. */
+    starsAsOf?: string;
+    /** Nonnegative gain for ranking. netWeek and previousWeek are signed, measured seven-day changes. */
+    starsWeek?: number;
+    netWeek?: number;
+    previousWeek?: number;
+    trend?: "rising" | "steady" | "fading";
+    downloadsWeek?: number;
+    agentUses?: number;
+    updatedAt?: string;
+  };
 };
 
 /** How a look's specimen card renders on the site. Approximate on purpose: enough to taste the difference. */

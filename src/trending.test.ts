@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Library } from "./registry/schema.ts";
-import { fetchUsage, fetchViews, refreshStats, withUsage } from "./trending.ts";
+import { formatTrending } from "./format.ts";
+import { publicStats } from "./public-stats.ts";
+import { withStats, fetchUsage, fetchViews, refreshStats, withUsage, type Stats } from "./trending.ts";
 
 test("agent uses come from one Analytics Engine query, and a library with none this week drops to zero", async () => {
   let body = "";
@@ -35,20 +37,57 @@ const fake = (stars: number) => async (url: string) => {
   return new Response(JSON.stringify(names.length > 1 ? Object.fromEntries(names.map((n) => [n, { downloads: 500 }])) : { downloads: 500 }));
 };
 
-test("first run records stars without inventing a weekly gain", async () => {
-  const s = await refreshStats([lib], {}, { fetch: fake(1000) });
-  assert.deepEqual({ ...s.x, updatedAt: undefined }, { stars: 1000, starsWeek: 0, downloadsWeek: 500, updatedAt: undefined });
+const onDay = (day: number, stars: number, prev: Stats = {}) =>
+  refreshStats([lib], prev, { now: new Date(Date.UTC(2026, 0, day)), fetch: fake(stars) });
+
+test("a legacy weekly estimate is never a measured baseline", async () => {
+  const s = await onDay(8, 1000, { x: { stars: 900, starsWeek: 70, updatedAt: "2026-01-01" } });
+  assert.equal(s.x?.stars, 1000);
+  assert.equal(s.x?.downloadsWeek, 500);
+  assert.equal(s.x?.starsAsOf, "2026-01-08");
+  assert.equal(s.x?.netWeek, undefined);
+  assert.equal(s.x?.trend, undefined);
+  const week = await onDay(15, 1012, s);
+  assert.equal(week.x?.netWeek, 12);
+  assert.equal(week.x?.trend, undefined);
 });
 
-test("next day adds the gain on top of the decayed weekly figure", async () => {
-  const s = await refreshStats([lib], { x: { stars: 1000, starsWeek: 70, updatedAt: "2000-01-01" } }, { fetch: fake(1030) });
-  assert.equal(s.x?.starsWeek, 90); // 70 * 6/7 + 30
+test("compare measured net gains a week apart, even across month boundaries", async () => {
+  const firstWeek = await onDay(31, 1040, await onDay(24, 1000));
+  for (const [stars, label] of [[1090, "rising"], [1089, "steady"], [1071, "steady"], [1070, "fading"], [1020, "fading"]] as const) {
+    const { x } = await onDay(38, stars, firstWeek);
+    assert.equal(x?.previousWeek, 40);
+    assert.equal(x?.netWeek, stars - 1040);
+    assert.equal(x?.starsWeek, Math.max(0, stars - 1040));
+    assert.equal(x?.trend, label);
+  }
+  const quiet = await onDay(15, 4, await onDay(8, 0, await onDay(1, 0)));
+  assert.equal(quiet.x?.trend, "steady");
 });
 
-test("a failed fetch keeps the last known numbers", async () => {
-  const s = await refreshStats([lib], { x: { stars: 9, downloadsWeek: 3, updatedAt: "2000-01-01" } }, { fetch: async () => new Response("", { status: 500 }) });
-  assert.equal(s.x?.stars, 9);
-  assert.equal(s.x?.downloadsWeek, 3);
+test("an outage leaves the timestamp intact and never fills a missing boundary", async () => {
+  const start = await onDay(1, 100);
+  const missed = await refreshStats([lib], start, { now: new Date("2026-01-08"), fetch: async () => new Response("", { status: 500 }) });
+  assert.equal(missed.x?.starsAsOf, "2026-01-01");
+  assert.equal(missed.x?.stars, 100);
+  assert.equal(missed.x?.downloadsWeek, 500);
+  const resumed = await onDay(15, 200, await onDay(9, 160, missed));
+  assert.equal(resumed.x?.stars, 200);
+  assert.equal(resumed.x?.netWeek, undefined);
+  assert.equal(resumed.x?.trend, undefined);
+});
+
+test("bad GitHub data cannot change the date or the last measured trend", async () => {
+  const prev = await onDay(15, 140, await onDay(8, 110, await onDay(1, 100)));
+  for (const invalid of ["invalid JSON", "{}", '{"stargazers_count":-1}', '{"stargazers_count":"150"}']) {
+    const fetch = async (url: string) => url.includes("github") ? new Response(invalid) : Response.json({ downloads: 678 });
+    const { x } = await refreshStats([lib], prev, { now: new Date("2026-01-16"), fetch });
+    assert.equal(x?.starsAsOf, "2026-01-15");
+    assert.equal(x?.updatedAt, "2026-01-16");
+    assert.equal(x?.netWeek, 30);
+    assert.equal(x?.trend, "rising");
+    assert.equal(x?.downloadsWeek, 678);
+  }
 });
 
 test("batch refreshes only the stalest libraries and keeps the rest", async () => {
@@ -58,10 +97,17 @@ test("batch refreshes only the stalest libraries and keeps the rest", async () =
   assert.deepEqual([s.a?.downloadsWeek, s.b?.downloadsWeek, s.c?.downloadsWeek], [1, 500, 500]);
 });
 
-test("several refreshes in one day keep adding gains without decaying twice", async () => {
-  const today = new Date().toISOString().slice(0, 10);
-  const s = await refreshStats([lib], { x: { stars: 1000, starsWeek: 70, updatedAt: today } }, { fetch: fake(1010) });
-  assert.equal(s.x?.starsWeek, 80);
+test("the latest sample on a day replaces earlier ones without shifting the window", async () => {
+  let stats: Stats = {};
+  for (let day = 1; day <= 40; day++) stats = await onDay(day, 1000 + day, stats);
+  const same = await onDay(40, 1050, stats);
+  assert.equal(same.x?.previousWeek, 7);
+  assert.equal(same.x?.netWeek, 17);
+  assert.equal(same.x?.trend, "rising");
+  const later = await onDay(55, 1080, same);
+  assert.equal(later.x?.netWeek, undefined);
+  assert.equal(later.x?.previousWeek, undefined);
+  assert.equal(later.x?.trend, undefined);
 });
 
 test("features of a larger package get no stats of their own", async () => {
@@ -75,4 +121,30 @@ test("unscoped packages share one bulk npm request, scoped ones get their own", 
   const s = await refreshStats(libs, {}, { fetch: async (u) => (urls.push(u), fake(0)(u)) });
   assert.deepEqual(urls.sort(), ["https://api.npmjs.org/downloads/point/last-week/@s/c", "https://api.npmjs.org/downloads/point/last-week/a,b"]);
   assert.deepEqual([s.a?.downloadsWeek, s.b?.downloadsWeek, s.c?.downloadsWeek], [500, 500, 500]);
+});
+
+
+test("a stale observation cannot rank a library or claim a current trend", async () => {
+  const stats = await onDay(15, 140, await onDay(8, 110, await onDay(1, 100)));
+  const current = withStats([lib], stats, Date.UTC(2026, 0, 16));
+  assert.match(formatTrending(current), /\+30★ this week, rising vs \+10 prior.*2026-01-15/);
+  assert.doesNotMatch(formatTrending(current, 10, "fading"), /rising/);
+  const stale = withStats([lib], stats, Date.UTC(2026, 0, 20));
+  assert.equal(stale[0]?.stats?.starsWeek, undefined);
+  assert.equal(stale[0]?.stats?.stars, 140);
+  assert.doesNotMatch(formatTrending(stale), /rising/);
+});
+
+test("the CLI only fetches the public snapshot, shares requests and recovers from invalid feeds", async () => {
+  const seen: string[] = [];
+  const fetchStats = publicStats([lib], "http://localhost:1234/", async url => {
+    seen.push(String(url));
+    return Response.json({ x: { starsWeek: seen.length === 1 ? "invalid" : 10 } });
+  });
+  assert.equal(seen.length, 0);
+  assert.deepEqual(await fetchStats(), []);
+  const [a, b] = await Promise.all([fetchStats(), fetchStats()]);
+  assert.equal(a[0]?.stats?.starsWeek, 10);
+  assert.equal(a, b);
+  assert.deepEqual(seen, ["http://localhost:1234/api/stats", "http://localhost:1234/api/stats"]);
 });

@@ -1,19 +1,42 @@
-// Trending stats: GitHub stars, stars gained this week, npm weekly downloads. Runs in the Worker's daily cron
+// Trending stats: GitHub stars, stars gained this week, npm weekly downloads. Runs in the Worker's hourly cron
 // and stores one JSON blob in KV under STATS_KEY. Uses only fetch, so it works in Workers and Node alike.
 
 import type { Library } from "./registry/schema.ts";
 
-export type Stats = Record<string, NonNullable<Library["stats"]>>;
+// Yesterday first, relative to starsAsOf. A missed day has no observation.
+type Sample = NonNullable<Library["stats"]> & { history?: (number | null)[] };
+export type Stats = Record<string, Sample>;
 export const STATS_KEY = "stats:v1";
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+
+function recordStars(old: Sample, stars: unknown, today: string): Sample {
+  if (typeof stars !== "number" || !Number.isSafeInteger(stars) || stars < 0) return old;
+  const days = old.starsAsOf ? (Date.parse(today) - Date.parse(old.starsAsOf)) / 86_400_000 : Infinity;
+  if (days < 0) return old;
+  let history = old.history ?? [];
+  if (days > 14) history = [];
+  else if (days > 0) history = [...Array<null>(days - 1).fill(null), old.stars ?? null, ...history].slice(0, 14);
+
+  const week = history[6], fortnight = history[13];
+  const netWeek = week == null ? undefined : stars - week;
+  const previousWeek = week == null || fortnight == null ? undefined : week - fortnight;
+  let trend: Sample["trend"];
+  if (netWeek !== undefined && previousWeek !== undefined) {
+    // Require both a five-star change and 25% of last week's pace to call a shift.
+    const threshold = Math.max(5, Math.abs(previousWeek) / 4);
+    const change = netWeek - previousWeek;
+    trend = change >= threshold ? "rising" : change <= -threshold ? "fading" : "steady";
+  }
+  return { ...old, stars, starsAsOf: today, history, starsWeek: Math.max(0, netWeek ?? 0), netWeek, previousWeek, trend };
+}
 
 /**
  * Refreshes the `batch` stalest libraries and keeps the rest as they were. Workers on the free plan allow 50
  * outbound requests per invocation; a batch of 24 costs at most 24 GitHub calls + its scoped npm packages + one
  * bulk npm call, so an hourly cron cycles through the whole registry every few hours.
  */
-export async function refreshStats(libs: Library[], prev: Stats, opts: { githubToken?: string; fetch?: Fetch; batch?: number } = {}): Promise<Stats> {
+export async function refreshStats(libs: Library[], prev: Stats, opts: { githubToken?: string; fetch?: Fetch; batch?: number; now?: Date } = {}): Promise<Stats> {
   const f = opts.fetch ?? fetch;
   const gh: Record<string, string> = { accept: "application/vnd.github+json", "user-agent": "tastebase" };
   if (opts.githubToken) gh.authorization = `Bearer ${opts.githubToken}`;
@@ -21,9 +44,9 @@ export async function refreshStats(libs: Library[], prev: Stats, opts: { githubT
   const json = async <T>(url: string, headers?: Record<string, string>, retry = true): Promise<T | undefined> => {
     const r = await f(url, { headers }).catch(() => undefined);
     if (r?.status === 429 && retry) return new Promise((ok) => setTimeout(() => ok(json<T>(url, headers, false)), 1500));
-    return r?.ok ? ((await r.json()) as T) : undefined;
+    return r?.ok ? ((await r.json().catch(() => undefined)) as T | undefined) : undefined;
   };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = (opts.now ?? new Date()).toISOString().slice(0, 10);
 
   const stalest = libs.filter((l) => !l.partOf).sort((a, b) => (prev[a.id]?.updatedAt ?? "").localeCompare(prev[b.id]?.updatedAt ?? "")).slice(0, opts.batch ?? libs.length);
 
@@ -39,12 +62,9 @@ export async function refreshStats(libs: Library[], prev: Stats, opts: { githubT
   const entries = await pool(stalest, 6, async (l) => {
     const old = prev[l.id] ?? {};
     const slug = l.repo?.match(/github\.com\/([^/]+\/[^/#?]+)/)?.[1]?.replace(/\.git$/, "");
-    const [repo, dl] = await Promise.all([slug ? json<{ stargazers_count?: number }>(`https://api.github.com/repos/${slug}`, gh) : undefined, downloads(l.npm)]);
-    const stars: number | undefined = repo?.stargazers_count ?? old.stars;
-    // shortcut: an approximate rolling 7-day gain (decay once per new day, add every gain); exact needs per-day history.
-    const gained = stars !== undefined && old.stars !== undefined ? stars - old.stars : 0;
-    const starsWeek = Math.max(0, Math.round((old.starsWeek ?? 0) * (old.updatedAt === today ? 1 : 6 / 7) + gained));
-    return [l.id, { stars, starsWeek, downloadsWeek: dl ?? old.downloadsWeek, updatedAt: today }] as const;
+    const [repo, dl] = await Promise.all([slug ? json<{ stargazers_count?: unknown }>(`https://api.github.com/repos/${slug}`, gh) : undefined, downloads(l.npm)]);
+    const sample = recordStars(old, repo?.stargazers_count, today);
+    return [l.id, { ...sample, downloadsWeek: dl ?? old.downloadsWeek, updatedAt: today }] as const;
   });
   return { ...prev, ...Object.fromEntries(entries) };
 }
@@ -86,7 +106,17 @@ export const withUsage = (stats: Stats, uses: Record<string, number>): Stats =>
   Object.fromEntries([...new Set([...Object.keys(stats), ...Object.keys(uses)])].map((id) => [id, { ...stats[id], agentUses: uses[id] ?? 0 }]));
 
 /** Attach stats to libraries for ranking and display. */
-export const withStats = (libs: Library[], stats: Stats): Library[] => libs.map((l) => ({ ...l, stats: stats[l.id] ?? l.stats }));
+export function withStats(libs: Library[], stats: Stats, now = Date.now()): Library[] {
+  const cutoff = new Date(now - 2 * 86_400_000).toISOString().slice(0, 10);
+  return libs.map(l => {
+    const next = stats[l.id];
+    if (!next) return l;
+    const date = next.starsAsOf ?? next.updatedAt;
+    if (!date || date >= cutoff) return { ...l, stats: next };
+    const { starsWeek, netWeek, previousWeek, trend, ...last } = next;
+    return { ...l, stats: last };
+  });
+}
 
 /** Maps with at most `n` calls in flight. */
 async function pool<T, R>(items: T[], n: number, fn: (item: T) => Promise<R>): Promise<R[]> {

@@ -113,7 +113,7 @@ const cliConfig = mkdtempSync(join(tmpdir(), "tastebase-load-"));
 const { TASTEBASE_KEY: _, ...cliEnv } = process.env;
 const cliUser = async (i: number) => {
   const t0 = performance.now();
-  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"], env: { ...cliEnv, XDG_CONFIG_HOME: cliConfig } });
+  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"], env: { ...cliEnv, TASTEBASE_URL: base, XDG_CONFIG_HOME: cliConfig } });
   const pending = new Map<number, (msg: { result?: { content?: { text?: string }[] }; error?: { message: string } }) => void>();
   let buf = "", id = 0;
   proc.stdout.on("data", (d) => {

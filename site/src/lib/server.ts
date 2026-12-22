@@ -28,7 +28,9 @@ const kvTexts = new Map<string, { at: number; text: string }>();
 export async function kvText(key: string): Promise<string> {
   const hit = kvTexts.get(key);
   if (hit && Date.now() - hit.at < STATS_TTL_MS) return hit.text;
-  const text = (await env.STATS?.get(key).catch(() => null)) ?? "{}";
+  const raw = (await env.STATS?.get(key).catch(() => null)) ?? "{}";
+  // Only the cron needs the daily observations. Cache the compact response for all visitors.
+  const text = key === STATS_KEY ? JSON.stringify(JSON.parse(raw), (k, v) => k === "history" ? undefined : v) : raw;
   kvTexts.set(key, { at: Date.now(), text });
   return text;
 }
