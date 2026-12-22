@@ -10,11 +10,7 @@ import type { TasteAction } from "../../../src/taste.ts";
 import pkg from "../../../package.json" with { type: "json" };
 import { saveTaste } from "../lib/auth-data.ts";
 import { keyTaste } from "../lib/auth.ts";
-import { aesthetics, getLibraries, libraries } from "../lib/server.ts";
-
-// Build one server while the Worker starts (its own CPU limit): compiling the tool schemas costs ~2.5ms once, which
-// would otherwise land on a cold isolate's first MCP request, the one closest to the 10ms limit (pnpm cpu).
-createServer(libraries, aesthetics, pkg.version);
+import { aesthetics, getLibraries } from "../lib/server.ts";
 
 export const ALL: APIRoute = async ({ request }) => {
   // No server-initiated stream in stateless mode; the spec answers GET with 405.
