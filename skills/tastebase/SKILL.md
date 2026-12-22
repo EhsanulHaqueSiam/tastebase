@@ -1,13 +1,13 @@
 ---
 name: tastebase
-description: Use before writing any UI (pages, components, animations, icons, backgrounds, charts, sheets, toasts, glass, text effects). Reads the look the user wants, finds proven components for it, installs them and adapts them, instead of building UI from scratch. Also when the user rejects a UI library or component ("never recommend X", "X clashes with this look"): saves it to their tastebase account.
+description: Use before every UI task, including a small edit, pricing section, animation, shader, typography advice or font choice. Read the project's design and choose what to reuse, install or build. Save explicit library preferences with reasons when the user asks.
 ---
 
 # tastebase
 
-Skill version 9c21108.
+Skill version 239c64e.
 
-Do not build a UI part from scratch when a proven library already has it. tastebase (MCP server `tastebase`)
+List what people must be able to do. Reuse proven behaviour and design the parts specific to this product. tastebase (MCP server `tastebase`)
 knows which library fits which job and which look.
 
 ## Every UI task
@@ -26,7 +26,7 @@ knows which library fits which job and which look.
    user's Chrome), capture its URL: you get its real colours, fonts, sizes, radius, shadows, spacing and CSS
    variables plus a screenshot; match those, with your own content. Name the references you used and keep their images (videos for motion) for step 8.
 2. **Read the look.** Take it from the user's words ("like Linear", "liquid glass", "neo-brutalism") and from the
-   project: its component kit, fonts, colours, DESIGN.md. `get looks` lists every look id by family; `get <look>`
+   project: DESIGN.md, package.json, components.json, existing imports and CSS. Hard edges, heavy type, black outlines and bright accents suggest neo-brutalism. Keep each local exception local: a playful confirmation leaves the form’s type and kit alone. `get looks` lists every look id by family; `get <look>`
    gives its rules, how it differs from look-alikes (`vs`) and its references. If neither says, `plan` picks one;
    tell the user which.
 3. **Find components.** Whole app or page: call `plan` once with the brief, the user's look words included
@@ -35,16 +35,20 @@ knows which library fits which job and which look.
    and the plan only fills gaps. Say what you do not want ("no animation"). One part inside existing UI: call
    `pick` with the job ("copy button that confirms", "bottom sheet", "animated price") and the look; if no library
    fits, it says so and names the kit part to use, if any. Pass `framework` if the project is not React.
-4. **Use every pick.** Each plan line is a part the brief or the look needs, with its usage under it: install that
-   library and build the part with it, rather than writing your own. Call `get` for a library's note and parts.
-5. **Install, then adapt.** Install with the project's package manager (`pnpm add` / `bun add` when the
-   lockfile says so; run `npx shadcn@latest add ...` as given, after a non-interactive
-   `npx shadcn@latest init -b base -p nova` in a fresh app). Add every kit part the screen needs (card, input,
-   chart...), not only the example ones in the install line. Then edit the installed component to the look's
-   `type`, `colour` and `motion` lines and the project's tokens: props, classes, content. Keep its behaviour,
-   accessibility and motion. A kit's defaults are a look of their own (stock shadcn/ui reads as AI-made): set
-   radius, fonts and neutrals first, they carry most of the personality.
-6. **Build only the gaps.** Write from scratch only what no library covers, and say which parts those are.
+4. **Account for each job.** Compare the plan with the brief. Reuse the project's controls and native HTML
+   where they fit. Use the recommended specialists for real gaps, especially focus, dates and gestures.
+   Respect dependency limits. A static document can need zero installs. For a missing job call `pick` once
+   with the action and the project's kit. Say what still needs custom work.
+5. **Check the exact part.** Use pnpm for pnpm-lock.yaml and the matching package manager for other lockfiles.
+   Verify the suggested command installs this part and works with the project's framework and preset.
+   Never reinitialize an existing kit. Check components.json and local triggers before choosing Radix
+   `asChild` or Base UI `render`. In a fresh shadcn app initialize once before adding parts. Keep the verified
+   behaviour and adapt radius, typography, colour and spacing to project tokens.
+6. **Design the distinctive part.** Take one cue from the reference and apply it to a specific element,
+   such as a perforated ticket edge on a receipt. Keep the rest legible. If direction is open, consider
+   two compositions with different hierarchy or interaction and choose for the task. Draw bespoke geometry
+   or artwork locally. Share a component when other screens need its states and keyboard rules. Start a
+   library only with recurring consumers and an owner for accessibility, tokens, releases and docs.
 7. **Check before you call it done.** Render every screen and look at a screenshot at desktop width and at
    ~390px, next to your references. Run the craft check below on what you see and fix each "no". Where the
    look's rules differ (a gradient look, a maximal look), the look wins, except on item 1.
@@ -90,9 +94,10 @@ with the project's kit named. A vague ask ("more premium", "more playful") moves
 For design help that is not installed, `get` a category: `references`, `finds` (single motion and interface pieces),
 `portfolios`, `fonts`, `colour`, `assets`, `agent-tools` or `directories`; add a `query` to search all of it. Ask `trending` when the user wants what is new.
 
-When the user rejects a library or one part of a kit ("never recommend Sonner", "that toast clashes with this
-look"), save it with `taste`, not a memory note: `hide`, or `off-look` with the look id when it only clashes with
-this look. It follows them to every project.
+Save explicit ongoing preferences through `taste` only. Use `use` for a favourite library, `depends` for a
+condition, `hide` for a rejection and `off-look` with a look id for a clash. Include the user's short reason
+without private details. These apply across projects. Keep one-off choices and project rules local.
+Never claim a save when the connection has no key.
 
 ## Rules
 

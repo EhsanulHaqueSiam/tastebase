@@ -1,5 +1,5 @@
 import type { Framework } from "../../../src/registry/schema.ts";
-import type { Answer, Taste, TasteAction, Verdict } from "../../../src/taste.ts";
+import { MAX_REASON, type Answer, type Taste, type TasteAction, type Verdict } from "../../../src/taste.ts";
 
 // Server-only: hearts, folders, reviews, agent activity, agent keys, site requests and editor's picks in D1 (tables in migrations/). Plain SQL
 // over the D1 binding so
@@ -54,7 +54,7 @@ export async function setPrefs(db: D1Database, userId: string, { look, framework
     .run();
 }
 
-export const MAX_REASON = 140;
+export { MAX_REASON };
 
 /** Sets what the user decided about one item (under one look, for a "never"), or forgets it when `verdict` is null. A
  *  decision that holds everywhere replaces the item's marks for single looks; a mark for one look replaces only a "never"
@@ -194,13 +194,14 @@ export const dropOldActivity = (db: D1Database) => db.prepare(`delete from activ
 
 /** One `taste` tool call for a key's owner, by the agent `by`; the tool has validated the id and look. Undo clears the
  *  item's reviews and heart. */
-export async function saveTaste(db: D1Database, userId: string, item: string, action: TasteAction, look?: string, by = "") {
+export async function saveTaste(db: D1Database, userId: string, item: string, action: TasteAction, look?: string, by = "", reason = "") {
   if (action === "like") return setSaved(db, userId, item, true);
-  if (action === "hide") return setReview(db, userId, { item, verdict: "never", by });
+  if (action === "use" || action === "depends") return setReview(db, userId, { item, verdict: action, by, reason });
+  if (action === "hide") return setReview(db, userId, { item, verdict: "never", by, reason });
   if (action === "off-look") {
     // Hidden everywhere already: a mark for one look would bring it back under every other.
     const hidden = await db.prepare(`select 1 from review where userId = ? and item = ? and look = '' and verdict = 'never'`).bind(userId, item).first();
-    return hidden ? undefined : setReview(db, userId, { item, look, verdict: "never", by });
+    return hidden ? undefined : setReview(db, userId, { item, look, verdict: "never", by, reason });
   }
   await db.batch(["review where userId = ? and item", "saved where userId = ? and lib"].map((w) => db.prepare(`delete from ${w} = ?`).bind(userId, item)));
 }

@@ -1,6 +1,6 @@
 // MCP server: five tools (six with capture), compact text answers. Text, not JSON, because agents read it and it costs fewer tokens.
 
-import { decisions, noInstall } from "./decisions.ts";
+import { decisions, matchesSeatMap, noInstall } from "./decisions.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
 import { z } from "zod";
@@ -9,19 +9,18 @@ import { formatIntegrations, formatLibrary, formatLook, formatLooks, formatPick,
 import { siteTypes } from "./registry/index.ts";
 import { agentResourceKinds, isResourceKind, resources } from "./registry/resources.ts";
 import { frameworks, kinds, type Aesthetic, type Framework, type Library } from "./registry/schema.ts";
-import { partOf, partSlug, tasteActions, used, without, type Taste, type TasteAction } from "./taste.ts";
+import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, type TasteAction } from "./taste.ts";
 
 export type { Taste } from "./taste.ts";
 
 /** Hash of skills/tastebase/SKILL.md, which states it too; src/skill.test.ts says what to set after editing the skill. */
-export const SKILL_VERSION = "9c21108";
+export const SKILL_VERSION = "239c64e";
 
-export const INSTRUCTIONS = `tastebase is a curated index of UI libraries with notes on when to use each.
-Before writing UI, do not build parts from scratch: call pick for one specific job (a toast), or plan once with the whole brief. Read the look from the user's words and the project (kit, fonts, colours); get looks lists every look id. For fonts, colour or references, get that category.
-Reference first: before building a screen, name a real one: the user's, else search Mobbin, Refero or Inspo (free) if connected, else the look's refs.
-Build each part a plan lists with its library, from the usage shown. Adapt it to the look's type, colour and motion rules and the project's tokens; set a kit's radius, fonts and neutrals first. Write from scratch only what no library covers.
-Before calling UI done, screenshot it at desktop and ~390px and compare with the reference. Check: one focal point, at most one showpiece effect per page, gaps on a 4/8px scale, hierarchy from weight and colour before size, one accent on tinted neutrals, real content, matching radius, borders and shadows, motion that starts where the user acted. The look's rules win where they differ.
-Call trending when asked what is hot. When the user rejects a library or part ("never recommend X", "X clashes with this look"), save it with taste, not a memory note: it follows them to every project.
+export const INSTRUCTIONS = `Before UI work open the tastebase skill if available. Read the project’s kit, CSS and lockfile. Call plan once for a page with the brief, constraints, stack and look, or pick for one job. For fonts, colour or references get that category. Get looks lists ids.
+Reference first: use the user's example, else Mobbin, Refero or Inspo if connected, else the look's refs.
+Cover every requested action. Reuse existing or native controls. Install missing picks with the project’s package manager after checking the exact part and preset. Keep accessible behaviour. Draw distinctive details locally. Respect no-install requests. Keep local style cues local.
+Check working screens at desktop and ~390px against the reference, including keyboard access, failure states and reduced motion. Keep one focal point, consistent type, spacing and colour. Follow the look's rules.
+Call trending for what is hot. Save explicit ongoing preferences with taste, not memory: use or depends with a short reason, hide for “never recommend X”, off-look for “X clashes with this look”. These follow the user across projects.
 Skill version ${SKILL_VERSION}; if yours differs, update it per tastebase.design/llms.txt.`;
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -49,6 +48,8 @@ post({ id: 1, method: "ui/initialize", params: { protocolVersion: "2026-01-26", 
 </script>`;
 
 const SAVED: Record<TasteAction, (id: string, look?: string) => string> = {
+  use: (id) => `Saved: prefer ${id} wherever it fits.`,
+  depends: (id) => `Saved: ${id} is conditional. Check the user’s reason when it comes up.`,
   hide: (id) => `Saved: ${id} is hidden; plan, pick and get leave it out from the next call.`,
   like: (id) => `Saved: ${id} is liked; it leads close calls in plan and pick.`,
   "off-look": (id, look) => `Saved: ${id} is left out under ${look} only and still offered for other looks.`,
@@ -120,7 +121,7 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
   const framework = args.framework ?? detectFramework(negations(need).want) ?? saved.framework ?? "react";
   const off = taste?.offLook?.get(look?.id ?? "");
   const pool = off ? without(libs, off) : libs;
-  const fits = noInstall(need) ? [] : pick(pool, need, { framework, look, like: taste?.like, use: used(taste), limit: args.limit }).map((s) => withVerdict(s, taste));
+  const fits = pick(pool, need, { framework, look, like: taste?.like, use: used(taste), limit: args.limit }).map((s) => withVerdict(s, taste));
   return { fits, pool, look, framework, named: !!named };
 }
 
@@ -179,10 +180,10 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const lookId = look?.id;
       fits.forEach((s) => onUse?.(s.lib.id));
       taste?.log?.({ tool: "pick", ask: need, look: lookId, picks: fits.map((s) => s.lib.id) });
-      if (noInstall(need)) return reply(decisions(need, fw).join("\n"), lookId);
+      if (noInstall(need) || (!fits.length && matchesSeatMap(negations(need).want))) return reply(decisions(need, fw).join("\n"), lookId);
       const parts = kitParts(pool, need, { framework: fw, look });
       // The project wins: a kit the job names that ships the part ("date picker, we use shadcn") answers first.
-      const said = words(need);
+      const said = words(negations(need).want);
       const own = parts.find((p) => said.includes(words(p.lib.name)) || said.includes(words(p.lib.id.replace(/-ui$/, ""))));
       const lead = own ? `Your kit ships it: ${own.lib.id} (${own.part}). Use that; the rest only if it falls short.\n` : "";
       const mine = !named && look ? `look: ${look.id} (the user's saved look; pass look to change)\n` : "";
@@ -234,10 +235,10 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "taste",
     {
-      description: "Save the user's verdict on a library or kit part (id 'kokonut-ui/pull-cord') to their tastebase account; plan, pick and get follow it in every project. Use it, not a memory note, for 'never recommend X' (hide) or 'X clashes with this look' (off-look, pass look).",
-      inputSchema: { id: z.string(), action: z.enum(tasteActions), look: z.string().optional() },
+      description: "Save explicit preferences across projects. Libraries: use, depends, like. Also kit parts (kit/part): hide everywhere or off-look with look. Give a reason for reviews. Undo clears all marks.",
+      inputSchema: z.strictObject({ id: z.string(), action: z.enum(tasteActions), look: z.string().optional(), reason: z.string().max(MAX_REASON).optional() }),
     },
-    async ({ id, action, look }) => {
+    async ({ id, action, look, reason }) => {
       const lib = all.find((l) => l.id === id);
       const part = lib ? undefined : partOf(all, id);
       const resource = lib || part ? undefined : resources.find((r) => r.id === id);
@@ -247,6 +248,9 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
         const close = kit ? near(partSlug(id.slice(libId.length + 1)), [...(kit.parts?.free ?? []), ...(kit.parts?.paid ?? [])].map(partSlug)).map((s) => `${libId}/${s}`) : near(id, all.map((l) => l.id));
         return text(`Unknown id "${id}".${close.length ? ` Did you mean: ${close.join(", ")}?` : ""} A part is library/part, its name in lowercase with dashes.`);
       }
+      if (look !== undefined && action !== "off-look") return text("Only off-look takes a look. Other actions apply everywhere.");
+      if (reason !== undefined && (action === "like" || action === "undo")) return text("Only reviews take a reason.");
+      if ((action === "use" || action === "depends") && !lib) return text("Only a whole library can be marked use or depends.");
       if (action === "like" && !lib) return text("Only a whole library can be liked; hide works for parts and resources too.");
       if (action === "off-look") {
         if (resource) return text("A resource has no look; hide it instead.");
@@ -257,9 +261,9 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
         const now = action === "hide" ? ` Leave ${id} out for the rest of this chat.` : action === "off-look" ? ` Leave ${id} out under ${look} for the rest of this chat.` : "";
         return text(`Not saved: this connection has no tastebase agent key.${now} To keep it, the user signs in at ${SITE}, makes an agent key in their account and reconnects with it.`);
       }
-      await taste.save(id, action, action === "off-look" ? look : undefined);
+      await taste.save(id, action, look, reason?.trim().replace(/\s+/g, " "));
       // An off-look mark on a hidden item changes nothing yet: it stays hidden everywhere until undone.
-      if (action === "off-look" && taste.hide.has(id)) return text(`Saved: ${id} is marked wrong for ${look}, and stays hidden under every look until undone.`);
+      if (action === "off-look" && taste.hide.has(id)) return text(`No change: ${id} stays hidden under every look until undone.`);
       return text(SAVED[action](id, look));
     },
   );

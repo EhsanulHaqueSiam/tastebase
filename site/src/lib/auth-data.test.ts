@@ -203,8 +203,21 @@ test("a review reaches the agent with its reason; one everywhere replaces marks 
   // An agent's mark for one look never brings back what is ruled out everywhere, and carries the agent's name.
   await saveTaste(db, "ana", "sonner", "off-look", "minimal", "Laptop");
   assert.deepEqual([...(await taste()).hide], ["sonner"]);
-  await saveTaste(db, "ana", "vaul", "hide", undefined, "Laptop");
-  assert.equal((await loadAccount(db, "ana")).reviews.find((r) => r.item === "vaul")!.by, "Laptop");
+  await saveTaste(db, "ana", "visx", "use", undefined, "Laptop", "Custom charts");
+  await saveTaste(db, "ana", "sonner", "depends", undefined, "Laptop", "Undo actions");
+  await saveTaste(db, "ana", "sonner", "off-look", "minimal", "Laptop", "Too loud");
+  await saveTaste(db, "ana", "vaul", "hide", undefined, "Laptop", "Focus bug");
+  assert.deepEqual([...(await taste()).verdicts], [["sonner", { verdict: "depends", reason: "Undo actions" }], ["visx", { verdict: "use", reason: "Custom charts" }]]);
+  assert.deepEqual([...(await taste()).offLook.get("minimal")!], ["sonner"]);
+  assert.deepEqual((await loadAccount(db, "ana")).reviews.map(r => [r.item, r.look, r.verdict, r.reason, r.by]), [
+    ["vaul", "", "never", "Focus bug", "Laptop"],
+    ["sonner", "minimal", "never", "Too loud", "Laptop"],
+    ["sonner", "", "depends", "Undo actions", "Laptop"],
+    ["visx", "", "use", "Custom charts", "Laptop"],
+  ]);
+  await saveTaste(db, "ana", "sonner", "undo");
+  assert.ok(!(await taste()).verdicts.has("sonner"));
+  assert.equal((await taste()).offLook.size, 0);
   assert.deepEqual((await loadAccount(db, "bo")).reviews, []);
 });
 

@@ -207,17 +207,37 @@ test("a saved look and framework stand in only when the call and the brief name 
 test("taste saves only valid ids through the key's owner, and says so without a key", async () => {
   const saved: unknown[] = [];
   const { text } = await connect({ hide: new Set(), like: new Set(), save: async (...a) => void saved.push(a) });
-  assert.match(await text("taste", { id: "kokonut-ui/pull-cord", action: "hide" }), /^Saved: kokonut-ui\/pull-cord is hidden/);
-  assert.match(await text("taste", { id: "sonner", action: "off-look", look: "minimal" }), /^Saved: sonner is left out under minimal only/);
+  assert.match(await text("taste", { id: "visx", action: "use", reason: "  Custom\n charts " }), /^Saved:/);
+  assert.match(await text("taste", { id: "vaul", action: "depends", reason: "On phones" }), /^Saved:/);
+  for (const action of ["use", "depends"]) {
+    assert.match(await text("taste", { id: "kokonut-ui/pull-cord", action }), /whole library/);
+    assert.match(await text("taste", { id: resources[0]!.id, action }), /whole library/);
+  }
+  for (const action of ["use", "depends", "like", "hide", "undo"])
+    assert.match(await text("taste", { id: "visx", action, look: "minimal" }), /off-look/);
+  for (const action of ["like", "undo"])
+    assert.match(await text("taste", { id: "visx", action, reason: "custom" }), /reason/);
+  assert.doesNotMatch(await text("taste", { id: "visx", action: "use", reason: "x".repeat(141) }), /^Saved:/);
+  assert.doesNotMatch(await text("taste", { id: "visx", action: "use", project: "only here" }), /^Saved:/);
+  assert.match(await text("taste", { id: "kokonut-ui/pull-cord", action: "hide", reason: "Too slow" }), /^Saved: kokonut-ui\/pull-cord is hidden/);
+  assert.match(await text("taste", { id: "sonner", action: "off-look", look: "minimal", reason: "Too loud" }), /^Saved: sonner is left out under minimal only/);
   assert.match(await text("taste", { id: "sonner", action: "off-look" }), /needs the look id/);
   assert.match(await text("taste", { id: "kokonut-ui/pull-chord", action: "hide" }), /Did you mean: kokonut-ui\/pull-cord/);
   assert.match(await text("taste", { id: "kokonut-ui/pull-cord", action: "like" }), /^Only a whole library/);
   assert.match(await text("taste", { id: "sonner", action: "undo" }), /^Saved: sonner is offered again/);
   const hidden = await connect({ hide: new Set(["vaul"]), like: new Set(), save: async () => {} });
   assert.match(await hidden.text("taste", { id: "vaul", action: "off-look", look: "minimal" }), /stays hidden under every look/);
-  assert.deepEqual(saved, [["kokonut-ui/pull-cord", "hide", undefined], ["sonner", "off-look", "minimal"], ["sonner", "undo", undefined]]);
+  assert.deepEqual(saved, [
+    ["visx", "use", undefined, "Custom charts"],
+    ["vaul", "depends", undefined, "On phones"],
+    ["kokonut-ui/pull-cord", "hide", undefined, "Too slow"],
+    ["sonner", "off-look", "minimal", "Too loud"],
+    ["sonner", "undo", undefined, undefined],
+  ]);
   const keyless = await connect();
   assert.match(await keyless.text("taste", { id: "sonner", action: "hide" }), /^Not saved: .*Leave sonner out for the rest of this chat/);
+  assert.match(await keyless.text("taste", { id: "visx", action: "use" }), /^Not saved:/);
+  assert.match(await keyless.text("taste", { id: "sonner", action: "depends", reason: "Only on desktop" }), /^Not saved:/);
   assert.doesNotMatch(await keyless.text("taste", { id: "sonner", action: "like" }), /Leave/);
 });
 
