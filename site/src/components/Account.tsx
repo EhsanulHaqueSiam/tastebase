@@ -196,9 +196,10 @@ export default function Account({ looks, libs, hrefs }: { looks: LookOption[]; l
 const btn = "press inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-s3 px-3 text-[13px] font-semibold shadow-[inset_0_0_0_1px_var(--color-line2)] disabled:opacity-50";
 const chip = (on: boolean) => `press rounded-lg px-2.5 py-1 text-[13px] font-medium ${on ? "bg-fg text-bg" : "bg-s2 text-fg2 shadow-[inset_0_0_0_1px_var(--color-line)] hover:text-fg"}`;
 
+// A screen tall from the start: the footer below never shows and then jumps when the account arrives.
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <section aria-labelledby="account-title" className="mx-auto max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">
+    <section aria-labelledby="account-title" className="mx-auto min-h-svh max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">
       <h1 id="account-title" className="text-[18px] font-semibold tracking-[-0.02em]">Account</h1>
       {children}
     </section>
