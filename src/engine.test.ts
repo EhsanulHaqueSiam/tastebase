@@ -96,6 +96,7 @@ test("an explicit install restriction leaves useful guidance and no packages", (
     "A password reset form with an email input and a submit button. We use our own in-house component library. No new dependencies.",
     "An FAQ made with native details and summary elements. No new dependencies.",
     "A date picker. Do not install anything.",
+    "Imports allowed for existing controls. No new dependencies.",
     "An onboarding form. Use only our design system.",
     "Use our existing component library only",
     "A data table using just the existing components.",
@@ -108,7 +109,7 @@ test("an explicit install restriction leaves useful guidance and no packages", (
     assert.ok(p.decisions.length, brief);
   }
   assert.equal(plan(libraries, aesthetics, "HTML and CSS only", { prefer: { framework: "react-native" } }).framework, "vanilla");
-  for (const brief of ["A site with no animation", "A landing page without paid libraries", "A dashboard with no new charts", "A dashboard with a horizontal rule"])
+  for (const brief of ["A React settings page, no installs here, imports allowed with install commands for the build machine.", "A site with no animation", "A landing page without paid libraries", "A dashboard with no new charts", "A dashboard with a horizontal rule"])
     assert.ok(plan(libraries, aesthetics, brief).items.length, brief);
 });
 

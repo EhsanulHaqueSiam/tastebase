@@ -29,9 +29,14 @@ const divider = /^(?:a |an )?(?:(?:one|1)[ -]?(?:pixel|px) )?(?:horizontal rule|
 
 /** Installation constraints apply to the whole plan. “No animation libraries” still permits a kit. */
 export function noInstall(brief: string) {
+  // A source-only editor can defer installation to a build machine while allowing new dependencies.
+  const deferred = /\b(?:install commands?|install later|build machine|install (?:in|on) ci)\b/i.test(brief);
+  const constraints = deferred && /\b(?:imports? (?:are )?allowed|(?:dependencies|packages) (?:can|may) be imported)\b/i.test(brief)
+    ? brief.replace(/\bno installs?\b/gi, "")
+    : brief;
   return htmlOnly(brief) || divider.test(brief.trim())
     || /\b(?:dependency[- ]free|zero[- ](?:dependencies|deps|packages)|no (?:js|javascript)(?=\s*[.,;!?]|$))\b/i.test(brief)
-    || /\b(?:no|without|avoid|skip|never|do not|don['’]?t) (?:(?:add(?:ing)?|us(?:e|ing)|install(?:ing)?) )?(?:(?:any|new|extra|external|additional|third[- ]party|npm|ui) )*(?:dependenc(?:y|ies)|deps?|packages?|librar(?:y|ies)|installs?)\b/i.test(brief)
+    || /\b(?:no|without|avoid|skip|never|do not|don['’]?t) (?:(?:add(?:ing)?|us(?:e|ing)|install(?:ing)?) )?(?:(?:any|new|extra|external|additional|third[- ]party|npm|ui) )*(?:dependenc(?:y|ies)|deps?|packages?|librar(?:y|ies)|installs?)\b/i.test(constraints)
     || /\b(?:only|just|native) (?:details and summary|disclosures?|horizontal rule)\b/i.test(brief)
     || /\b(?:kit|design system|components?|component library) only\b/i.test(brief)
     || /\b(?:just|only) (?:(?:the|our|my|project['’]s|existing|own|in[- ]house|current) )+(?:ui )?(?:kit|design system|components?|component library)\b/i.test(brief);
