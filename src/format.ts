@@ -167,7 +167,7 @@ export function formatPlan(p: Plan): string {
     `framework: ${p.framework}${p.frameworkGuessed ? " (assumed; pass framework)" : p.frameworkSaved ? " (the user's default)" : ""}`,
     ...(p.skipped.length ? [`left out (brief said no): ${p.skipped.join(", ")}`] : []),
     ...p.decisions,
-    ...(p.items.length ? ["Reuse installed parts. Install missing picks, adapt them to the project’s tokens and keep their behaviour."] : []),
+    ...(p.items.length ? ["Build now. Reuse installed parts, add missing picks and match project tokens. Use the references, type, colours and examples below. Only get a library if a missing API blocks you."] : []),
   ];
   // shadcn registry installs fail on a fresh app until init has run; say it once, non-interactively.
   const init = firstStep(p);
