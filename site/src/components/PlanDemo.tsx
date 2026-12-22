@@ -40,8 +40,8 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
   return (
     <section id="plan" className="mx-auto max-w-6xl px-4 py-28">
       <Rise>
-        <h2 className="text-[clamp(28px,3.6vw,44px)] leading-tight font-semibold tracking-[-0.035em]">Describe the app. Get the stack.</h2>
-        <p className="mt-2 max-w-[60ch] text-[15px] text-fg2">This box calls the same <code className="font-mono text-[13px] text-fg">plan</code> tool your agent uses. It reads the look from your words, then picks one library per job.</p>
+        <h2 className="text-[clamp(28px,3.6vw,44px)] leading-tight font-semibold tracking-[-0.035em]">Plan your app</h2>
+        <p className="mt-2 max-w-[60ch] text-[15px] text-fg2">Try the same <code className="font-mono text-[13px] text-fg">plan</code> tool your agent uses. Include the look, framework and any libraries you already use.</p>
       </Rise>
       <div ref={grid} className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
         <Rise delay={0.05} className="flex flex-col gap-3">

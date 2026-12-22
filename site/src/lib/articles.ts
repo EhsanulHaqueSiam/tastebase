@@ -23,7 +23,6 @@ const ROUNDUP_MAX = 12;
 const FW: Record<string, string> = { react: "React", vue: "Vue", svelte: "Svelte", solid: "Solid", angular: "Angular", vanilla: "plain JavaScript", "react-native": "React Native" };
 const OPEN = /\b(MIT|Apache|BSD|ISC|MPL|GPL|LGPL|AGPL|OFL|CC0|Unlicense|0BSD)\b/i;
 
-const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const NOUN: Record<Kind, [string, string]> = {
   "component-kit": ["component kits", "component kit"],
@@ -63,13 +62,13 @@ function rows(libs: Library[]): Row[] {
 
 function roundupFaqs(k: Kind, libs: Library[], free: boolean): Faq[] {
   const [top] = libs;
-  const faqs: Faq[] = [{ q: `What is the best ${free ? "free " : ""}${NOUN[k][1]}?`, a: `${top!.name}: ${lower(top!.tagline)} Reach for it for ${top!.useFor[0]}.` }];
+  const faqs: Faq[] = [{ q: `What is the best ${free ? "free " : ""}${NOUN[k][1]}?`, a: `We recommend ${top!.name} for ${top!.useFor[0]}.` }];
   const freeOnes = libs.filter((l) => !l.paid);
-  if (!free && freeOnes.length && freeOnes.length < libs.length) faqs.push({ q: `Which of these are completely free?`, a: `${list(freeOnes.map((l) => l.name))}. The rest are free to start with a paid tier.` });
+  if (!free && freeOnes.length && freeOnes.length < libs.length) faqs.push({ q: `Which of these are completely free?`, a: `${list(freeOnes.map((l) => l.name))}. The others offer both free and paid plans.` });
   const nonReact = libs.filter((l) => others(l).length);
   if (nonReact.length && nonReact.length < libs.length)
     faqs.push({ q: `Which work outside React?`, a: `${nonReact.length > 6 ? `${nonReact.slice(0, 6).map((l) => l.name).join(", ")} and ${nonReact.length - 6} more` : list(nonReact.map((l) => l.name))} also ship for ${list([...new Set(nonReact.flatMap(others))].slice(0, 4))}. The rest are React only.` });
-  else if (nonReact.length) faqs.push({ q: `Do these work outside React?`, a: `Yes, every one of them ships for at least one other framework, such as ${list([...new Set(nonReact.flatMap(others))].slice(0, 4))}.` });
+  else if (nonReact.length) faqs.push({ q: `Do these work outside React?`, a: `Yes. Each supports at least one other option, such as ${list([...new Set(nonReact.flatMap(others))].slice(0, 4))}.` });
   const tiny = libs.filter((l) => l.weight === "tiny");
   if (tiny.length && tiny.length < libs.length) faqs.push({ q: `Which are the lightest?`, a: `${list(tiny.map((l) => l.name))} add the least to your bundle.` });
   return faqs;
@@ -86,10 +85,10 @@ function roundup(k: Kind, free: boolean): Article | undefined {
     slug,
     path: `/best/${slug}`,
     title,
-    description: `${libs.length} hand-picked ${free ? "free " : ""}${noun(k)} for the web, with pricing, licence and what each is best at.`,
+    description: `Compare ${libs.length} ${free ? "free " : ""}${noun(k)} by price, licence and use case.`,
     intro: [
-      `These are the ${noun(k)} we would reach for, in that order. Each one is in tastebase because it does one job well; the table says which job.`,
-      `${libs[0]!.name} leads: ${lower(libs[0]!.tagline)} ${libs[1] ? `If it doesn't fit, ${libs[1].name} is the next pick: ${lower(libs[1].tagline)}` : ""}`.trim(),
+      `Start with ${libs[0]!.name} for ${libs[0]!.useFor[0]}.`,
+      `Consider ${libs[1]!.name} for ${libs[1]!.useFor[0]}.`,
     ],
     libs,
     rows: rows(libs),
@@ -105,21 +104,21 @@ function comparison(l: Library): Article | undefined {
   const freeAlt = alts.find((a) => !a.paid);
   const openAlts = alts.filter((a) => OPEN.test(a.license));
   const faqs: Faq[] = [
-    { q: `Is ${l.name} free?`, a: l.paid ? `Its core is free; ${l.paid.what} costs ${l.paid.price}.` : `Yes, ${l.name} is free (${l.license}).` },
-    { q: `What is the best alternative to ${l.name}?`, a: `${alts[0]!.name}: ${lower(alts[0]!.tagline)} It's best for ${alts[0]!.useFor[0]}.` },
+    { q: `Is ${l.name} free?`, a: l.paid ? `Some uses are free. Paid options include ${l.paid.what} · ${l.paid.price}.` : `Yes. The project lists its licence as ${l.license}.` },
+    { q: `What is the best alternative to ${l.name}?`, a: `We recommend ${alts[0]!.name} for ${alts[0]!.useFor[0]}.` },
     { q: `When should I not use ${l.name}?`, a: `${l.avoidWhen[0]?.replace(/^./, (c) => c.toUpperCase())}.` },
   ];
-  if (freeAlt && freeAlt !== alts[0]) faqs.push({ q: `What is the best free alternative to ${l.name}?`, a: `${freeAlt.name}: ${lower(freeAlt.tagline)}` });
+  if (freeAlt && freeAlt !== alts[0]) faqs.push({ q: `What is the best free alternative to ${l.name}?`, a: `Try ${freeAlt.name} for ${freeAlt.useFor[0]}.` });
   if (openAlts.length) faqs.push({ q: `Which ${l.name} alternatives are open source?`, a: `${list(openAlts.map((a) => `${a.name} (${a.license})`))}.` });
   return {
     kind: "alternatives",
     slug: altSlug(l),
     path: `/alternatives/${altSlug(l)}`,
     title: `${l.name} alternatives`,
-    description: `${alts.length} alternatives to ${l.name}, compared on pricing, licence and what each is best at.`,
+    description: `Compare ${alts.length} alternatives to ${l.name} by price, licence and use case.`,
     intro: [
-      `${l.name} is ${lower(l.tagline).replace(/\.$/, "")}. It's the right pick for ${l.useFor[0]}.`,
-      `Look elsewhere when you're dealing with ${lower(l.avoidWhen[0] ?? "a different job")}. These ${alts.length} ${noun(l.kind)} do the same job differently.`,
+      `Use ${l.name} for ${l.useFor[0]}.`,
+      `Compare ${list(alts.map(a => a.name))} by price, licence and the tasks each library handles best.`,
     ],
     libs: alts,
     rows: rows(alts),

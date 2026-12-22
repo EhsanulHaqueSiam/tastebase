@@ -1,7 +1,7 @@
 # Evals
 
-Use an agent case when wording changes how an agent uses a tool, a skill, or an answer.
-Put deterministic ranking examples in [engine tests](../src/engine.test.ts).
+Run an agent evaluation when a wording change could affect which tool an agent calls or how it uses the answer.
+Test ranking changes in [engine tests](../src/engine.test.ts).
 
 | Question | Where to check |
 | --- | --- |
@@ -14,8 +14,8 @@ Put deterministic ranking examples in [engine tests](../src/engine.test.ts).
 Use `pnpm eval --check` to verify records offline. To refresh them, install the `t3` CLI
 and use the local T3 account. New samples spend that account's quota.
 
-T3 sessions have normal permissions. The offline prompt provides no sandbox. Use synthetic
-fixtures only. T3 retains conversations and the local cache keeps traces.
+T3 runs with normal permissions. Asking the agent to work offline does not isolate it.
+Use only synthetic fixtures. T3 retains conversations and the local cache stores traces.
 
 1. Create an empty, dedicated T3 Scratch conversation with the Codex model in
    [shared/t3.ts](shared/t3.ts). With `t3_thread_launch`, set `scratch: true` and a title,
@@ -40,7 +40,7 @@ Read the reported trace or design build before editing anything. Check whether t
 runner hit its turn cap. Fix the description, skill, or registry entry that led to the error.
 Relax a check only if it measured the wrong behavior. Use `--accept` only for a deliberate loss.
 
-Consider what the checks miss.
+## What the checks miss
 
 - T3 exercises the local adapter. Verify host discovery and actual installation separately.
 - Agent cases omit live trending stats.
@@ -71,7 +71,7 @@ pnpm eval:page ./dist --require 'button' --require 'input[type="radio"]'
 pnpm eval:page ./dist --case minimal --out ./bench-results/review
 ```
 
-Compare screenshots blind. Keep the brief, revisions, and results together. Check keyboard
+Hide the branch names before comparing screenshots. Keep the brief, revisions, and results together. Check keyboard
 use and error recovery by hand. Page checks alone cannot verify which tools the agent used.
 
 ## Review designs
@@ -85,7 +85,7 @@ a sandbox. Use trusted inputs and synthetic fixtures.
    Review rebuilt pairs again.
 2. If agreement is low, revisit the questions in [design/grade.ts](design/grade.ts) before
    interpreting the totals. Track craft scores across runs with the same builder toward the
-   9.9 goal. Read `gap` for specific faults.
+   9.9 goal. Read `gap` to see which changes would improve the score.
 3. Run `pnpm eval design --compare origin/main` and embed the desktop and phone sheets under
    **Before and after** in the PR. Check for missing briefs. Both builds need a cached `dist`.
 

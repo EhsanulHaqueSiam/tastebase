@@ -11,14 +11,14 @@ import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, 
 
 export type { Taste } from "./taste.ts";
 
-export const SKILL_VERSION = "27e323f";
+export const SKILL_VERSION = "6b641bc";
 
-export const INSTRUCTIONS = `Skip Tastebase entirely for copy-only changes, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Read the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief and add the stack. Do not turn editor limits into design constraints. An offline editor can import packages for later installation.
-Use the user's reference, else Mobbin, Refero or Inspo if connected, else the plan’s references. The plan already includes typography, colours and examples. Stop there unless a missing API blocks work. For a standalone font or colour question get that category.
-Reuse existing and native controls. For missing behaviour use the recommended specialist with the project's package manager. Preserve accessibility. Respect dependency limits. Keep style cues local.
-Check working screens at desktop and ~390px against the reference, including keyboard access, failure states and reduced motion. Keep one focal point, consistent type, spacing and colour. Follow the look's rules.
-Call trending for what is hot. Save explicit ongoing preferences with taste, not memory: use or depends with a short reason, hide for “never recommend X”, off-look for “X clashes with this look”. These follow the user across projects.
-Skill version ${SKILL_VERSION}; if yours differs, update it per tastebase.design/llms.txt.`;
+export const INSTRUCTIONS = `Skip tastebase for copy edits, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Check the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief, include the stack and pass the framework for non-React projects. An offline editor can import packages for later installation.
+Use the user's reference first, then a connected Mobbin, Refero or Inspo account, then the plan's references. The plan includes type, colours and examples. Fetch more only if a missing API blocks you. For a font or colour question, get that category.
+Reuse project and native controls. Respect dependency limits. Add missing behaviour with the recommended library and the project's package manager. Preserve accessibility and keep local style changes local.
+Compare working screens with the reference at desktop width and 390px. Check keyboard access, error recovery and reduced motion. Follow the look's rules for type, spacing and colour. Keep one focal point.
+Call trending for popularity changes. Save explicit cross-project preferences with taste. Choose use or depends with a short reason, hide for "never recommend X" and off-look for "X clashes with this look".
+Skill version ${SKILL_VERSION}. If yours differs, follow tastebase.design/llms.txt to update it.`;
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
@@ -43,7 +43,7 @@ post({ id: 1, method: "ui/initialize", params: { protocolVersion: "2026-01-26", 
 
 const SAVED: Record<TasteAction, (id: string, look?: string) => string> = {
   use: (id) => `Saved: prefer ${id} wherever it fits.`,
-  depends: (id) => `Saved: ${id} is conditional. Check the user’s reason when it comes up.`,
+  depends: (id) => `Saved: ${id} is conditional. Check the user's reason when it comes up.`,
   hide: (id) => `Saved: ${id} is hidden; plan, pick and get leave it out from the next call.`,
   like: (id) => `Saved: ${id} is liked; it leads close calls in plan and pick.`,
   "off-look": (id, look) => `Saved: ${id} is left out under ${look} only and still offered for other looks.`,
@@ -123,7 +123,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "plan",
     {
-      description: "Call first for any page or screen, before writing it: detects the look from the brief, then returns a library for each job with its install and usage, then the look's design rules.",
+      description: "Call once before building a page or screen. Get design rules, library picks, install commands and usage examples for the brief.",
       inputSchema: {
         brief: z.string().describe("What is being built, its look and the project's stack: 'iOS-feel habit tracker with charts, Vite + React + Tailwind'"),
         framework: fw,
@@ -140,7 +140,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "pick",
     {
-      description: "Best 3 libraries for one UI job, e.g. 'copy button feedback', 'bottom sheet', 'hero shader background'.",
+      description: "Find up to three libraries for one UI task, such as copy confirmation, a bottom sheet or a hero shader.",
       inputSchema: { need: z.string(), framework: fw, look: lookArg },
       annotations: { readOnlyHint: true },
     },
@@ -164,7 +164,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "get",
     {
-      description: "Full entry for one library id (usage, agent note, alternatives), a look id for its design rules, looks for every look id, a site type (3d-site, motion-site, media-site) for its build rules, or a resource category for linked design resources.",
+      description: "Pass a library ID for usage and alternatives, a look ID for design rules or 'looks' for all look IDs. Get build rules by site type or design resources by category.",
       inputSchema: {
         id: z.string().describe(`Library id ('vaul'), look id ('apple'), looks, or one of ${[...agentResourceKinds, "integrations"].join(", ")}`),
         query: z.string().optional().describe("Search words within a category ('serif editorial')"),
@@ -194,7 +194,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "trending",
     {
-      description: "GitHub star gains and two-week momentum. Use for trends.",
+      description: "Compare weekly GitHub star gains and two-week trends.",
       inputSchema: { kind: z.enum(kinds).optional(), framework: fw, trend: z.enum(["rising", "steady", "fading"]).optional() },
       annotations: { readOnlyHint: true },
     },
@@ -208,7 +208,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   server.registerTool(
     "taste",
     {
-      description: "Save explicit preferences across projects. Libraries: use, depends, like. Also kit parts (kit/part): hide everywhere or off-look with look. Give a reason for reviews. Undo clears all marks.",
+      description: "Save preferences across projects. Use, depends and like apply to libraries. For libraries and kit/part, hide everywhere or use off-look with a look ID. Give a reason for reviews. Undo clears all marks.",
       inputSchema: z.strictObject({ id: z.string(), action: z.enum(tasteActions), look: z.string().optional(), reason: z.string().max(MAX_REASON).optional() }),
     },
     async ({ id, action, look, reason }) => {

@@ -19,7 +19,7 @@ export default function Look() {
   const [looks, setLooks] = useState<LookOption[]>();
   useEffect(() => void fetch("/looks.json").then((r) => r.json() as Promise<LookOption[]>).then(setLooks, () => toast.error("Couldn't load the looks. Reload to try again.")), []);
   return (
-    <Panel title="Look" lead="When a brief names no look, your agent builds in this one. A look the brief names still wins.">
+    <Panel title="Look" lead="Your agent uses this look unless you specify another one in the brief.">
       {looks ? <LookPicker looks={looks} value={look} /> : <div className="h-16" aria-busy="true" />}
       <h3 className="mt-7 text-[13px] font-semibold">Framework</h3>
       <p className="mt-0.5 text-[13px] text-fg2">Used when the brief and the project name none.</p>
@@ -85,7 +85,7 @@ function LookPicker({ looks, value }: { looks: LookOption[]; value: string | nul
               </li>
             ))}
           </ul>
-          {!shown.length && <p className="mt-3 text-[13px] text-fg2">No look matches “{q}”.</p>}
+          {!shown.length && <p className="mt-3 text-[13px] text-fg2">No look matches "{q}".</p>}
         </div>
       )}
     </div>

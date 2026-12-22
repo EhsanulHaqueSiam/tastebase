@@ -35,13 +35,11 @@ Confirm those attributes disappear on close and retest on the production build.
 
 ## Free plan capacity
 
-Estimate daily visits by subtracting MCP and other Worker calls from 100,000, then dividing
-by measured Worker calls per visit. At three calls per visit, 30,000 visits leave 10,000
+To estimate daily capacity, subtract MCP and other non-page requests from 100,000. Divide
+the remainder by the number of Worker calls you measured per visit. At three calls per visit, 30,000 visits leave 10,000
 calls for other traffic. Include searches, plan demos, the command palette, shared folders,
 and screenshot matches. When the quota runs out, API and MCP requests fail until midnight UTC.
 Prerendered pages and other static assets still load.
-
-Check these limits separately.
 
 - Watch Analytics Engine writes as MCP traffic grows. One plan can record several picks.
 - Count D1 reads for public picks and shared folders as well as signed-in requests.

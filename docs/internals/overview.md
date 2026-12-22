@@ -7,9 +7,9 @@ so module initialization can consume that budget. Worker startup gets its own on
 CPU budget but forbids I/O, timers, and randomness. The MCP HTTP transport draws a random
 request ID, so warm up the server in memory.
 
-Stats refreshes replace library objects. Caching by object identity would discard parsed
-registry text on every refresh. Committing hourly stats would trigger deploys. Recording
-individual picks in KV would exhaust its daily write quota.
+Each stats update replaces the library objects. A cache keyed by object identity would
+lose the parsed registry text every hour. Keep hourly stats out of Git to avoid hourly
+deploys. Recording individual picks in KV would exhaust its daily write quota.
 
 Comparing several base kits across every job on the account page consumed the request
 budget. Choose the base before planning the full stack. Shared folders leave card rendering
@@ -17,16 +17,16 @@ to the browser for the same reason.
 
 ## Static pages
 
-Negotiating Markdown by `Accept` or user agent would send every page view through the
-Worker. Keep static links to the Markdown copies. Generate share cards at build time
+Link directly to static Markdown files. Choosing the format by `Accept` header or user
+agent would send every page view through the Worker. Generate share cards at build time
 because Workers cannot run native `sharp`.
 
 Cloudflare redirects directory output to URLs with trailing slashes. That adds a hop to
 library links. Pages served with `max-age=0` and no validator can also download twice
 if the router cannot reuse prefetched HTML.
 
-Document requests miss client navigation and can count prefetches as visits. Count page
-loads in the browser. Visitors represent browsers, so one person can count more than once.
+Count page loads in the browser. Server logs miss client-side navigation and can count
+prefetches as visits. A person who uses two browsers can count as two visitors.
 Avoid requesting account data on every anonymous visit to conserve the Worker quota.
 
 Atlas positions are fixed before the browser measures labels. Wrapping can overlap the next
@@ -36,7 +36,7 @@ The site follows the minimal and technical looks. Use black, white and one accen
 ## Privacy
 
 [Agent usage analytics](../../site/src/pages/terms.astro) may contain only library IDs.
-The user's consent to save private Activity never extends to aggregate analytics.
+Even when a user enables Activity, keep their questions out of aggregate analytics.
 
 Site request admins may see requester names but never their email addresses. Give private
 and missing folders the same response so strangers cannot confirm that a folder exists.

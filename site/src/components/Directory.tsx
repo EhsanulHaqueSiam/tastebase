@@ -168,7 +168,7 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
             {list.length} {list.length === 1 ? "library" : "libraries"}
             {price !== "any" && (price === "free" ? ", free" : ", with a paid tier")}
             {fw && ` on ${FW[fw]}`}
-            {q.trim() && ` matching “${q.trim()}”`}, {SORTS.find(([id]) => id === sort)![2]}
+            {q.trim() && ` matching "${q.trim()}"`}, {SORTS.find(([id]) => id === sort)![2]}
           </span>
           <button type="button" onClick={reset} disabled={!filtered} className="text-fg2 transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-fg2">Reset</button>
         </div>

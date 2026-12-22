@@ -79,8 +79,8 @@ const rules = (L: Aesthetic) => [
   `motion: ${L.motion}`,
   `avoid: ${L.avoid.join("; ")}`,
   refs(L),
-  "brief first: build every part it names before styling; the first screen shows the main content working, not an empty hero; at desktop width fill it (columns, a side panel), never a phone-width column in empty space",
-  "never, whatever the look: text under 4.5:1 contrast (on glass, over its lightest backdrop); a headline clipped or split mid-word at 390px; a font named, not loaded",
+  "Build each requested feature before styling. Show the main content working on the first screen. Use columns or a side panel to fill desktop widths.",
+  "Keep text contrast at 4.5:1 or higher. Test glass over its lightest backdrop. At 390px, fit headlines without clipping or splitting words. Load every font you specify.",
 ];
 const lookName = (L: Aesthetic) => `${L.name} (${L.id}${L.family ? `, ${L.family} family` : ""})`;
 
@@ -88,11 +88,9 @@ export const formatLook = (L: Aesthetic) =>
   [`look: ${lookName(L)}: ${L.summary}`, ...rules(L), `picks: ${Object.entries(L.picks).map(([k, ids]) => `${k} ${ids!.length ? ids!.join(", ") : "none (plain CSS)"}`).join("; ")}`, "building a page: plan it with the brief and this look for the installs"].join("\n");
 
 export const formatLooks = (looks: Aesthetic[]) =>
-  "Pass one as look, or get <id> for its rules. family: its styles\n" +
-  looks
-    .filter((a) => !a.family)
-    .map((f) => `${f.id}: ${looks.filter((s) => s.family === f.id).map((s) => s.id).join(", ") || "-"}`)
-    .join("\n");
+  "Pass the exact look ID from the first column to plan, pick or taste. Each ID has its own rules and preferences. Call get <id> for details.\n" +
+  "Look ID | Family\n" +
+  looks.map(({ id, family }) => `${id} | ${family ?? id}`).join("\n");
 
 const DIY: Partial<Record<Framework, string>> = { "react-native": "React Native's Animated and Pressable, or Reanimated" };
 
@@ -140,7 +138,7 @@ export function formatPlan(p: Plan): string {
     `framework: ${p.framework}${p.frameworkGuessed ? " (assumed; pass framework)" : p.frameworkSaved ? " (the user's default)" : ""}`,
     ...(p.skipped.length ? [`left out (brief said no): ${p.skipped.join(", ")}`] : []),
     ...p.decisions,
-    ...(p.items.length ? ["Build now. Reuse installed parts, add missing picks and match project tokens. Use the references, type, colours and examples below. Only get a library if a missing API blocks you."] : []),
+    ...(p.items.length ? ["Reuse installed parts and add missing ones. Match project tokens. Use the references, type, colours and examples below. Call get only if you need API details to continue."] : []),
   ];
   const init = firstStep(p);
   if (init) out.push(`first: ${init}`);

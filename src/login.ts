@@ -12,7 +12,7 @@ import { loginCode, loginId } from "./login-code.ts";
 const base = () => process.env.TASTEBASE_URL ?? SITE;
 const dir = () => join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "tastebase");
 const keyFile = () => join(dir(), new URL(base()).origin === new URL(SITE).origin ? "key" : `key-${new URL(base()).origin.replace(/[^\w.-]/g, "_")}`);
-const envNote = () => process.env.TASTEBASE_KEY && console.log("TASTEBASE_KEY is set and is sent instead of the saved key; unset it to use this one.");
+const envNote = () => process.env.TASTEBASE_KEY && console.log("TASTEBASE_KEY overrides the saved key. Unset it to use the saved key.");
 const fileKey = async () => (await readFile(keyFile(), "utf8").catch(() => "")).trim() || undefined;
 export const savedKey = async () => process.env.TASTEBASE_KEY || (await fileKey());
 
@@ -33,8 +33,8 @@ export async function login(args: string[]) {
   await mkdir(dir(), { recursive: true, mode: 0o700 });
   await writeFile(keyFile(), key, { mode: 0o600 });
   const off = old && old !== key ? await api("/api/login", { method: "DELETE" }, old).catch(() => undefined) : { ok: true };
-  console.log(`Signed in${name ? ` as ${name}` : ""}. Restart your agent: the tastebase plugin and \`npx tastebase\` now send your taste.`);
-  if (!off?.ok) console.log(`The key this replaced (…${old!.slice(-4)}) may still work: sign it out at ${base()}/account#key.`);
+  console.log(`Signed in${name ? ` as ${name}` : ""}. Restart your agent to use your preferences with the tastebase plugin or \`npx tastebase\`.`);
+  if (!off?.ok) console.log(`The key this replaced (…${old!.slice(-4)}) may still work. Sign it out at ${base()}/account#key.`);
   envNote();
 }
 
@@ -53,14 +53,14 @@ async function browserLogin() {
     if (error) throw new Error(error);
     if (key) return key;
   }
-  throw new Error("Nobody approved the code in 10 minutes. Run tastebase login again.");
+  throw new Error("The approval code expired after 10 minutes. Run tastebase login again.");
 }
 
 /** Signs this machine out: its key stops working everywhere and the saved copy goes. Says so when the server could not
  *  be told, since the key then still works. */
 export async function logout() {
   const key = await fileKey();
-  if (!key) return console.log(process.env.TASTEBASE_KEY ? "No saved key here; unset TASTEBASE_KEY to stop sending that one." : "Not signed in.");
+  if (!key) return console.log(process.env.TASTEBASE_KEY ? "No key is saved here. Unset TASTEBASE_KEY to stop using the environment key." : "Not signed in.");
   const r = await api("/api/login", { method: "DELETE" }, key).catch(() => undefined);
   await rm(keyFile(), { force: true });
   console.log(r?.ok ? "Signed out." : `Removed the saved key, but tastebase did not confirm it is off (${r?.status ?? "offline"}). Sign it out at ${base()}/account#key.`);

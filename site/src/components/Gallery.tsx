@@ -56,7 +56,7 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
             type="search"
             value={q}
             onChange={(e) => (setQ(e.target.value), setShowAll(false))}
-            placeholder="Name, job or look, like “toast” or “claymorphism”"
+            placeholder="Search by name, task or look"
             aria-label="Search the shelf"
             autoComplete="off"
             spellCheck={false}
@@ -90,7 +90,7 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
           {list.length} {list.length === 1 ? "library" : "libraries"}
           {look && ` for ${look.name}`}
           {fw && ` on ${FW[fw]}`}
-          {q.trim() && ` matching “${q.trim()}”`}, {SORTS.find(([id]) => id === sort)![2]}
+          {q.trim() && ` matching "${q.trim()}"`}, {SORTS.find(([id]) => id === sort)![2]}
         </span>
         <button type="button" onClick={reset} disabled={!q && !lookId && !fw} className="text-fg2 transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-fg2">Reset</button>
       </div>

@@ -25,54 +25,65 @@ export const GET: APIRoute = async () => {
 
 ## Set up
 
-When the user asks for setup, run the commands for their agent, skip installed components and tell them to restart the agent.
+When the user requests setup, follow the steps for their client. Skip anything already installed. Ask them to restart the agent when you finish.
 
-Claude Code (a plugin: the skill plus the hosted MCP server):
+### Claude Code
+
+Install the plugin to get the skill and hosted MCP server.
+
 \`\`\`bash
 claude plugin marketplace add ${REPO} --sparse .claude-plugin skills
 claude plugin install tastebase@tastebase
 \`\`\`
 
-Codex:
+### Codex
+
+Connect the hosted server and install the skill globally.
+
 \`\`\`bash
 codex mcp add tastebase --url ${MCP}
 npx -y skills add ${REPO} --skill tastebase --agent codex --global --yes
 \`\`\`
 
-Cursor: add \`"tastebase": {"url": "${MCP}"}\` under \`mcpServers\` in \`~/.cursor/mcp.json\`.
+### Cursor
 
-Any other agent: add a Streamable HTTP MCP server named \`tastebase\` at ${MCP}, or run it locally over stdio with \`npx -y tastebase@latest\`. Its instructions carry the workflow, so the skill is optional; \`npx -y skills add ${REPO} --skill tastebase\` installs it for most agents.
+Add \`"tastebase": {"url": "${MCP}"}\` under \`mcpServers\` in \`~/.cursor/mcp.json\`.
+
+### Other clients
+
+Add a Streamable HTTP MCP server named \`tastebase\` at ${MCP}. To run the server locally over stdio, use \`npx -y tastebase@latest\`.
+
+The server includes instructions. Most clients can also install the optional skill with \`npx -y skills add ${REPO} --skill tastebase\`.
 
 ## Sign in
 
-Do this when the user asked you to sign them in, or wants tastebase to remember what they like. Signed in, plan, pick and get
-leave out what they hid, prefer what they hearted and use their saved look, in every project; \`taste\` saves to their account.
+Sign in when the user asks or wants to save preferences across projects. The \`plan\` and \`pick\` tools apply saved defaults and favour liked libraries. They and \`get\` exclude hidden items. The \`taste\` tool saves preferences to the account.
 
 \`\`\`bash
 npx -y tastebase@latest login
 \`\`\`
 
-It prints a link and a code, opens the browser, and waits up to 10 minutes for the user to approve. Run it in the
-background or with a long timeout, and tell the user the link and code at once. If they gave you a key (\`tb_sk_...\`), run
-\`npx -y tastebase@latest login --token <key>\` instead: it needs no browser. Either way the key is saved in
-\`~/.config/tastebase/key\`, never in a config file.
+Run the command in the background or allow at least ten minutes. It opens a browser and prints an approval link and code. Show both to the user immediately. Ask them to check that the codes match before approving.
 
-Then connect the server so it sends the key, and tell the user to restart you:
+If the user already has a key, \`npx -y tastebase@latest login --token <key>\` skips the browser. The CLI saves the key in \`~/.config/tastebase/key\` by default. Keep keys out of client settings.
 
-- Claude Code plugin: update it (\`claude plugin marketplace update tastebase && claude plugin update tastebase@tastebase\`); from then on it reads the saved key.
-- Codex: \`codex mcp remove tastebase; codex mcp add tastebase -- npx -y tastebase@latest\`
-- Cursor and others: run the server as \`npx -y tastebase@latest\` (stdio). Signed in, it relays to ${MCP} with the key.
+### Connect a signed-in client
 
-\`npx -y tastebase@latest logout\` signs this machine out. The same key works as \`Authorization: Bearer <key>\` on ${MCP},
-${ORIGIN}/api/plan?brief=... and ${ORIGIN}/api/pick?q=....
+- For Claude Code, run \`claude plugin marketplace update tastebase && claude plugin update tastebase@tastebase\`. The plugin reads the saved key.
+- For Codex, replace the hosted connection with \`codex mcp remove tastebase; codex mcp add tastebase -- npx -y tastebase@latest\`.
+- For Cursor and other clients, run \`npx -y tastebase@latest\` over stdio. The CLI forwards signed-in requests to ${MCP}.
+
+Ask the user to restart the agent. Run \`npx -y tastebase@latest logout\` to sign out on this machine.
+
+For direct requests, send \`Authorization: Bearer <key>\` to ${MCP}, \`${ORIGIN}/api/plan?brief=...\` or \`${ORIGIN}/api/pick?q=...\`.
 
 ## Update
 
-The hosted MCP server is always current. Its instructions name the current skill version; when the tastebase skill you loaded says another, or none, update it with the line for how it was installed, then tell the user to restart you:
+Check the skill version in the hosted server instructions. If the local skill has a different version or none, update it using the original installation method. Then ask the user to restart the agent.
 
-- Claude Code plugin: \`claude plugin marketplace update tastebase && claude plugin update tastebase@tastebase\`
-- skills CLI: \`npx -y skills update tastebase --global --yes\`
-- Copied with curl into ~/.claude/skills or ~/.codex/skills (older setups): delete that folder and install as above. In Claude Code also run \`claude mcp remove --scope user tastebase\`, since the plugin brings the server.
+- For the Claude Code plugin, run \`claude plugin marketplace update tastebase && claude plugin update tastebase@tastebase\`.
+- For the skills CLI, run \`npx -y skills update tastebase --global --yes\`.
+- For an older manual install, remove only the tastebase skill folder under \`~/.claude/skills\` or \`~/.codex/skills\` and follow the setup steps above. In Claude Code, run \`claude mcp remove --scope user tastebase\` to avoid duplicating the server the plugin provides.
 
 ## Use
 
@@ -80,8 +91,8 @@ Follow the installed skill (${SKILL}) or the server instructions. Read the proje
 
 ${tools.map((t) => `- ${t.name}: ${t.description}`).join("\n")}
 
-All libraries: ${ORIGIN}/browse
-All looks, with how each differs and its picks: ${ORIGIN}/looks
+Browse libraries at ${ORIGIN}/browse
+Compare looks and their recommendations at ${ORIGIN}/looks
 `;
   return new Response(text, { headers: { "content-type": "text/plain; charset=utf-8" } });
 };

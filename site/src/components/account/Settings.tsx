@@ -22,7 +22,7 @@ export default function Settings({ at }: { at: string }) {
   useEffect(() => void (at !== "agents" && document.querySelector(`[data-section="${at}"]`)?.scrollIntoView({ block: "start" })), [at]);
   return (
     <Panel title="Settings">
-      <Section id="agents" title="Your agents" lead="Signed in, an agent follows your stack and look in every project.">
+      <Section id="agents" title="Your agents" lead="Connected agents use your stack and default look across projects.">
         <KeyPanel keys={a.keys} />
       </Section>
       <Requests admin={a.admin} />
@@ -37,7 +37,7 @@ export default function Settings({ at }: { at: string }) {
           <Row title="Sign out" sub="On this device. Your agents stay signed in.">
             <button type="button" onClick={() => signOut()} className={btn}>Sign out</button>
           </Row>
-          <Row title="Delete account" sub="Your agents, reviews, activity, folders and requests go. Shared folder links stop working.">
+          <Row title="Delete account" sub="Deleting your account disconnects your agents and removes your reviews, activity, folders and requests. Shared links stop working.">
             <DeleteAccount />
           </Row>
         </Rows>
@@ -198,7 +198,7 @@ function Requests({ admin }: { admin: boolean }) {
     void reload();
   };
   return (
-    <Section id="requests" title="Ask for a library" lead="Know a library or design site we should list? Send the link. We try each one by hand.">
+    <Section id="requests" title="Ask for a library" lead="Send a link to a library or design site. We review each submission by hand.">
       <form onSubmit={send} className="rounded-xl bg-s1 p-3 shadow-[inset_0_0_0_1px_var(--color-line2)]">
         <label className={field}>
           <Link2 size={14} className="shrink-0 text-fg3" aria-hidden />
@@ -243,7 +243,7 @@ function Requests({ admin }: { admin: boolean }) {
 }
 
 function RequestRow({ r, children }: { r: ListedRequest; children: ReactNode }) {
-  const sub = [r.by && `from ${r.by}`, date(r.createdAt), r.note && `“${r.note}”`, r.status === "declined" && r.reason].filter(Boolean).join(" · ");
+  const sub = [r.by && `from ${r.by}`, date(r.createdAt), r.note && `"${r.note}"`, r.status === "declined" && r.reason].filter(Boolean).join(" · ");
   return (
     <li className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2">
       <div className="min-w-0 flex-1">

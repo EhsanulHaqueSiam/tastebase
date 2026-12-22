@@ -13,7 +13,7 @@ export default function Reviews({ libs, looks }: { libs: LibNames; looks: LookNa
   const [over, setOver] = useState<Verdict>();
   const columnOf = (r: Review): Verdict => (r.look ? "depends" : r.verdict);
   return (
-    <Panel title="Reviews" lead="Your agent reads these, reasons included. You can also tell it “never use this” in chat.">
+    <Panel title="Reviews" lead="Your agent uses your reviews and reasons when it recommends libraries. You can also rule out a library in chat.">
       <Find libs={libs} looks={looks} />
       <div className="mt-5 grid items-start gap-x-3 gap-y-6 md:grid-cols-3">
         {VERDICTS.map((v) => {
@@ -93,7 +93,7 @@ function Find({ libs, looks }: { libs: LibNames; looks: LookNames }) {
               </li>
             );
           })}
-          {!found.length && <li className="py-3 text-[13px] text-fg2">No library matches “{q}”.</li>}
+          {!found.length && <li className="py-3 text-[13px] text-fg2">No library matches "{q}".</li>}
         </ul>
       )}
     </div>

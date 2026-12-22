@@ -25,7 +25,7 @@ export default function Folders({ libs }: { libs: LibNames }) {
   };
   const add = f ? a.saved.filter((id) => !f.libs.includes(id) && libs[id]) : [];
   return (
-    <Panel title="Folders" lead="A hearted library wins a close call in your agent's picks. A folder is private until you share its link.">
+    <Panel title="Folders" lead="A heart helps your agent choose between similar libraries. Folders stay private until you share a link.">
       <div className="grid gap-5 md:grid-cols-[220px_1fr]">
         <div>
           <form onSubmit={create} className="flex gap-1.5">

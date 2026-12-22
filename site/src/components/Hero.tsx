@@ -83,7 +83,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               </button>
             </h1>
             <p style={{ animation: "blur-in 600ms var(--ease-quart) 250ms backwards" }} className="mt-4 max-w-[52ch] text-center text-[15px] text-fg2">
-              Hand-picked UI libraries, each with a note on when to use it. Your coding agent reads the same notes through MCP.
+              Compare UI libraries and see when to use each one. Your coding agent can read the same notes through MCP.
             </p>
           </>
         )}
@@ -98,7 +98,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-              placeholder="ask anything, like “animated price” or “bottom sheet”"
+              placeholder="Try animated price or bottom sheet"
               className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg3 [&::-webkit-search-cancel-button]:hidden"
               autoComplete="off"
               aria-label="Search libraries"
@@ -183,7 +183,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               )}
             </>
           ) : (
-            <Empty title="No libraries fit that" body="Try the job in other words, like “toast” or “bottom sheet”. Search also finds looks and design resources by name.">
+            <Empty title="No libraries fit that" body="Try a task like toast or bottom sheet. You can also search by look or resource name.">
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={palette} data-sound="tap" className="press inline-flex h-10 items-center rounded-xl bg-fg px-4 text-[13.5px] font-semibold text-bg hover:opacity-90">Search looks and resources</button>
                 <a href="/browse" className="press inline-flex h-10 items-center rounded-xl px-4 text-[13.5px] font-semibold text-fg shadow-[inset_0_0_0_1px_var(--color-line2)] hover:bg-s2">Browse libraries</a>

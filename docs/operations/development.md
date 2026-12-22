@@ -18,11 +18,11 @@ pnpm probe http://localhost:1337
 pnpm flows http://localhost:1337
 ```
 
-Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. The signed-in flow skips unless you configure a
+Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. The signed-in flow requires a
 [sign-in provider](deploy.md#sign-in-providers) and `BETTER_AUTH_SECRET`.
 
 To fill local stats, run `curl "localhost:1337/api/dev/cron?batch=80"`.
-This contacts GitHub with your token and fetches npm stats.
+The local cron job uses your token to fetch GitHub stats. It also requests npm download counts.
 
 To connect Claude to this checkout, run
 `claude mcp add --transport http tastebase-dev http://localhost:1337/mcp`.

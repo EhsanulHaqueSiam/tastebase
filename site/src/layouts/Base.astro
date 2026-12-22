@@ -26,7 +26,7 @@ interface Props {
   shot?: string;
   crumbs?: [string, string][];
 }
-const { title = "tastebase", description = "Hand-picked UI libraries, with notes your coding agent uses to pick the right one.", ogType = "website", noindex = false, shot, crumbs } = Astro.props;
+const { title = "tastebase", description = "Compare UI libraries by task, framework and look. Get recommendations for your coding agent.", ogType = "website", noindex = false, shot, crumbs } = Astro.props;
 const path = Astro.url.pathname;
 const swap = { old: { name: "astroFadeOut", duration: "90ms", easing: "ease-in", fillMode: "both" }, new: { name: "astroFadeIn", duration: "160ms", easing: "cubic-bezier(0.23, 1, 0.32, 1)", fillMode: "both" } };
 const pageSwap: TransitionDirectionalAnimations = { forwards: swap, backwards: swap };
@@ -40,7 +40,7 @@ const graph = [
     "@id": `${ORIGIN}/#website`,
     url: `${ORIGIN}/`,
     name: "tastebase",
-    description: "Hand-picked UI libraries, with notes your coding agent uses to pick the right one.",
+    description: "Compare UI libraries by task, framework and look. Get recommendations for your coding agent.",
     potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${ORIGIN}/?q={search_term_string}` }, "query-input": "required name=search_term_string" },
   },
   { "@type": "Organization", "@id": `${ORIGIN}/#organization`, name: "tastebase", url: `${ORIGIN}/`, logo: `${ORIGIN}/apple-touch-icon.png`, sameAs: [REPO] },

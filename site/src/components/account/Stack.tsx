@@ -27,7 +27,7 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
     >
       {!a.keys.length && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-s1 px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--color-line2)]">
-          <p className="text-[13.5px]">No agent is signed in yet, so nothing follows this stack.</p>
+          <p className="text-[13.5px]">Connect an agent to use this stack in your projects.</p>
           <a href="#agents" className={`${btn} bg-fg text-bg shadow-none`}>Connect an agent</a>
         </div>
       )}
@@ -75,7 +75,7 @@ function Job({ row, libs, looks, open, onToggle }: { row: StackRow; libs: LibNam
       {open && (
         <ul id={panel} className="pb-2 max-sm:divide-y max-sm:divide-line">
           {all.map((o) => <Choice key={o.id} id={o.id} why={o.why} rising={o.rising} libs={libs} looks={looks} />)}
-          {!all.length && <li className="pb-2 text-[13px] text-fg2">Nothing we list runs on your framework for this job yet.</li>}
+          {!all.length && <li className="pb-2 text-[13px] text-fg2">No listed library handles this task in your framework.</li>}
         </ul>
       )}
     </li>

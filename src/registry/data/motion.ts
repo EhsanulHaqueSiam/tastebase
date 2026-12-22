@@ -1150,7 +1150,7 @@ export default [
   {
     id: "liquid-glass",
     name: "liquid-glass",
-    tagline: "A headless React lens that bends live DOM, with copy modes that refract in Safari and Firefox, not only Chrome.",
+    tagline: "A headless React lens that bends live DOM. Its copy modes support refraction in Chrome, Safari and Firefox.",
     kind: "glass",
     frameworks: ["react"],
     styling: "unstyled",

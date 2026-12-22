@@ -10,9 +10,9 @@ Preview runs PR code with CI credentials. Apply `preview` only to a trusted PR i
 repository. Find the URL in the PR comment. Removing the label or closing the PR destroys
 the preview.
 
-## From a laptop
+## Deploy from a local checkout
 
-CI and laptops share Alchemy state. Both `pnpm plan` and `pnpm run deploy` target production.
+Local deployments and CI share Alchemy state. Both `pnpm plan` and `pnpm run deploy` target production.
 Inspect the plan before applying it. Use `run` because pnpm has its own `deploy` command.
 
 ```sh
@@ -86,9 +86,8 @@ Allow two minutes for browser caches to expire.
 
 ## How users get updates
 
-CLI users can run `npx -y tastebase@latest`
-after publication. Users with a local skill copy must update it separately using the
-**Update** section in [llms.txt](https://tastebase.design/llms.txt).
+After publication, run `npx -y tastebase@latest` for the latest CLI. To update a local
+skill copy, follow **Update** in [llms.txt](https://tastebase.design/llms.txt).
 
 Check an open tab across a deploy. It may still reference scripts the new build removed.
 

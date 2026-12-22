@@ -31,7 +31,7 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
       <div class="bar enter" data-bar style="animation-delay: 80ms">
         <label class="field">
           <Search size={14} className="text-fg3" />
-          <input id="ask" type="search" placeholder="Search looks, like “clay” or “like linear”" autocomplete="off" spellcheck="false" aria-label="Search looks" />
+          <input id="ask" type="search" placeholder="Try clay or a style like Linear" autocomplete="off" spellcheck="false" aria-label="Search looks" />
           <span class="kbd max-sm:hidden">/</span>
         </label>
         <div class="tabs" role="group" aria-label="Family">
@@ -130,7 +130,7 @@ const data = JSON.stringify(Object.fromEntries(aesthetics.map((a) => [a.id, look
       all("[data-fam]").forEach((b) => b.tagName === "BUTTON" && b.setAttribute("aria-pressed", String(b.dataset.fam === st.fam)));
       for (const s of sections) s.hidden = !s.querySelector(".card:not([hidden])");
       empty.hidden = sections.some((s) => !s.hidden);
-      empty.textContent = st.q ? `No look matches “${st.q}”. Try a mood word like calm, loud or retro.` : `No ${st.ground} look here yet.`;
+      empty.textContent = st.q ? `No look matches "${st.q}". Try a mood word like calm, loud or retro.` : `No ${st.ground} look here yet.`;
       const top = list.getBoundingClientRect().top + scrollY - bar.offsetHeight - 56;
       if (scrollY > top) scrollTo({ top });
     }

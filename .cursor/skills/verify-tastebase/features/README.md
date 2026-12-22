@@ -4,10 +4,10 @@ Use the [launch and recorder instructions](../SKILL.md) first. These recipes ass
 
 | Feature | User paths | Expected proof |
 | --- | --- | --- |
-| [Advice](advice.md) | Signed-out HTTP MCP, stdio CLI and JSON API | A React pick and a constrained plan agree across surfaces |
+| [Advice](advice.md) | Signed-out HTTP MCP, stdio CLI and JSON API | The CLI, HTTP and JSON agree on the React pick and the plan with no new dependencies |
 | [Library details and trends](catalog.md) | Agent lookup, filtered weekly gains and the public stats feed | Correct library identity, framework and dated chart results |
 | [Browse and search](browse.md) | Desktop grid and sheet, phone detail page, search palette | Navigation, scroll and keyboard focus survive closing |
 | [Survey and hearts](survey.md) | Home taste deck, directory cards and detail recommendations | Progress, local persistence and sign-in boundaries |
 | [Stack and reviews](reviews.md) | Account tabs and a connected agent | A saved choice affects the next recommendation and appears in Activity |
 
-Run every path listed for a full feature claim. For narrower work name the exact paths proven. Read the corresponding `.out`, `.err` and `.exit` files. Check every expected flow name and width. Missing output, skips, blocked auth or missing seed data cannot count as passes. Capture UI evidence alongside the transcript. Update this index and its four-section recipes when routes, fixtures or controls change.
+Run every listed path before reporting full coverage. For a narrower check, name the paths you tested. Read the corresponding `.out`, `.err` and `.exit` files. Check every expected flow name and width. Report missing output, skipped checks, sign-in failures and missing test data separately. Capture UI evidence alongside the transcript. Update this index and its four-section recipes when routes, fixtures or controls change.

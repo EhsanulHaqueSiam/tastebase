@@ -19,7 +19,7 @@ export const prerender = true;
 const BRIEFS = [
   "iOS-feel habit tracker with a bottom sheet and animated stats",
   "dev-tool landing page like Resend with a shader hero",
-  "playful onboarding flow with confetti-level delight",
+  "playful onboarding flow with confetti at the end",
   "dense analytics dashboard with charts and a command menu",
 ];
 const libs = libraries;
@@ -32,7 +32,7 @@ const commands = ["Set up tastebase from https://tastebase.design/llms.txt"];
   <Hero client:load counts={{ libs: libs.length, resources: listedResources.length, looks: aesthetics.length }} />
   <div id="taste" hidden class="mx-auto w-full max-w-[632px] px-4">
     <div class="flex items-center gap-2 rounded-xl bg-s2 py-2 pr-2 pl-3.5 text-[13px] shadow-[inset_0_0_0_1px_var(--color-line2)]">
-      <p class="min-w-0 flex-1 text-fg2"><b class="font-semibold text-fg">Find your taste in 30 seconds.</b> <span class="max-sm:hidden">Swipe a few looks; your agent learns from it.</span></p>
+      <p class="min-w-0 flex-1 text-fg2"><b class="font-semibold text-fg">Which styles do you like?</b> <span class="max-sm:hidden">Save your favourites for your agent.</span></p>
       <button type="button" data-start class="press h-8 rounded-lg bg-s3 px-3 text-[13px] font-semibold text-fg shadow-[inset_0_0_0_1px_var(--color-line2)]">Start</button>
       <button type="button" aria-label="Dismiss" class="press grid size-8 place-items-center rounded-lg text-fg3 hover:text-fg">
         <svg viewBox="0 0 24 24" class="size-4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>

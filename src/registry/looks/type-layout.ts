@@ -107,7 +107,7 @@ export default [
     name: "Kinetic typography",
     family: "editorial",
     summary: "Type that moves as the main event: headlines split, slide, scale and scrub with scroll, like a film title sequence.",
-    vs: "Not oversized-type: the type performs, it does not just sit large. Not neon: motion carries the energy, not glow. Not scrollytelling: the words move, not a story of images and charts.",
+    vs: "Not oversized-type: letters move or change shape. Not neon: animate the type without a glow. Not scrollytelling: the words themselves carry the sequence.",
     swatch: { bg: "#0e0e0e", surface: "#171717", text: "#f5f5f5", accent: "#d4ff3a", radius: 0, font: "display", card: "border-bottom:1px solid #f5f5f5", layout: "kinetic" },
     signals: ["kinetic type", "kinetic typography", "moving type", "motion typography", "animated typography", "animated type", "type in motion", "title sequence"],
     picks: {
@@ -425,7 +425,7 @@ export default [
     name: "Blueprint",
     family: "technical",
     summary: "Technical drawing on the web: white linework and mono annotations on blueprint-blue graph paper, with dimension lines and title blocks.",
-    vs: "Not modular-grid: blue drawing paper and annotated linework, not a neutral content grid. Not technical: the drawing is the motif, not only mono details. Not ascii: vector lines, not characters.",
+    vs: "Not modular-grid: draw annotations on blue drafting paper. Not technical: build the layout around the drawing. Not ascii: draw lines with vectors.",
     swatch: { bg: "#123a6b", surface: "#174680", text: "#ffffff", accent: "#9fd3ff", radius: 0, font: "mono", card: "border:1px solid rgba(255,255,255,.5);background-image:linear-gradient(rgba(255,255,255,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.12) 1px,transparent 1px);background-size:16px 16px", layout: "drawing" },
     signals: ["blueprint", "technical drawing", "engineering drawing", "schematic", "graph paper", "cyanotype", "architectural drawing", "exploded view"],
     picks: {
@@ -548,7 +548,7 @@ export default [
     name: "Scrollytelling",
     family: "editorial",
     summary: "A story told by scrolling: a pinned visual that changes step by step while short text passes over it, as in data journalism and product pages.",
-    vs: "Not kinetic-typography: the visual and the story move, not only the words. Not magazine: one guided sequence, not a browsable spread. Not luxury: the scroll explains, it does not just set a mood.",
+    vs: "Not kinetic-typography: images or charts change as the story advances. Not magazine: readers follow a single sequence. Not luxury: each scroll step explains part of the story.",
     swatch: { bg: "#0f1115", surface: "#181b21", text: "#f2f2f2", accent: "#ffcc00", radius: 4, font: "sans", card: "border-left:3px solid #ffcc00", layout: "steps" },
     signals: ["scrollytelling", "scroll story", "scroll storytelling", "scroll-driven story", "scroll driven story", "sticky scroll", "pinned sections", "scroll theater", "data story", "visual essay"],
     picks: { scroll: ["scrollama", "lenis"], motion: ["gsap", "motion"], charts: ["visx"] },

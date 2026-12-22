@@ -63,7 +63,7 @@ export default function HomeFeatures({ categories, libraries, articles, sample }
           <Card href="/best" raise cls="flex h-[220px] flex-col justify-between pt-4 pl-4 md:h-[296px] md:pt-8 md:pl-8">
             <div>
               <Title>Our<br />writing</Title>
-              <p className="mt-2 pr-3 text-[12px] leading-tight font-medium text-fg2 md:text-[15px]">{articles} roundups and honest alternatives</p>
+              <p className="mt-2 pr-3 text-[12px] leading-tight font-medium text-fg2 md:text-[15px]">{articles} roundups and comparisons</p>
             </div>
             <Slide className="h-[80px] rounded-t-xl bg-s2 p-4 shadow-[inset_0_1px_0_var(--color-line2),inset_1px_0_0_var(--color-line2)] md:h-[100px]">
               <Bar className="h-3 w-3/4 bg-s3" />
