@@ -1,22 +1,28 @@
 // Browser benchmark: loads every kind of page cold on desktop and on a throttled phone, then clicks, types and switches
 // tabs the way a visitor does, and scores each 0-10 with Lighthouse's own scoring curves.
 //   pnpm bench https://tastebase-pr-54.ehsanulsiam.workers.dev            all pages, 3 runs each (median)
-//   pnpm bench http://localhost:1337 --runs 1 --only atlas,browse-gsap      a subset, fast
+//   pnpm bench local                                                      the copy `pnpm serve` runs, the dashboard signed in too
+//   pnpm bench local --runs 1 --jobs 4 --only atlas,dashboard-look        a subset, fast
 // Writes bench-results/<date>.json and prints a table. Exits 1 when any score is under --min (default 9.5).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { withChrome, type Tab } from "../src/cdp.ts";
+import { target } from "./target.ts";
 
 const args = process.argv.slice(2);
-const base = (args.find((a) => !a.startsWith("--")) ?? "http://localhost:1337").replace(/\/$/, "");
+const { base, cookie } = target(args);
 const flag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
 const runs = Number(flag("runs") ?? 3);
 const min = Number(flag("min") ?? 9.5);
+// Pages measured at once. They share this machine's cores, so more than one is for a quick look, never for the record.
+const jobs = Number(flag("jobs") ?? 1);
 const only = flag("only")?.split(",");
 
 // One page of each kind, plus the pages with the most behaviour. `live` marks a detail page whose preview panel must
 // show the real site (all three allow framing), so a fallback screenshot there is a failure.
 // `bare`: the page has no site shell by design (no header, palette or tab bar), so those steps are skipped.
-const pages: { name: string; path: string; live?: boolean; bare?: boolean }[] = [
+// `user`: opened signed in, as the local copy's busy account (scripts/busy-account.ts); skipped where there is none.
+// `controls`: what to click there instead of CONTROLS.
+const pages: { name: string; path: string; live?: boolean; bare?: boolean; user?: boolean; controls?: string }[] = [
   { name: "home", path: "/" },
   { name: "browse", path: "/browse" },
   { name: "browse-vaul", path: "/browse/vaul", live: true },
@@ -35,6 +41,8 @@ const pages: { name: string; path: string; live?: boolean; bare?: boolean }[] = 
   { name: "integrations", path: "/integrations" },
   { name: "match", path: "/match" },
   { name: "account", path: "/account" },
+  // Its shell is the account page's, so each panel is measured alone; the first one also clicks through all the others.
+  ...["connect", "look", "dislikes", "hearts", "folders", "requests", "data"].map((p, i) => ({ name: `dashboard-${p}`, path: `/account#${p}`, user: true, bare: true, controls: i ? undefined : "nav[aria-label=Account] a" })),
   { name: "about", path: "/about" },
   { name: "submit", path: "/submit" },
   { name: "contribute", path: "/contribute" },
@@ -43,7 +51,8 @@ const pages: { name: string; path: string; live?: boolean; bare?: boolean }[] = 
   { name: "terms", path: "/terms" },
   { name: "embed", path: "/embed/vaul", bare: true },
   { name: "not-found", path: "/no-such-page" },
-].filter((p) => !only || only.includes(p.name));
+].filter((p) => (!only || only.includes(p.name)) && (cookie || !("user" in p && p.user)));
+if (!cookie) console.log("no signed-in account here, so the dashboard is measured signed out only; `pnpm bench local` measures it signed in");
 
 // Lighthouse 12 scoring curves: [p10, median] per metric (score 0.9 at p10, 0.5 at the median), and the weights.
 const curves = {
@@ -174,6 +183,8 @@ const eventCount = (tab: Tab) => evaluate<number>(tab, "window.__bench.events.le
 // DOM changes since load, counted in the page: a click that leaves this number (and the URL) unchanged did nothing.
 const MUTATIONS = "(window.__muts ??= (new MutationObserver((l) => (window.__mutCount = (window.__mutCount ?? 0) + l.length)).observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true }), true)) && (window.__mutCount ?? 0) + (location.pathname + location.hash + location.search).length * 1e6";
 
+const CONTROLS = "nav.tabs a, .seg button, .rfilter button, [role=tab], [data-set-view], [data-set-free], main button[aria-pressed]";
+
 async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number], profile: "desktop" | "mobile"): Promise<Result> {
   const tab = await openTab();
   const mobile = profile === "mobile";
@@ -208,6 +219,12 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
       // request-level latency skips connection setup and slow start. Lighthouse's phone curves assume this network.
       await tab.send("Network.emulateNetworkConditions", { offline: false, latency: 562.5, downloadThroughput: (1474.56 * 1024) / 8, uploadThroughput: (675 * 1024) / 8 });
     }
+    if (page.user) {
+      const [name, value] = cookie!.split("=") as [string, string];
+      await tab.send("Network.setCookie", { name, value, url: base, httpOnly: true });
+      // The flag a sign-in leaves, without which no page asks who is signed in (site/src/lib/saved.ts).
+      await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.origin === ${JSON.stringify(base)}) localStorage.setItem("tastebase:account", "1")` });
+    }
     await tab.send("Page.navigate", { url: base + page.path });
     await networkIdle(() => inflight);
     await sleep(1500);
@@ -236,11 +253,12 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
       liveMs = p.liveAt ? round(p.liveAt, 0) : undefined;
       interactions.push({ name: `live preview shows the ${live === "screenshot" ? "screenshot" : "site"}`, inp: 0, ms: liveMs, note: live === "never loaded" ? "the live preview never loaded" : live === "screenshot" ? "showed the fallback screenshot, not the live site" : undefined });
     }
-    const controls = await evaluate<number>(tab, `document.querySelectorAll('nav.tabs a, .seg button, .rfilter button, [role=tab], [data-set-view], [data-set-free], main button[aria-pressed]').length`);
+    const controlsOf = page.controls ?? CONTROLS;
+    const controls = await evaluate<number>(tab, `document.querySelectorAll(${JSON.stringify(controlsOf)}).length`);
     for (let i = 0; i < Math.min(controls, 8); i++) {
       const before = await eventCount(tab);
       const mark = await evaluate<number>(tab, MUTATIONS);
-      const label = await tap("nav.tabs a, .seg button, .rfilter button, [role=tab], [data-set-view], [data-set-free], main button[aria-pressed]", i);
+      const label = await tap(controlsOf, i);
       if (label) {
         const inp = await slowestSince(tab, before);
         // Already-pressed controls (the default tab or sort) are allowed to do nothing; anything else must change the page.
@@ -311,8 +329,10 @@ await Promise.all(pages.map((p) => fetch(base + p.path).then((r) => r.arrayBuffe
 
 const results: Result[] = [];
 await withChrome(async (openTab) => {
-  for (const page of pages)
-    for (const profile of ["desktop", "mobile"] as const) {
+  const queue = pages.flatMap((page) => (["desktop", "mobile"] as const).map((profile) => ({ page, profile })));
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let next = queue.shift(); next; next = queue.shift()) {
+      const { page, profile } = next;
       const tries: Result[] = [];
       for (let r = 0; r < runs; r++) tries.push(await measure(openTab, page, profile));
       // Median run by load score; problems found in any run are kept.
@@ -330,6 +350,7 @@ await withChrome(async (openTab) => {
       const flags = [mid.overflow && "OVERFLOW", mid.consoleErrors.length && `${mid.consoleErrors.length} console errors`, mid.failed.length && `${mid.failed.length} failed requests`, mid.uncached.length && `${mid.uncached.length} assets not immutable`, mid.live && `preview ${mid.live}${mid.liveMs ? ` in ${mid.liveMs}ms` : ""}`].filter(Boolean).join(", ");
       console.log(`${page.name.padEnd(20)} ${profile.padEnd(7)} load ${mid.loadScore.toFixed(2).padStart(5)}  ui ${mid.interactionScore.toFixed(2).padStart(5)}  ttfb ${String(mid.ttfb).padStart(4)} fcp ${String(mid.fcp).padStart(5)} lcp ${String(mid.lcp).padStart(5)} tbt ${String(mid.tbt).padStart(4)} cls ${mid.cls.toFixed(3)}  ${String(mid.transferKB).padStart(5)}KB js ${String(mid.jsKB).padStart(4)}KB  inp ${Math.max(0, ...mid.interactions.map((i) => i.inp))}ms ${flags}`);
     }
+  }));
 });
 
 mkdirSync("bench-results", { recursive: true });

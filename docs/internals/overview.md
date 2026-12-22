@@ -119,7 +119,18 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
 - **`build.format: "file"`.** Directory output (`motion/index.html`) makes Cloudflare's asset layer redirect
   `/browse/motion` to `/browse/motion/`, an extra hop on every library link.
 
+- **Everything a request needs is loaded and warmed at startup** (`site/src/worker.ts`, `src/warm.ts`). Astro imports each
+  route on its first request, so module-level work in a route runs inside that request's 10ms of CPU, not at startup. The
+  Worker entry imports the MCP route itself, which brings the registry and better-auth, and then answers one call of each
+  kind in memory. Startup has its own limit (1 second of CPU). On a local production copy the first MCP call after a start
+  went from 110-516ms to 11-15ms.
+- **Engine caches are keyed by the registry's arrays and strings, not by library objects.** Merging stats makes new library
+  objects every minute, so a cache keyed by them starts empty again.
+
 ## Traps
+
+- Code that runs at Worker startup may not do I/O, set timers or draw random numbers. The MCP SDK's HTTP transport draws a
+  random id per request, so `src/warm.ts` talks to the server directly.
 
 - `alchemy dev` resolves relative `rootDir`/`main` against the wrong base, and Astro discovers its config from
   the working directory. Hence the absolute paths in `alchemy.run.ts` and `cd site` in `pnpm dev`.

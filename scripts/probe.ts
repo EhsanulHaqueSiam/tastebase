@@ -4,8 +4,10 @@
 // Exits non-zero on any failure, so CI uses it after deploys.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { target } from "./target.ts";
 
-const [base = "http://localhost:1337", ...flags] = process.argv.slice(2);
+const [at = "http://localhost:1337", ...flags] = process.argv.slice(2);
+const base = at === "local" ? target([at]).base : at; // not target() for every URL: CI probes prod after a deploy
 const quiet = flags.includes("--quiet");
 const tokens = (s: string) => Math.round(s.length / 4);
 let failed = 0;
@@ -13,6 +15,11 @@ const check = (ok: boolean, label: string, detail = "") => {
   if (!ok) failed++;
   if (!ok || !quiet) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `  ${detail}` : ""}`);
 };
+
+// A stage's first deploy answers 404 (Cloudflare error 1042) until its new workers.dev hostname is live, and it goes live
+// server by server: one answer proves nothing, so wait for ten in a row, a second apart.
+if (flags.includes("--wait"))
+  for (let ok = 0, end = Date.now() + 180_000; ok < 10 && Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) ok = (await fetch(`${base}/api/pick?q=toast`, { headers: { connection: "close" } }).then((r) => r.ok, () => false)) ? ok + 1 : 0;
 
 for (const [path, type] of [["/", "text/html"], ["/browse/vaul", "text/html"], ["/api/pick?q=toast", "application/json"], ["/shots/vaul.webp", "image/webp"]] as const) {
   const r = await fetch(base + path).catch((e: Error) => e);

@@ -75,6 +75,7 @@ export function shareCopies(): AstroIntegration {
         await mkdir(join(shots, String(THUMB)), { recursive: true });
         for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await thumb(join(shots, f)))));
         logger.info(`Wrote ${files.length} card-sized screenshots.`);
+        if (process.env.TB_LOCAL_BUILD) return; // pnpm serve: cards take most of a build and no perf tool reads them
         const fonts = [
           { name: "Inter", data: await font(400), weight: 400 as const },
           { name: "Inter", data: await font(600), weight: 600 as const },

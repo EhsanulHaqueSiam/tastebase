@@ -124,9 +124,15 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
   const fw = z.enum(frameworks).optional().describe("Only libraries for this framework");
   const lookArg = z.string().optional().describe("Look id (get looks lists them); detected from the brief when left out");
   const near = (id: string, ids: Iterable<string>) => [...ids].filter((k) => k.includes(id) || id.includes(k) || editDistance(k, id) <= 2).slice(0, 5);
+  // Agents pass a brand or a description where the id goes ("resend", "frosted-ios"). Refusing cost them a second call, and
+  // often a `get looks` between: when the words name a look, answer with it and say so.
+  const readLook = (id?: string): { look?: string; note?: string } | undefined => {
+    if (!id || lookById.has(id)) return { look: id };
+    const [first, ...rest] = detectLooks(looks, `${id}, like ${id}`).map((a) => a.id);
+    return first ? { look: first, note: `"${id}" is not a look id; read as ${first}${rest.length ? ` (or pass ${rest.slice(0, 2).join(" or ")})` : ""}\n` } : undefined;
+  };
   const unknownLook = (id: string) => {
-    // Looks whose signals the id names ("liquid-glass" -> glass), then ids spelled close to it.
-    const close = [...new Set([...detectLooks(looks, id).map((a) => a.id), ...near(id, lookById.keys())])].slice(0, 5);
+    const close = near(id, lookById.keys());
     return text(`Unknown look "${id}".${close.length ? ` Closest: ${close.join(", ")}.` : ""} get looks lists every id.`);
   };
   const reply = (t: string, look?: string) => text(withTasteNotes(all, taste, t, look));
@@ -142,7 +148,10 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ brief, framework, look }) => (look && !lookById.has(look) ? unknownLook(look) : text(planAnswer(all, looks, { brief, framework, look }, taste, onUse, libs))),
+    async ({ brief, framework, look }) => {
+      const read = readLook(look);
+      return read ? text((read.note ?? "") + planAnswer(all, looks, { brief, framework, look: read.look }, taste, onUse, libs)) : unknownLook(look!);
+    },
   );
 
   server.registerTool(
@@ -153,8 +162,9 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       annotations: { readOnlyHint: true },
     },
     async ({ need, framework, look: id }) => {
-      if (id && !lookById.has(id)) return unknownLook(id);
-      const { fits, pool, look, framework: fw, named } = tastedPick(all, looks, need, { framework, look: id }, taste, libs);
+      const read = readLook(id);
+      if (!read) return unknownLook(id!);
+      const { fits, pool, look, framework: fw, named } = tastedPick(all, looks, need, { framework, look: read.look }, taste, libs);
       const lookId = look?.id;
       fits.forEach((s) => onUse?.(s.lib.id));
       const parts = kitParts(pool, need, { framework: fw, look });
@@ -163,7 +173,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const own = parts.find((p) => said.includes(words(p.lib.name)) || said.includes(words(p.lib.id.replace(/-ui$/, ""))));
       const lead = own ? `Your kit ships it: ${own.lib.id} (${own.part}). Use that; the rest only if it falls short.\n` : "";
       const mine = !named && look ? `look: ${look.id} (the user's saved look; pass look to change)\n` : "";
-      return reply(mine + lead + formatPick(fits, fits.length ? [] : parts, fw), lookId);
+      return reply((read.note ?? "") + mine + lead + formatPick(fits, fits.length ? [] : parts, fw), lookId);
     },
   );
 

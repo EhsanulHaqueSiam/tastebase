@@ -1,16 +1,20 @@
 // Load test: many visitors at once walking the site, its JSON API and the hosted MCP, plus several CLI processes at
 // once over stdio. Reports p50/p95/p99 and errors per endpoint, and checks compression and cache headers.
 //   pnpm load https://tastebase-pr-54.ehsanulsiam.workers.dev                 40 users for 60s (about 4,000 requests)
-//   pnpm load http://localhost:1337 --users 10 --seconds 20 --cli 4
+//   pnpm load local --users 10 --seconds 20                                   the copy `pnpm serve` runs, signed-in routes too
 // Sized for the free plan: 100,000 Worker requests a day per account, so keep --users x --seconds modest and never
 // point it at prod. Exits 1 when any endpoint errors more than 0.5% or its p95 is over --p95 ms (default 800).
 import { spawn } from "node:child_process";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { target } from "./target.ts";
 
 const args = process.argv.slice(2);
-const base = (args.find((a) => !a.startsWith("--")) ?? "http://localhost:1337").replace(/\/$/, "");
+// `cookie` comes with the local copy only: its account is ours to write to. A key (local, or TASTEBASE_KEY) only reads.
+const { base, cookie, key } = target(args);
 const flag = (name: string, d: number) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : d; };
 const users = flag("users", 40), seconds = flag("seconds", 60), cliProcs = flag("cli", 6), p95Max = flag("p95", 800);
-if (/tastebase\.ehsanulsiam\.workers\.dev$/.test(new URL(base).host) && !args.includes("--prod")) throw new Error("Refusing to load-test prod; pass --prod if you really mean it.");
 
 const ids = ["vaul", "sonner", "gsap", "shadcn-ui", "recharts", "motion", "lucide", "tiptap", "mantine", "radix-ui"];
 const queries = ["toast", "bottom sheet", "date picker", "pricing table", "command menu", "charts dashboard", "glass card", "data grid"];
@@ -27,7 +31,9 @@ const mcpError = (body: string) => {
     return "not JSON-RPC";
   }
 };
-const mcp = (body: object) => fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(process.env.TASTEBASE_KEY ? { authorization: `Bearer ${process.env.TASTEBASE_KEY}` } : {}) }, body: JSON.stringify(body) });
+const mcp = (body: object, as?: string) => fetch(`${base}/mcp`, { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(as && { authorization: `Bearer ${as}` }) }, body: JSON.stringify(body) });
+const tool = (name: string, args: () => object, as?: string): Step => ({ name: `MCP ${name}${as ? " + key" : ""}`, check: mcpError, run: () => mcp({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args() } }, as) });
+const signedIn = (method: string, path: string, body?: () => object): Step => ({ name: `${method} ${path}`, run: () => fetch(`${base}${path}`, { method, headers: { cookie: cookie!, origin: base, ...(body && { "content-type": "application/json" }) }, body: body && JSON.stringify(body()) }) });
 const steps: Step[] = [
   { name: "GET /", run: () => fetch(`${base}/`) },
   { name: "GET /browse/<id>", run: () => fetch(`${base}/browse/${any(ids)}`) },
@@ -41,8 +47,22 @@ const steps: Step[] = [
   // Every page view sends this; the Worker only counts same-origin posts. Previews write to the dev dataset, not prod's.
   { name: "POST /api/hit", run: () => fetch(`${base}/api/hit`, { method: "POST", headers: { origin: base } }) },
   { name: "MCP initialize", check: mcpError, run: () => mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tastebase-load", version: "0" } } }) },
-  { name: "MCP pick", check: mcpError, run: () => mcp({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "pick", arguments: { need: any(queries) } } }) },
-  { name: "MCP plan", check: mcpError, run: () => mcp({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "plan", arguments: { brief: any(briefs) } } }) },
+  tool("pick", () => ({ need: any(queries) })),
+  tool("plan", () => ({ brief: any(briefs) })),
+  tool("get", () => ({ id: any(ids) })),
+  tool("trending", () => ({})),
+  ...(key ? [tool("pick", () => ({ need: any(queries) }), key), tool("plan", () => ({ brief: any(briefs) }), key)] : []),
+  // The dashboard: opening it, its preview, and the writes a person makes from cards and panels.
+  ...(cookie
+    ? [
+        signedIn("GET", "/api/me"),
+        signedIn("GET", "/api/requests"),
+        signedIn("POST", "/api/try", () => ({ brief: any(briefs), mine: true })),
+        signedIn("POST", "/api/saved", () => ({ lib: any(ids), on: Math.random() < 0.5 })),
+        signedIn("POST", "/api/hidden", () => ({ item: "nes-css", on: Math.random() < 0.5 })),
+        signedIn("POST", "/api/prefs", () => ({ look: any(["minimal", "apple", null]), framework: "react" })),
+      ]
+    : []),
 ];
 
 const times = new Map<string, number[]>(), errors = new Map<string, string[]>();
@@ -85,10 +105,13 @@ const visitor = async () => {
 };
 
 // CLI users: several `tastebase` stdio servers running for the whole test, as agents keep them: each starts, then
-// keeps asking for plans, picks and entries with the same think time as the visitors, every answer timed.
+// keeps asking for plans, picks and entries with the same think time as the visitors, every answer timed. They run signed
+// out, with an empty config folder: with a key saved on this machine they would relay every call to production.
+const cliConfig = mkdtempSync(join(tmpdir(), "tastebase-load-"));
+const { TASTEBASE_KEY: _, ...cliEnv } = process.env;
 const cliUser = async (i: number) => {
   const t0 = performance.now();
-  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"] });
+  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"], env: { ...cliEnv, XDG_CONFIG_HOME: cliConfig } });
   const pending = new Map<number, (msg: { result?: { content?: { text?: string }[] }; error?: { message: string } }) => void>();
   let buf = "", id = 0;
   proc.stdout.on("data", (d) => {
@@ -130,6 +153,7 @@ const cliUser = async (i: number) => {
 console.log(`${users} visitors for ${seconds}s against ${base}, and ${cliProcs} CLI processes at once`);
 const t0 = Date.now();
 await Promise.all([...Array.from({ length: users }, visitor), ...Array.from({ length: cliProcs }, (_, i) => cliUser(i))]);
+rmSync(cliConfig, { recursive: true, force: true });
 const total = [...times.values()].reduce((s, xs) => s + xs.length, 0);
 
 let bad = 0;

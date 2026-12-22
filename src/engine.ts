@@ -70,12 +70,14 @@ const matched = ({ ws, all }: Job, text: string, shared = overlap(all, text)) =>
   return Math.min(n, shared);
 };
 // A use case without what it rules out: "projects that avoid Tailwind entirely" is no reason for a Tailwind brief.
-const uses = new WeakMap<Library, string[]>();
-const usesOf = (l: Library) => uses.get(l) ?? uses.set(l, l.useFor.map((u) => negations(u).want)).get(l)!;
+// Keyed by the registry's own arrays, not the library: merging stats makes new library objects every minute
+// (server.ts), and a cache keyed by those started empty on every first request, after the Worker's warm-up too.
+const uses = new WeakMap<string[], string[]>();
+const usesOf = (l: Library) => uses.get(l.useFor) ?? uses.set(l.useFor, l.useFor.map((u) => negations(u).want)).get(l.useFor)!;
 // The situation each avoid line describes: the text before its colon, not the alternative it names.
-const situations = new WeakMap<Library, string[]>();
+const situations = new WeakMap<string[], string[]>();
 // Negated words describe what the situation lacks ("no Tailwind in the stack"), so a brief that says Tailwind is no match.
-const situationsOf = (l: Library) => situations.get(l) ?? situations.set(l, l.avoidWhen.map((a) => negations(a.split(":")[0]!).want)).get(l)!;
+const situationsOf = (l: Library) => situations.get(l.avoidWhen) ?? situations.set(l.avoidWhen, l.avoidWhen.map((a) => negations(a.split(":")[0]!).want)).get(l.avoidWhen)!;
 /** How closely a library's own avoidWhen describes the job (counted from `least` words), and the line that does when
  * it shares 2+ words. */
 function avoidance(l: Library, job: Job, least = 2) {
@@ -171,10 +173,10 @@ const names = (said: string[], text: string) => {
 const namesIn = (said: string[], l: Library, parts = false) =>
   names(said, l.tagline) || l.useFor.some((u) => names(said, u)) || (parts && !!l.parts && names(said, l.parts.free.join(" ")));
 // A library's id and name as `words`, built once.
-const ids = new WeakMap<Library, { name: string; id: string }>();
+const ids = new WeakMap<string[], { name: string; id: string }>();
 const idsOf = (l: Library) => {
-  let t = ids.get(l);
-  if (!t) ids.set(l, (t = { name: words(l.name), id: words(l.id) }));
+  let t = ids.get(l.useFor);
+  if (!t) ids.set(l.useFor, (t = { name: words(l.name), id: words(l.id) }));
   return t;
 };
 

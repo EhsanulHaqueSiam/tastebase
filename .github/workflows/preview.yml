@@ -55,7 +55,7 @@ jobs:
           AUTH_GOOGLE_SECRET: ${{ secrets.AUTH_GOOGLE_SECRET }}
           AUTH_X_ID: ${{ secrets.AUTH_X_ID }}
           AUTH_X_SECRET: ${{ secrets.AUTH_X_SECRET }}
-      - run: pnpm probe "${{ steps.deploy.outputs.url }}" --quiet
+      - run: pnpm probe "${{ steps.deploy.outputs.url }}" --quiet --wait
       - name: Comment the URL
         env:
           GH_TOKEN: ${{ github.token }}

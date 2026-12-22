@@ -7,9 +7,11 @@
 // it also signs up a throwaway user and checks the account (hearts, folders, hiding, the agent key). Each flow runs in a
 // fresh profile. Point it at `pnpm dev` or a preview stage, never prod.
 import { withChrome, type Tab } from "../src/cdp.ts";
+import { target } from "./target.ts";
 
-const [base, ...only] = process.argv.slice(2);
-if (!base) throw new Error("usage: pnpm flows <url> [flow ...]");
+const [at, ...only] = process.argv.slice(2);
+if (!at) throw new Error("usage: pnpm flows <url, or local> [flow ...]");
+const { base } = target([at]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Size = { w: number; h: number; phone?: boolean };
@@ -304,6 +306,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void>][]> = {
       const me = <T>(field: string) => p.js<T>(`fetch("/api/me").then((r) => r.json()).then((m) => m.${field})`);
       const up = await p.js<number>(`fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "flows-" + Date.now() + "@example.test", password: "flows-password-1", name: "Flows" }) }).then((r) => r.status)`);
       if (up === 404) return console.log("      signed-in: skipped, this .env has no sign-in provider"); // auth() is off without one
+      if (up === 400) return console.log("      signed-in: skipped, a production build has no email sign-up"); // the copy pnpm serve runs
       expect(up === 200, `sign-up answered ${up}`);
       await p.js(`localStorage.setItem("tastebase:account", "1")`); // what signIn() sets before the provider's page
       await p.go("/browse/ark-ui"); // "Try these" cards carry heart, folder and hide

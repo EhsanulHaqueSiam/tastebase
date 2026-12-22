@@ -76,6 +76,9 @@ belongs to that look ("material design 3" is Material You, not Material Design).
 "bottom sheet for filters" stay on the default `minimal`, flagged as defaulted. A style adds its family's score when
 it matched itself, and wins ties.
 
+A look id an agent made up (`resend`, `frosted-ios`) is read as the look its words name, and the answer says so; refusing
+it cost a second call. One that names no look gets the closest ids. The `taste` tool still refuses: it saves.
+
 ## Plan
 
 1. **Base kit first.** A kit or primitives library the brief names ("we use mantine", "on shadcn", "antd" through
@@ -141,8 +144,7 @@ picks with "done when every package above is imported where its part is". A judg
 1¢ each) took the share of picks builders used from 46% to 98% on the design briefs, and 96% on six briefs it was
 not tuned on.
 
-Registry text is parsed once per Worker (`parsed` cache): the first plan in an isolate costs about 7ms, later ones
-under 1ms.
+Registry text is parsed once per Worker (`parsed` cache), at startup (`src/warm.ts`), so no request pays for it.
 
 `src/engine.test.ts` pins the picks that matter: golden briefs across looks and frameworks, single jobs for `pick`,
 site types, the rows the engine still gets wrong (`miss`), and a snapshot of every pick. When a change moves one, say
