@@ -3,12 +3,12 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
 import { z } from "zod";
-import { detectFramework, detectLooks, kitParts, negations, pick, plan, stillWanted, words } from "./engine.ts";
+import { detectFramework, detectLooks, kitParts, negations, pick, plan, planLook, stillWanted, words, type Plan, type Scored } from "./engine.ts";
 import { formatIntegrations, formatLibrary, formatLook, formatLooks, formatPick, formatPlan, formatResources, formatSite, formatTrending, SITE } from "./format.ts";
 import { siteTypes } from "./registry/index.ts";
 import { agentResourceKinds, isResourceKind, resources } from "./registry/resources.ts";
 import { frameworks, kinds, type Aesthetic, type Framework, type Library } from "./registry/schema.ts";
-import { partOf, partSlug, tasteActions, without, type Taste, type TasteAction } from "./taste.ts";
+import { partOf, partSlug, tasteActions, used, without, type Taste, type TasteAction } from "./taste.ts";
 
 export type { Taste } from "./taste.ts";
 
@@ -81,21 +81,30 @@ export function tasteNotes(all: Library[], taste: Taste | undefined, t: string, 
 
 const withTasteNotes = (all: Library[], taste: Taste | undefined, t: string, look?: string) => [t, ...tasteNotes(all, taste, t, look)].join("\n");
 
+/** A pick with what the user said about it: their pick and why, or their condition as something to be careful of. */
+function withVerdict(s: Scored, taste?: Taste): Scored {
+  const v = taste?.verdicts?.get(s.lib.id);
+  if (!v || s.why === "named in the brief") return s;
+  if (v.verdict === "use") return { ...s, why: `the user's pick${v.reason ? `: ${v.reason}` : ""}` };
+  return v.reason ? { ...s, caution: `the user says: ${v.reason}${s.caution ? `; ${s.caution}` : ""}` } : s;
+}
+
 /** A brief's plan under a user's taste: what they hid never appears, what they marked off the plan's look leaves it,
  *  hearts lead close calls, and their saved look and framework stand in where the call and brief name none. `look`
  *  must be a known id. `libs`: `all` without what the user hid, when the caller has it already. */
-export function tastedPlan(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, libs = without(all, taste?.hide)) {
-  const opts = { framework: args.framework, look: args.look, like: taste?.like, prefer: taste };
-  const first = plan(libs, looks, args.brief, opts);
-  // Off-look marks hold only under their look, which the first plan settles.
-  const off = taste?.offLook?.get(first.look.id);
-  return off?.size ? plan(without(libs, off), looks, args.brief, opts) : first;
+export function tastedPlan(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, libs = without(all, taste?.hide)): Plan {
+  const opts = { framework: args.framework, look: args.look, like: taste?.like, use: used(taste), prefer: taste };
+  // Off-look marks hold only under their look, so that is settled first.
+  const off = taste?.offLook?.size ? taste.offLook.get(planLook(libs, looks, args.brief, opts).look.id) : undefined;
+  const p = plan(off ? without(libs, off) : libs, looks, args.brief, opts);
+  return taste?.verdicts?.size ? { ...p, items: p.items.map((i) => ({ ...i, pick: i.pick && withVerdict(i.pick, taste) })) } : p;
 }
 
 /** The `plan` tool's answer, as the agent reads it; the site's "try your agent" shows the same text. */
 export function planAnswer(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, onUse?: (id: string) => void, libs = without(all, taste?.hide)) {
   const p = tastedPlan(all, looks, args, taste, libs);
   p.items.forEach((i) => i.pick && onUse?.(i.pick.lib.id));
+  taste?.log?.({ tool: "plan", ask: args.brief, look: p.look.id, picks: [...new Set(p.items.flatMap((i) => i.pick?.lib.id ?? []))] });
   return withTasteNotes(all, taste, formatPlan(p), p.look.id);
 }
 
@@ -110,7 +119,8 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
   const framework = args.framework ?? detectFramework(negations(need).want) ?? saved.framework ?? "react";
   const off = taste?.offLook?.get(look?.id ?? "");
   const pool = off ? without(libs, off) : libs;
-  return { fits: pick(pool, need, { framework, look, like: taste?.like, limit: args.limit }), pool, look, framework, named: !!named };
+  const fits = pick(pool, need, { framework, look, like: taste?.like, use: used(taste), limit: args.limit }).map((s) => withVerdict(s, taste));
+  return { fits, pool, look, framework, named: !!named };
 }
 
 /** `onUse` hears each library an agent reads (`get`) or is offered (`plan`, `pick`); the hosted server counts them.
@@ -167,6 +177,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const { fits, pool, look, framework: fw, named } = tastedPick(all, looks, need, { framework, look: read.look }, taste, libs);
       const lookId = look?.id;
       fits.forEach((s) => onUse?.(s.lib.id));
+      taste?.log?.({ tool: "pick", ask: need, look: lookId, picks: fits.map((s) => s.lib.id) });
       const parts = kitParts(pool, need, { framework: fw, look });
       // The project wins: a kit the job names that ships the part ("date picker, we use shadcn") answers first.
       const said = words(need);

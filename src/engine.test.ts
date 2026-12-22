@@ -260,6 +260,24 @@ test("a hearted library wins a close call, never a clear one", () => {
   assert.equal(like("carousel", "swiper"), "embla-carousel");
 });
 
+test("what a user says to use leads the jobs it fits, and gives way to the brief", () => {
+  const use = (...ids: string[]) => new Set(ids);
+  const with_ = (brief: string, ids: string[], look?: string) => Object.fromEntries(plan(libraries, aesthetics, brief, { use: use(...ids), look }).items.map((i) => [i.kind, i.pick?.lib.id]));
+  assert.equal(pick(libraries, "charts", { use: use("visx") })[0]!.lib.id, "visx");
+  assert.equal(with_("dashboard with charts", ["visx"]).charts, "visx");
+  assert.equal(with_("dashboard with charts", ["phosphor"]).icons, "phosphor"); // a slot the brief never names
+  assert.equal(with_("dashboard with charts", ["mantine"])["component-kit"], "mantine");
+  assert.equal(with_("AI chat app with tool calls", ["shadcn-ui"])["agent-ui"], "ai-elements"); // a base kit is used as the base
+  // Never where it does not fit: Sonner is no confetti, a chart library no toast.
+  assert.equal(with_("playful quiz with confetti", ["sonner"]).feedback, "canvas-confetti");
+  assert.equal(pick(libraries, "toast", { use: use("visx") })[0]!.lib.id, "sonner");
+  // The brief's own library, kit or look comes first.
+  assert.equal(with_("dashboard with charts, we use recharts", ["visx"]).charts, "recharts");
+  assert.equal(with_("admin panel, we use mantine", ["shadcn-ui"])["component-kit"], "mantine");
+  assert.equal(with_("windows 95 style fan site", ["shadcn-ui"])["component-kit"], "98-css");
+  assert.equal(plan(libraries, aesthetics, "nuxt dashboard with charts", { use: use("visx", "shadcn-ui") }).items.every((i) => !i.pick || i.pick.lib.frameworks.includes("vue")), true);
+});
+
 test("single jobs land on the specialist, or on nothing", () => {
   for (const [need, best, never = [], part] of JOBS) {
     const ids = pick(libraries, need).map((s) => s.lib.id);

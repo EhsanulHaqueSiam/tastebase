@@ -1,7 +1,7 @@
 import type { Framework } from "../../../src/registry/schema.ts";
-import type { TasteAction } from "../../../src/taste.ts";
+import type { Answer, Taste, TasteAction, Verdict } from "../../../src/taste.ts";
 
-// Server-only: hearts, folders, hidden items, off-look marks, agent keys, site requests and editor's picks in D1 (tables in migrations/). Plain SQL
+// Server-only: hearts, folders, reviews, agent activity, agent keys, site requests and editor's picks in D1 (tables in migrations/). Plain SQL
 // over the D1 binding so
 // tests can run it on node:sqlite. Every write is scoped to the signed-in user; callers validate lib ids first.
 
@@ -10,9 +10,12 @@ export type Folder = { id: string; name: string; public: boolean; libs: string[]
 export type Prefs = { look: string | null; framework: Framework | null };
 /** One agent key as the account lists it: never the key itself, only its last 4 characters. */
 export type AgentKey = { id: string; name: string; last4: string; createdAt: number };
-/** What the browser holds for a signed-in user: GET /api/me. `keys`: their agent keys, oldest first. `offLook`: items
- *  left out under one look only. */
-export type AccountData = { saved: string[]; folders: Folder[]; hidden: string[]; offLook: { item: string; look: string }[]; keys: AgentKey[] } & Prefs;
+/** What a user decided about one item. `look`: '' everywhere, or the one look a "never" holds under. `by`: the agent that
+ *  saved it, '' for the user. */
+export type Review = { item: string; look: string; verdict: Verdict["verdict"] | "never"; reason: string; by: string; createdAt: number };
+/** What the browser holds for a signed-in user: GET /api/me. `keys`: their agent keys, oldest first. `reviews`: newest
+ *  first. `log`: whether their agents' answers are kept. */
+export type AccountData = { saved: string[]; folders: Folder[]; reviews: Review[]; keys: AgentKey[]; log: boolean } & Prefs;
 /** A folder as /f/<id> shows it: whose it is, and whether the viewer may edit it. */
 export type SharedFolder = Folder & { owner: { name: string; image: string | null }; mine: boolean };
 
@@ -24,23 +27,22 @@ const FOLDER_COLS = `f.id, f.name, f.public, (select group_concat(lib, ',') from
 export const MAX_FOLDERS = 100;
 
 export async function loadAccount(db: D1Database, userId: string): Promise<AccountData> {
-  const [saved, folders, hidden, offLook, keys, pref] = await db.batch([
+  const [saved, folders, reviews, keys, pref] = await db.batch([
     db.prepare(`select lib from saved where userId = ? order by createdAt, rowid`).bind(userId),
     db.prepare(`select ${FOLDER_COLS} from folder f where f.userId = ? order by f.createdAt, f.id`).bind(userId),
-    db.prepare(`select item from hidden where userId = ? order by createdAt, rowid`).bind(userId),
-    db.prepare(`select item, look from off_look where userId = ? order by createdAt, rowid`).bind(userId),
+    db.prepare(`select item, look, verdict, reason, by, createdAt from review where userId = ? order by createdAt desc, rowid desc`).bind(userId),
     db.prepare(`select id, name, last4, createdAt from agent_key where userId = ? order by createdAt, rowid`).bind(userId),
-    db.prepare(`select look, framework from pref where userId = ?`).bind(userId),
+    db.prepare(`select look, framework, log from pref where userId = ?`).bind(userId),
   ]);
-  const p = pref!.results[0] as Prefs | undefined;
+  const p = pref!.results[0] as (Prefs & { log: number }) | undefined;
   return {
     saved: (saved!.results as { lib: string }[]).map((r) => r.lib),
     folders: (folders!.results as Row[]).map(toFolder),
-    hidden: (hidden!.results as { item: string }[]).map((r) => r.item),
-    offLook: (offLook!.results as { item: string; look: string }[]).map(({ item, look }) => ({ item, look })),
+    reviews: (reviews!.results as Review[]).map((r) => ({ ...r })),
     keys: (keys!.results as AgentKey[]).map(({ id, name, last4, createdAt }) => ({ id, name, last4, createdAt })),
     look: p?.look ?? null,
     framework: p?.framework ?? null,
+    log: !!p?.log,
   };
 }
 
@@ -52,12 +54,14 @@ export async function setPrefs(db: D1Database, userId: string, { look, framework
     .run();
 }
 
-/** Leaves one item out under one look, or brings it back there. Its marks under other looks stay. */
-export async function setOffLook(db: D1Database, userId: string, item: string, look: string, on: boolean) {
-  await (on
-    ? db.prepare(`insert or ignore into off_look (userId, item, look, createdAt) values (?, ?, ?, ?)`).bind(userId, item, look, Date.now())
-    : db.prepare(`delete from off_look where userId = ? and item = ? and look = ?`).bind(userId, item, look)
-  ).run();
+export const MAX_REASON = 140;
+
+/** Sets what the user decided about one item (under one look, for a "never"), or forgets it when `verdict` is null. A
+ *  decision that holds everywhere replaces the item's marks for single looks; a mark for one look replaces only a "never"
+ *  everywhere, so "use it, but not in this look" holds. */
+export async function setReview(db: D1Database, userId: string, { item, look = "", verdict, reason = "", by = "" }: { item: string; look?: string; verdict: Review["verdict"] | null; reason?: string; by?: string }) {
+  const clear = look ? db.prepare(`delete from review where userId = ? and item = ? and (look = ? or (look = '' and verdict = 'never'))`).bind(userId, item, look) : db.prepare(`delete from review where userId = ? and item = ?`).bind(userId, item);
+  await db.batch([clear, ...(verdict ? [db.prepare(`insert into review (userId, item, look, verdict, reason, by, createdAt) values (?, ?, ?, ?, ?, ?, ?)`).bind(userId, item, look, verdict, reason.slice(0, MAX_REASON), by, Date.now())] : [])]);
 }
 
 /** Signs one agent out: that key stops working, the user's other keys keep working. */
@@ -68,14 +72,6 @@ export async function deleteAgentKey(db: D1Database, userId: string, id: string)
 /** Signs out the agent holding this key (`tastebase logout`). */
 export async function deleteKey(db: D1Database, key: string) {
   await db.prepare(`delete from agent_key where hash = ?`).bind(await sha256(key)).run();
-}
-
-/** Hide or unhide one library or resource from the user's agent. */
-export async function setHidden(db: D1Database, userId: string, item: string, on: boolean) {
-  await (on
-    ? db.prepare(`insert or ignore into hidden (userId, item, createdAt) values (?, ?, ?)`).bind(userId, item, Date.now())
-    : db.prepare(`delete from hidden where userId = ? and item = ?`).bind(userId, item)
-  ).run();
 }
 
 const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -137,47 +133,81 @@ export async function keyOwner(db: D1Database, key: string) {
   return (await db.prepare(`select u.name from agent_key k join user u on u.id = k.userId where k.hash = ?`).bind(await sha256(key)).first<{ name: string }>()) ?? undefined;
 }
 
-// Everything a user's taste holds, for one owner row `o` (with a userId column), in one read.
-const TASTE = `select o.userId, (select group_concat(item, ',') from hidden h where h.userId = o.userId) as hide, (select group_concat(lib, ',') from saved s where s.userId = o.userId) as "like", (select group_concat(look || ' ' || item, ',') from off_look f where f.userId = o.userId) as off, p.look, p.framework from`;
-type TasteRow = { userId: string; hide: string | null; like: string | null; off: string | null } & Prefs;
+// Everything a user's taste holds, for one owner row `o` (with a userId column), in one read. Reviews are JSON: a reason
+// can hold any separator.
+const TASTE = `select o.userId, (select json_group_array(json_array(item, look, verdict, reason)) from (select * from review r where r.userId = o.userId order by r.createdAt desc, r.rowid desc)) as reviews, (select group_concat(lib, ',') from saved s where s.userId = o.userId) as "like", p.look, p.framework, p.log`;
+type TasteRow = { userId: string; reviews: string; like: string | null; log: number | null; name?: string } & Prefs;
 
 function toTaste(row: TasteRow | null) {
   if (!row) return undefined;
-  const ids = (v: string | null) => new Set(v ? v.split(",") : []);
-  const offLook = new Map<string, Set<string>>();
-  for (const pair of ids(row.off)) {
-    const [look = "", item = ""] = pair.split(" ");
-    offLook.set(look, (offLook.get(look) ?? new Set()).add(item));
+  const hide = new Set<string>(), offLook = new Map<string, Set<string>>(), verdicts = new Map<string, Verdict>();
+  for (const [item, look, verdict, reason] of JSON.parse(row.reviews) as [string, string, Review["verdict"], string][]) {
+    if (verdict !== "never") verdicts.set(item, { verdict, reason });
+    else if (look) offLook.set(look, (offLook.get(look) ?? new Set()).add(item));
+    else hide.add(item);
   }
-  return { userId: row.userId, hide: ids(row.hide), like: ids(row.like), offLook, look: row.look ?? undefined, framework: row.framework ?? undefined };
+  return { userId: row.userId, agent: row.name ?? "", keepsLog: !!row.log, hide, like: new Set(row.like ? row.like.split(",") : []), offLook, verdicts, look: row.look ?? undefined, framework: row.framework ?? undefined } satisfies Taste & Record<string, unknown>;
 }
 
-/** Who owns an agent key and their taste: what they hid, hearted and marked off-look (look id -> items), and their
- *  default look and framework, in one read; undefined for an unknown key. */
+/** Who owns an agent key and their taste: their reviews and hearts, and their default look and framework, in one read;
+ *  undefined for an unknown key. `agent`: the key's name. `keepsLog`: they asked to keep their agents' answers. */
 export async function tasteForKey(db: D1Database, key: string) {
-  return toTaste(await db.prepare(`${TASTE} agent_key o left join pref p on p.userId = o.userId where o.hash = ?`).bind(await sha256(key)).first<TasteRow>());
+  return toTaste(await db.prepare(`${TASTE}, o.name from agent_key o left join pref p on p.userId = o.userId where o.hash = ?`).bind(await sha256(key)).first<TasteRow>());
 }
 
-/** The same taste for a signed-in user (the site's "try your agent"), key or not. */
+/** The same taste for a signed-in user (their stack, "try your agent"), key or not. */
 export async function tasteForUser(db: D1Database, userId: string) {
-  return toTaste(await db.prepare(`${TASTE} (select id as userId from user where id = ?) o left join pref p on p.userId = o.userId`).bind(userId).first<TasteRow>());
+  return toTaste(await db.prepare(`${TASTE} from (select id as userId from user where id = ?) o left join pref p on p.userId = o.userId`).bind(userId).first<TasteRow>());
 }
 
-/** One `taste` tool call for a key's owner; the tool has validated the id and look. Undo clears the item's hide, heart
- *  and off-look marks. */
-export async function saveTaste(db: D1Database, userId: string, item: string, action: TasteAction, look?: string) {
+/** One answer an agent got, as its owner sees it. */
+export type Activity = { id: string; agent: string; tool: Answer["tool"]; ask: string; look: string | null; picks: string[]; createdAt: number };
+const KEEP_MS = 30 * 86_400_000;
+// D1's free plan writes 100,000 rows a day for everyone; one runaway agent must not spend them.
+export const MAX_ACTIVITY_A_DAY = 200;
+
+/** Keeps one answer. Callers check `keepsLog` first; it is checked again here, so turning the log off always wins. */
+export async function logActivity(db: D1Database, userId: string, agent: string, { tool, ask, look, picks }: Answer) {
+  const now = Date.now();
+  await db
+    .prepare(`insert into activity (id, userId, agent, tool, ask, look, picks, createdAt) select ?, ?, ?, ?, ?, ?, ?, ? where exists (select 1 from pref where userId = ? and log = 1) and (select count(*) from activity where userId = ? and createdAt > ?) < ?`)
+    .bind(newId(), userId, agent, tool, ask.slice(0, 300), look ?? null, picks.join(","), now, userId, userId, now - 86_400_000, MAX_ACTIVITY_A_DAY)
+    .run();
+}
+
+/** The user's kept answers, newest first; never one past its 30 days, even before the cron deletes it. */
+export async function listActivity(db: D1Database, userId: string): Promise<Activity[]> {
+  const { results } = await db.prepare(`select id, agent, tool, ask, look, picks, createdAt from activity where userId = ? and createdAt > ? order by createdAt desc, rowid desc limit 100`).bind(userId, Date.now() - KEEP_MS).all<Omit<Activity, "picks"> & { picks: string }>();
+  return results.map((r) => ({ ...r, picks: r.picks ? r.picks.split(",") : [] }));
+}
+
+/** Turns the log on or off. Off deletes what it kept. */
+export async function setLog(db: D1Database, userId: string, on: boolean) {
+  await db.batch([
+    db.prepare(`insert into pref (userId, log, updatedAt) values (?, ?, ?) on conflict (userId) do update set log = excluded.log, updatedAt = excluded.updatedAt`).bind(userId, on ? 1 : 0, Date.now()),
+    ...(on ? [] : [db.prepare(`delete from activity where userId = ?`).bind(userId)]),
+  ]);
+}
+
+/** Deletes every answer past its 30 days (the hourly cron). */
+export const dropOldActivity = (db: D1Database) => db.prepare(`delete from activity where createdAt < ?`).bind(Date.now() - KEEP_MS).run();
+
+/** One `taste` tool call for a key's owner, by the agent `by`; the tool has validated the id and look. Undo clears the
+ *  item's reviews and heart. */
+export async function saveTaste(db: D1Database, userId: string, item: string, action: TasteAction, look?: string, by = "") {
   if (action === "like") return setSaved(db, userId, item, true);
-  if (action === "hide") return setHidden(db, userId, item, true);
+  if (action === "hide") return setReview(db, userId, { item, verdict: "never", by });
   if (action === "off-look") {
-    await db.prepare(`insert or ignore into off_look (userId, item, look, createdAt) values (?, ?, ?, ?)`).bind(userId, item, look ?? "", Date.now()).run();
-    return;
+    // Hidden everywhere already: a mark for one look would bring it back under every other.
+    const hidden = await db.prepare(`select 1 from review where userId = ? and item = ? and look = '' and verdict = 'never'`).bind(userId, item).first();
+    return hidden ? undefined : setReview(db, userId, { item, look, verdict: "never", by });
   }
-  await db.batch(["hidden where userId = ? and item", "off_look where userId = ? and item", "saved where userId = ? and lib"].map((w) => db.prepare(`delete from ${w} = ?`).bind(userId, item)));
+  await db.batch(["review where userId = ? and item", "saved where userId = ? and lib"].map((w) => db.prepare(`delete from ${w} = ?`).bind(userId, item)));
 }
 
 /** How many users marked each item off each look, most first: what tune-picks reads. Counts only, never who. */
 export async function offLookCounts(db: D1Database) {
-  const { results } = await db.prepare(`select item, look, count(*) as users from off_look group by item, look order by users desc, item limit 200`).all<{ item: string; look: string; users: number }>();
+  const { results } = await db.prepare(`select item, look, count(*) as users from review where look > '' group by item, look order by users desc, item limit 200`).all<{ item: string; look: string; users: number }>();
   return results;
 }
 

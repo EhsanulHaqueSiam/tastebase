@@ -158,8 +158,15 @@ const pairs = (a: Library, b: Library) => !!(a.pairsWith?.includes(b.id) || b.pa
 /** True when `lib` belongs to a different kit's ecosystem than the app's base kit. */
 // Off the base kit: a shadcn registry install under another kit, or a library whose own avoidWhen names the base
 // ("a shadcn/ui project already on Lucide": Phosphor is not the icon set under shadcn/ui).
-const shunsBase = (lib: Library, base: Library) => situationsOf(lib).some((sit) => { const w = words(sit); return w.includes(words(base.name)) || w.includes(words(base.id)); });
-export const offKit = (lib: Library, base: Library) => (viaShadcn(lib) && base.id !== "shadcn-ui" && !viaShadcn(base)) || shunsBase(lib, base);
+const situationWords = new WeakMap<string[], string[]>();
+const shunsBase = (lib: Library, base: Library) => {
+  let ws = situationWords.get(lib.avoidWhen);
+  if (!ws) situationWords.set(lib.avoidWhen, (ws = situationsOf(lib).map(words)));
+  const { name, id } = idsOf(base);
+  return ws.some((w) => w.includes(name) || w.includes(id));
+};
+const otherKit = (lib: Library, base: Library) => viaShadcn(lib) && base.id !== "shadcn-ui" && !viaShadcn(base);
+export const offKit = (lib: Library, base: Library) => otherKit(lib, base) || shunsBase(lib, base);
 const isFoundation = (k: Kind | undefined) => k === "component-kit" || k === "primitives";
 const isEffectsKit = (l: Library) => l.kind === "component-kit" && !!l.alsoCovers?.some((k) => k === "motion" || k === "background" || k === "text-effects");
 // A kit installed whole (Mantine, MUI) is an app's base, never the answer to one job: the project's own kit has that part.
@@ -196,23 +203,30 @@ const namesLib = (text: string, l: Library) =>
 /** A brief without the look's id, name and signals. */
 const lookless = (text: string, look?: Aesthetic) => (look ? [look.id, look.name.toLowerCase(), ...look.signals].reduce((t, sig) => t.replaceAll(sig, " "), text) : text);
 
+// What a need says on its own, read once: a plan asks `pick` about one brief some thirty times, a slot and a base kit at a
+// time. Only the latest is kept, since the text comes from callers.
+let lastNeed: { need: string; read: ReturnType<typeof readText> } | undefined;
+const readText = (need: string) => {
+  const { want, not } = negations(need);
+  return { want, not, own: terms(want), no: terms(not), kinds: kindsIn(want), lead: leadKind(want) };
+};
+const readNeed = (need: string) => (lastNeed?.need === need ? lastNeed : (lastNeed = { need, read: readText(need) })).read;
+
 /**
  * Best libraries for one purpose ("copy button feedback", "hero background"), or for one `kind` slot of a plan.
- * Only real fits come back, so the list is empty when nothing fits.
+ * Only real fits come back, so the list is empty when nothing fits. `use`: what the user said to use, which leads the
+ * jobs it fits.
  */
 export function pick(
   libs: Library[],
   need: string,
-  opts: { framework?: Framework; look?: Aesthetic; kind?: Kind; limit?: number; base?: Library; like?: ReadonlySet<string> } = {},
+  opts: { framework?: Framework; look?: Aesthetic; kind?: Kind; limit?: number; base?: Library; like?: ReadonlySet<string>; use?: ReadonlySet<string> } = {},
 ): Scored[] {
-  const { want, not } = negations(need);
-  const own = terms(want);
-  const no = terms(not);
+  const { want, not, own, no, kinds, lead } = readNeed(need);
   // The words themselves, without synonyms: "no shaders" rules out shadergradient, not every background library.
   // "no shaders" also rules out what shaders run on (WebGL, three.js), not only libraries that say shader.
   const noWords = [...new Set(words(not).split(" ").filter((w) => w.length > 3 && !STOP.has(w)).flatMap((w) => [w, ...(NO_ALSO[w] ?? [])]))];
-  const hits = kindsIn(want);
-  const lead = leadKind(want);
+  const hits = new Set(kinds);
   if (KIT.test(want)) hits.add("component-kit");
   const { look, kind: slot } = opts;
   const foundation = isFoundation(slot);
@@ -238,7 +252,7 @@ export function pick(
   // It holds unless the brief asks for the kind outside the look's own words ("like linear ... with a shader hero").
   const none = !!slot && look?.picks[slot]?.length === 0 && !kindsIn(look.signals.reduce((t, sig) => t.replaceAll(sig, " "), want)).has(slot);
   const usable = opts.framework ? new Set(libs.filter((l) => l.frameworks.includes(opts.framework!)).map((l) => l.id)) : undefined;
-  const out: (Scored & { home: boolean; fit: number; picked: boolean })[] = [];
+  const out: (Scored & { home: boolean; fit: number; picked: boolean; mine: boolean })[] = [];
   // The fit of the closest library its own avoidWhen ruled out: the job is that situation, so anything that fits it less
   // goes too ("drag and drop file upload": not dnd-kit, so not vaul either), and when it does the job's own kind, so
   // does anything that fits only as well ("gantt chart": recharts says no, and no chart library names gantt). A base
@@ -255,7 +269,10 @@ export function pick(
     if (none && !named) continue;
     // One job is a part of the project's kit, not a reason to adopt a second whole kit (a date picker is not MUI).
     if (!foundation && !named && wholeKit(lib) && lib !== opts.base && !hits.has("component-kit")) continue;
-    const picked = !!look && [...(slot ? [slot] : hits)].some((k) => look.picks[k]?.includes(lib.id));
+    // The user's pick for this slot stands as the look's own would: they chose their icons, whatever the look draws.
+    // It holds for its own kind: "use shadcn/ui" makes it the base, not the chat UI over a chat specialist.
+    const mine = !!opts.use?.has(lib.id) && (slot ? lib.kind === slot : !hits.size || hits.has(lib.kind));
+    const picked = (mine && !!slot) || (!!look && [...(slot ? [slot] : hits)].some((k) => look.picks[k]?.includes(lib.id)));
     let best = "", bestN = 0, sum = 0, bestW = 0;
     for (const [k, u] of lib.useFor.entries()) {
       const t = usesOf(lib)[k]!;
@@ -308,17 +325,17 @@ export function pick(
     }
     // A still look (minimal, corporate, civic: "nothing moves unless the user did something") warns about motion it did
     // not pick: an on-load text effect or ambient shader breaks its own rule.
-    const restless = !!look && !picked && !named && [lib.kind, ...(lib.alsoCovers ?? [])].some((k) => MOVING.includes(k)) && STILL.test(look.motion);
+    const restless = !!look && !picked && !named && !mine && [lib.kind, ...(lib.alsoCovers ?? [])].some((k) => MOVING.includes(k)) && STILL.test(look.motion);
     const caution = line && avoid >= bestW ? line : restless ? `${look!.name} keeps still: ${look!.motion.match(STILL)![0]}` : undefined;
     if (caution) score -= restless ? 8 : 3;
     // "no shaders": not paper-shaders or shadergradient (inside an id), nor a tagline that says shader.
     if (!named && noWords.some((w) => `${lib.id} ${lib.name}`.toLowerCase().includes(w) || words(`${lib.tagline} ${best}`).includes(` ${w} `))) continue;
     if (no.size && overlap(no, `${best} ${lib.tagline}`)) score -= 3; // "no animation and charts": not the animated charts
-    if (score <= 0 && !named) continue;
+    if (score <= 0 && !named && !(mine && picked)) continue;
     score += Math.min(1.5, (lib.stats?.starsWeek ?? 0) / 400); // momentum breaks ties, never overrides fit
-    const home = named || picked || !family || lib.aesthetic.includes(family as AestheticId);
+    const home = named || picked || mine || !family || lib.aesthetic.includes(family as AestheticId);
     const why = named ? "named in the brief" : (!unasked && !stray && best) || (picked ? "look's pick" : lib.tagline);
-    out.push({ lib, score: (score + MATURITY[lib.maturity]) * (opts.like?.has(lib.id) ? LIKED : 1), why, caution, home, fit, picked });
+    out.push({ lib, score: (score + MATURITY[lib.maturity]) * (opts.like?.has(lib.id) ? LIKED : 1), why, caution, home, fit, picked, mine });
   }
   // What asked for each kind ("typewriter", "confetti", "bottom sheet"), not counting the look's own words ("aurora").
   const asks = new Map<Kind, string[][]>();
@@ -348,9 +365,9 @@ export function pick(
     }
   return fits
     .filter((s) => !off.has(s))
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => Number(b.mine) - Number(a.mine) || b.score - a.score)
     .slice(0, opts.limit ?? 3)
-    .map(({ home: _, fit: __, picked: ___, ...s }) => s);
+    .map(({ home: _, fit: __, picked: ___, mine: ____, ...s }) => s);
 }
 
 /** `usable`: ids that run on the plan's framework, so a Svelte plan ranks shadcn-svelte as the look's first kit. */
@@ -545,7 +562,7 @@ export const jobFramework = (need: string): Framework => detectFramework(negatio
  *  the text still wins over both. */
 export function stillWanted(libs: Library[], looks: Aesthetic[], text: string, prefer?: { look?: string; framework?: Framework }) {
   const { want, not } = negations(text);
-  const no = new Set(detectLooks(looks, not).map((a) => a.id));
+  const no = new Set(prefer?.look && not ? detectLooks(looks, not).map((a) => a.id) : []);
   const look = looks.find((a) => a.id === prefer?.look && !no.has(a.id) && !no.has(a.family ?? ""));
   const said = words(want);
   const alias = ELSEWHERE.find(([, re]) => re.test(want))?.[0];
@@ -639,18 +656,26 @@ export function kitComponents(kit: Library, text: string, items: PlanItem[]): st
   return [...out].slice(0, 8);
 }
 
-/** Picks for a whole app brief: the base kit first, then one per job, ranked to fit that kit and the look. A kind holds
- * several when the brief names several jobs in it ("a carousel and a drawer"). `prefer`: the user's saved look and
- * framework, used only where neither the call nor the brief names one. */
-export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: { framework?: Framework; look?: string; like?: ReadonlySet<string>; prefer?: { look?: string; framework?: Framework } } = {}): Plan {
-  const { want, not } = negations(brief);
+/** The look a plan builds in, and how it was settled: the one passed, else the brief's own, else the user's saved one,
+ *  else Minimal. */
+export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opts: { look?: string; prefer?: { look?: string; framework?: Framework } }) {
+  const { want } = negations(brief);
   const found = opts.look ? looks.filter((a) => a.id === opts.look) : detectLooks(looks, want);
-  const mobileWords = /\b(mobile|phones?|iphone|android|ios app|pwa|expo|react native)\b/.test(want);
   const fallback = looks.find((a) => a.id === "minimal") ?? looks[0];
   if (!fallback) throw new Error("registry has no aesthetics");
   const prefer = stillWanted(libs, looks, brief, opts.prefer);
   const saved = found.length ? undefined : prefer.look;
-  const look = found[0] ?? saved ?? fallback;
+  return { look: found[0] ?? saved ?? fallback, found, saved, prefer };
+}
+
+/** Picks for a whole app brief: the base kit first, then one per job, ranked to fit that kit and the look. A kind holds
+ * several when the brief names several jobs in it ("a carousel and a drawer"). `prefer`: the user's saved look and
+ * framework, used only where neither the call nor the brief names one. `use`: the libraries they said to use, which lead
+ * their jobs unless the brief names another. */
+export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: { framework?: Framework; look?: string; like?: ReadonlySet<string>; use?: ReadonlySet<string>; prefer?: { look?: string; framework?: Framework } } = {}): Plan {
+  const { want, not } = negations(brief);
+  const mobileWords = /\b(mobile|phones?|iphone|android|ios app|pwa|expo|react native)\b/.test(want);
+  const { look, found, saved, prefer } = planLook(libs, looks, brief, opts);
   const family = look.family ?? look.id;
   const detected = opts.framework ?? detectFramework(want);
   const savedFw = detected ? undefined : prefer.framework;
@@ -688,12 +713,14 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
   const own =
     ownKits.find((l) => l.id.split("-").some((w) => !GENERIC.has(w) && said.includes(` ${w} `))) ??
     ownKits.reduce<Library | undefined>((b, l) => (b && describes(l) < describes(b) + 2 ? b : l), undefined);
-  const chosen = kit ?? own;
-  const baseKind: Kind = kit?.kind ?? (own && ownKind) ?? (RAW.includes(family) && !uncurated ? "primitives" : "component-kit");
+  // The user's own base kit comes after a kit or a look the brief names (Windows 98 needs 98.css), before the default.
+  const yours = uncurated || (own && found.length) ? undefined : [...(opts.use ?? [])].map((id) => libs.find((l) => l.id === id)).find((l) => l && isFoundation(l.kind) && l.frameworks.includes(framework) && !isEffectsKit(l) && !l.addOn);
+  const chosen = kit ?? yours ?? own;
+  const baseKind: Kind = kit?.kind ?? yours?.kind ?? (own && ownKind) ?? (RAW.includes(family) && !uncurated ? "primitives" : "component-kit");
   // Unforced, never a kit that is mostly paid (Kobra): the base is the one thing a plan cannot swap out later.
   // An alternative base its own avoidWhen warns about is no alternative ("US government": not govuk-frontend).
   // Nor an add-on (audiocn's players and meters): it sits on a kit. One that fits the brief best gets its own line.
-  const kits = kit || uncurated ? [] : pick(libs, brief, { framework, look, kind: baseKind, limit: 8, like: opts.like });
+  const kits = kit || uncurated ? [] : pick(libs, brief, { framework, look, kind: baseKind, limit: 8, like: opts.like, use: opts.use });
   // An experimental kit (boardui) goes behind proven ones unless the look picks it: "dashboard" made a new copy-in kit
   // the base over shadcn/ui, and builders could not run its CLI.
   const proven = (s: Scored) => s.lib.maturity !== "experimental" || !!look.picks[baseKind]?.includes(s.lib.id);
@@ -703,7 +730,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
   const others = (s?: Scored) => fitKits.filter((x) => x !== s).slice(0, 2);
   const addOn: PlanItem[] = kits[0]?.lib.addOn ? [{ kind: baseKind, pick: kits[0], alternatives: [] }] : [];
   const chosenItem: PlanItem = chosen
-    ? { kind: baseKind, pick: { lib: chosen, score: 0, why: kit ? "named in the brief" : "look's own kit" }, alternatives: others() }
+    ? { kind: baseKind, pick: { lib: chosen, score: 0, why: kit ? "named in the brief" : yours ? "the user's pick" : "look's own kit" }, alternatives: others() }
     : { kind: baseKind, pick: ranked[0], alternatives: others(ranked[0]) };
 
   // Saying no to the kind itself ("without charts", "no animation") rules it out. Saying no to one technique while
@@ -743,7 +770,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     const exact = (l: Library, m: string) => wordsOf(m).every((w) => namesIn([w[0]!], l));
     for (const m of phrases) {
       let it = out.find((i) => exact(i.pick!.lib, m)) ?? out.find((i) => covers(i.pick!.lib, m));
-      const s = it || named.length || namesLib(slotSaid, lead) ? undefined : pick(libs, m, { framework, look: tuned, kind, limit: 8, base, like: opts.like }).find((s) => s.lib.kind === kind && covers(s.lib, m) && !namesLib(notSaid, s.lib));
+      const s = it || named.length || namesLib(slotSaid, lead) ? undefined : pick(libs, m, { framework, look: tuned, kind, limit: 8, base, like: opts.like, use: opts.use }).find((s) => s.lib.kind === kind && covers(s.lib, m) && !namesLib(notSaid, s.lib));
       if (s && !out.some((i) => i.pick!.lib === s.lib)) out.push((it = { kind, pick: s, alternatives: [] }));
       owner.set(m, it ?? out[0]!);
     }
@@ -757,7 +784,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
   // The best pick for one kind under this base layer, with its alternatives.
   const slot = (kind: Kind, layer: Library | undefined, base: Library | undefined): PlanItem[] => {
     // Under a kit we do not curate, shadcn registry items would drag in a second setup.
-    const r = pick(libs, brief, { framework, look: tuned, kind, limit: 8, base, like: opts.like }).filter((s) => !(uncurated && viaShadcn(s.lib)));
+    const r = pick(libs, brief, { framework, look: tuned, kind, limit: 8, base, like: opts.like, use: opts.use }).filter((s) => !(uncurated && viaShadcn(s.lib)));
     // The project wins: a library the brief names for this job ("we use Tabler Icons") is the pick, like a named kit.
     const mine = libs.find((l) => l.kind === kind && l.frameworks.includes(framework) && namesLib(slotSaid, l));
     if (mine) return [{ kind, pick: r.find((s) => s.lib === mine) ?? { lib: mine, score: 20, why: "named in the brief" }, alternatives: r.filter((s) => s.lib !== mine).slice(0, 2) }];
@@ -769,15 +796,21 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     // The site type's picks lead their kinds whatever the look: a motion-led site scrubs with GSAP.
     const first = site?.picks[kind];
     if (first) r.sort((x, y) => rankIn(first, x.lib.id) - rankIn(first, y.lib.id));
+    // The user's pick leads them all, unless it installs into another kit or misses the asked thing the leader names
+    // ("confetti" is not Sonner, whoever said to use Sonner). A note that it does not suit the kit (Phosphor under
+    // shadcn/ui) is advice they already weighed.
+    const says = (s: Scored) => names(asks, `${s.lib.tagline} ${s.why}`);
+    const theirs = r.find((s) => opts.use?.has(s.lib.id) && s.lib.kind === kind && !(base && otherKit(s.lib, base)) && (says(s) || !says(r[0]!)));
+    if (theirs) r.unshift(...r.splice(r.indexOf(theirs), 1));
     // Prefer what the base kit already ships over an extra install, unless a specialist is made to pair with it. It
     // must ship the thing asked for, not just the kind: Mantine's notifications are toasts, not confetti.
-    if (base?.alsoCovers?.includes(kind) && (!asks.length || namesIn(asks, base, true)) && !r.some((s) => s.lib.kind === kind && pairs(s.lib, base))) {
+    if (!theirs && base?.alsoCovers?.includes(kind) && (!asks.length || namesIn(asks, base, true)) && !r.some((s) => s.lib.kind === kind && pairs(s.lib, base))) {
       const ships = r.find((s) => s.lib === base) ?? { lib: base, score: 0, why: base.tagline };
       return [{ kind, pick: ships, alternatives: r.filter((s) => s !== ships && lead(s) >= 2).slice(0, 2) }];
     }
     // The look's pick shuns the base kit (Phosphor under shadcn/ui): the base kit's own pairing for this kind leads,
     // scored as the look's pick would have been on-kit (its -6 undone, +2 for pairing) so the stack is not docked.
-    const mate = base && r[0] && offKit(r[0].lib, base) ? libs.find((l) => l.kind === kind && l.frameworks.includes(framework) && base.pairsWith?.includes(l.id)) : undefined;
+    const mate = !theirs && base && r[0] && offKit(r[0].lib, base) ? libs.find((l) => l.kind === kind && l.frameworks.includes(framework) && base.pairsWith?.includes(l.id)) : undefined;
     if (mate) return [{ kind, pick: { lib: mate, score: r[0]!.score + 8, why: `pairs with ${base!.name}` }, alternatives: r.slice(0, 2) }];
     if (r[0]) return [{ kind, pick: r[0], alternatives: r.slice(1, 3) }];
     if (!asked.has(kind)) return []; // the look added it, but nothing it picks runs on this framework (glass on React Native)

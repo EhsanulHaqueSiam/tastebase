@@ -150,6 +150,13 @@ Registry text is parsed once per Worker (`parsed` cache), at startup (`src/warm.
 site types, the rows the engine still gets wrong (`miss`), and a snapshot of every pick. When a change moves one, say
 which and why in the PR.
 
+## What the user said
+
+`use` (from a user's reviews) puts a library first for its own kind, among real fits only: Sonner does not answer
+"confetti", whoever uses it. A base kit is used as the base, never for a part a specialist does (shadcn/ui is not the chat
+UI). It beats the look's own pick and the library's own note that it does not suit the base kit, and yields to a library,
+kit or named look in the brief ("windows 95" is 98.css), and to a base kit whose ecosystem it would not install into.
+
 ## Known limits
 
 Momentum is meant to break ties, but two libraries within 1.5 points are a tie in practice: a few pinned picks

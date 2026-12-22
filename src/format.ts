@@ -112,7 +112,7 @@ export const formatLooks = (looks: Aesthetic[]) =>
 const DIY: Partial<Record<Framework, string>> = { "react-native": "React Native's Animated and Pressable, or Reanimated" };
 
 // Reasons that say where a pick came from rather than what it does; the tagline says that.
-const SOURCES = new Set(["look's pick", "look's own kit", "named in the brief"]);
+const SOURCES = new Set(["look's pick", "look's own kit", "named in the brief", "the user's pick"]);
 /** A plan line: the use case it was picked for stands in for its tagline (get has the rest), and only a mostly paid
  * library names its price. */
 const planLine = (s: Scored, fw: Framework, base?: Library, cmd = install(s.lib, fw, base)) =>

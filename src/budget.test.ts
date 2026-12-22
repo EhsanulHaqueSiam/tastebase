@@ -220,3 +220,18 @@ test("taste saves only valid ids through the key's owner, and says so without a 
   assert.match(await keyless.text("taste", { id: "sonner", action: "hide" }), /^Not saved: .*Leave sonner out for the rest of this chat/);
   assert.doesNotMatch(await keyless.text("taste", { id: "sonner", action: "like" }), /Leave/);
 });
+
+test("an agent reads what its user decided and why, and its answers reach their log when they keep one", async () => {
+  const log: unknown[] = [];
+  const { text } = await connect({
+    hide: new Set(), like: new Set(), log: (a) => void log.push(a),
+    verdicts: new Map([["visx", { verdict: "use", reason: "matches our design exactly" }], ["sonner", { verdict: "depends", reason: "only for undo" }], ["vaul", { verdict: "use", reason: "" }]]),
+  });
+  assert.match(await text("pick", { need: "charts" }), /^visx: [^\n]*\| why: the user's pick: matches our design exactly \|/);
+  assert.match(await text("pick", { need: "toast" }), /^sonner: [^\n]*careful: the user says: only for undo/m);
+  assert.match(await text("plan", { brief: "minimal dashboard with charts and a bottom sheet" }), /^interaction [^\n]*-> vaul: [^\n]*\(the user's pick\)[\s\S]*^charts [^\n]*-> visx: the user's pick: matches our design exactly \|/m);
+  assert.deepEqual(log[0], { tool: "pick", ask: "charts", look: undefined, picks: ["visx", ...(log[0] as { picks: string[] }).picks.slice(1)] });
+  assert.equal((log[2] as { tool: string; look: string }).look, "minimal");
+  await text("get", { id: "sonner" });
+  assert.equal(log.length, 3); // looking an entry up is not an answer
+});
