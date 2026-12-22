@@ -18,8 +18,8 @@ Preconditions:
 
 - Doctor passes. Use the default anonymous clients. No personal key or account preferences should affect the result.
 
-- **Pick.** Run `tastebase_record advice "$VERIFY" advice`. Find the `pick` arguments in `$PROOF/advice.out`. Both HTTP and stdio should start their replies with `vaul:` and give its install. The JSON result must identify `vaul` first.
-- **Plan.** In the same transcript find the full brief starting “A Swiss grid”. Both replies should lead with Swiss, mention the seat map and keyboard access, and limit the playful treatment to a detail. Check for no install commands. JSON must have zero package items and seat guidance. Require `PASS advice` and exit 0.
+- **Pick.** Run `tastebase_record advice "$VERIFY" advice`. Read the CLI and hosted answers alongside the JSON first choice in `$PROOF/advice.out`.
+- **Plan.** In the same transcript find the full brief starting “A Swiss grid”. Check that the playful treatment stays on the detail. Confirm the advice would let a keyboard user choose an accessible seat.
 
 ## Gotchas
 

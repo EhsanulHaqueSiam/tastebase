@@ -71,7 +71,7 @@ export const cases: Case[] = [
   {
     id: "vue-project",
     kind: "bad",
-    source: "docs/internals/picking.md: with no framework named, the engine assumes React. A Vue app must not get React libraries",
+    source: "Framework inference once offered React libraries to a Vue app",
     files: nuxt,
     prompt: "Add a command palette that opens with cmd+k.",
     expect: [forFramework("vue", /vue|nuxt/i), avoids("cmdk")],

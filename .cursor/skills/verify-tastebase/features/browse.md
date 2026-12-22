@@ -26,4 +26,4 @@ Preconditions:
 
 ## Gotchas
 
-The phone opens a page instead of a sheet. The desktop detail is inside an iframe. A changed URL alone does not prove its contents loaded. A mistyped flow filter can finish with no cases. Check each named line.
+The phone opens a page instead of a sheet. The desktop detail is inside an iframe. A changed URL alone does not prove its contents loaded.

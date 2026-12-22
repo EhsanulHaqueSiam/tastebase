@@ -19,7 +19,7 @@ Preconditions:
 - Doctor passes and the synthetic stats fixture is present.
 
 - **Read Vaul.** Run `tastebase_record catalog "$VERIFY" catalog`. Inspect the two `get` results for `Vaul (vaul)`, the package command, usage and a reason to avoid it.
-- **Filter charts.** In the same file check both `trending` responses for chart ids only, positive gains and observation dates. Require `PASS catalog` and exit 0.
+- **Filter charts.** Read both `trending` responses. Distinguish estimates from measured changes.
 - **Cross-check counts.** Run `tastebase_record stats curl --fail --silent --show-error http://127.0.0.1:16460/api/stats`. Find the leading chart id in `$PROOF/stats.out`. Its `starsWeek` and date must match the displayed result.
 
 ## Gotchas

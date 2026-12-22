@@ -29,17 +29,4 @@ Every library belongs to its authors; tastebase writes the notes.
 
 ## Work on it
 
-```bash
-pnpm i && cp .env.example .env
-pnpm dev          # the whole stack locally through Alchemy (site, /api, /mcp, KV)
-pnpm check        # what CI runs
-```
-
-- [AGENTS.md](AGENTS.md): what we protect, where code lives, how to verify (for agents and people)
-- [docs/operations/development.md](docs/operations/development.md): local stack, profiles, reference sources
-- [docs/operations/deploy.md](docs/operations/deploy.md): stages, CI, previews, one-time setup
-- [docs/internals/overview.md](docs/internals/overview.md): architecture and the decisions behind it
-- [CONTRIBUTING.md](CONTRIBUTING.md): adding libraries, reporting wrong picks, pull requests
-
-Stack: Astro 7 + React islands (Motion, Torph, NumberFlow, Paper Shaders, Glisse) on one Cloudflare Worker, with
-KV and an hourly cron, all declared in [`alchemy.run.ts`](alchemy.run.ts) (Alchemy v2).
+Start with [local setup](docs/operations/development.md). Read the [contribution guide](CONTRIBUTING.md) before opening a PR. See [verification](evals/README.md) and [deployment](docs/operations/deploy.md) for the two workflows.
