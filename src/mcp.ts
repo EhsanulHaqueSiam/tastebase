@@ -14,11 +14,11 @@ import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, 
 export type { Taste } from "./taste.ts";
 
 /** Hash of skills/tastebase/SKILL.md, which states it too; src/skill.test.ts says what to set after editing the skill. */
-export const SKILL_VERSION = "239c64e";
+export const SKILL_VERSION = "27e323f";
 
-export const INSTRUCTIONS = `Before UI work open the tastebase skill if available. Read the project’s kit, CSS and lockfile. Call plan once for a page with the brief, constraints, stack and look, or pick for one job. For fonts, colour or references get that category. Get looks lists ids.
-Reference first: use the user's example, else Mobbin, Refero or Inspo if connected, else the look's refs.
-Cover every requested action. Reuse existing or native controls. Install missing picks with the project’s package manager after checking the exact part and preset. Keep accessible behaviour. Draw distinctive details locally. Respect no-install requests. Keep local style cues local.
+export const INSTRUCTIONS = `Skip Tastebase entirely for copy-only changes, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Read the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief and add the stack. Do not turn editor limits into design constraints. An offline editor can import packages for later installation.
+Use the user's reference, else Mobbin, Refero or Inspo if connected, else the plan’s references. The plan already includes typography, colours and examples. Stop there unless a missing API blocks work. For a standalone font or colour question get that category.
+Reuse existing and native controls. For missing behaviour use the recommended specialist with the project's package manager. Preserve accessibility. Respect dependency limits. Keep style cues local.
 Check working screens at desktop and ~390px against the reference, including keyboard access, failure states and reduced motion. Keep one focal point, consistent type, spacing and colour. Follow the look's rules.
 Call trending for what is hot. Save explicit ongoing preferences with taste, not memory: use or depends with a short reason, hide for “never recommend X”, off-look for “X clashes with this look”. These follow the user across projects.
 Skill version ${SKILL_VERSION}; if yours differs, update it per tastebase.design/llms.txt.`;

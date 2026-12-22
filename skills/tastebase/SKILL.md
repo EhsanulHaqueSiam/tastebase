@@ -1,16 +1,18 @@
 ---
 name: tastebase
-description: Use before every UI task, including a small edit, pricing section, animation, shader, typography advice or font choice. Read the project's design and choose what to reuse, install or build. Save explicit library preferences with reasons when the user asks.
+description: Use for UI design, components, animation, typography and font choices. Skip copy-only edits, spelling fixes and backend work. Read the project's design and choose what to reuse, install or build. Save explicit library preferences with reasons when the user asks.
 ---
 
 # tastebase
 
-Skill version 239c64e.
+Skill version 27e323f.
 
 List what people must be able to do. Reuse proven behaviour and design the parts specific to this product. tastebase (MCP server `tastebase`)
 knows which library fits which job and which look.
 
-## Every UI task
+If only the wording changes, edit it directly without calling any tools from Tastebase.
+
+## Design work
 
 1. **Reference first.** Before building any screen, have a real reference: one the user gave (a URL, a
    screenshot, an app name) or one you fetched. Fetch in this order: Mobbin MCP if connected (follow the official
@@ -36,7 +38,9 @@ knows which library fits which job and which look.
    `pick` with the job ("copy button that confirms", "bottom sheet", "animated price") and the look; if no library
    fits, it says so and names the kit part to use, if any. Pass `framework` if the project is not React.
 4. **Account for each job.** Compare the plan with the brief. Reuse the project's controls and native HTML
-   where they fit. Use the recommended specialists for real gaps, especially focus, dates and gestures.
+   where they fit. Use the recommended specialists for missing behaviour such as notifications, dates and
+   gestures. If the editor is offline, import them and give the build machine the commands. Use the plan’s
+   references and examples directly. Only fetch more details for an API you still need.
    Respect dependency limits. A static document can need zero installs. For a missing job call `pick` once
    with the action and the project's kit. Say what still needs custom work.
 5. **Check the exact part.** Use pnpm for pnpm-lock.yaml and the matching package manager for other lockfiles.
