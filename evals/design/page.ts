@@ -10,6 +10,9 @@ import { browse } from "./browser.ts";
 export type Probe = {
   /** Uncaught errors and rejected promises while the page loaded. */
   errors: string[];
+  /** Visible controls that expose no name or cannot receive keyboard focus. */
+  unnamed?: number;
+  unreachable?: number;
   /** Distinct saturated hues among text, fills and borders. Black, white and greys do not count. */
   accents: number;
   /** CSS and Web Animations that never end. */
@@ -63,11 +66,24 @@ function probe(ask: Ask) {
       hues.sort((a, b) => a - b);
       // Hues within 30 degrees of each other are one accent, around the colour wheel.
       const gaps = hues.filter((h, i) => h - (hues[i - 1] ?? hues.at(-1)! - 360) > 30).length;
+      const controls = visible('button, [role="button"], a[href], input, select, textarea').filter(el => !el.closest('[inert], [aria-hidden="true"]'));
+      const named = (el: Element) => {
+        const ids = el.getAttribute("aria-labelledby")?.split(/\s+/) ?? [];
+        const labels = el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement ? el.labels : null;
+        return el.getAttribute("aria-label")?.trim() || el.getAttribute("title")?.trim()
+          || ids.some(id => document.getElementById(id)?.textContent?.trim())
+          || (labels && [...labels].some(label => label.textContent?.trim()))
+          || (el instanceof HTMLInputElement && ["button", "submit", "reset"].includes(el.type))
+          || el.querySelector("img[alt]:not([alt='']), svg title")
+          || (!(el instanceof HTMLSelectElement) && el.textContent?.trim());
+      };
       const result: Probe = {
+        unnamed: controls.filter(el => !named(el)).length,
+        unreachable: controls.filter(el => el.matches('[role="button"]:not(:disabled):not([aria-disabled="true"])') && el instanceof HTMLElement && el.tabIndex < 0 && !el.hasAttribute("tabindex")).length,
         errors,
         accents: hues.length ? Math.max(1, gaps) : 0,
         loops: document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length,
-        overflow: document.documentElement.scrollWidth - innerWidth,
+        overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
         text: (() => {
           const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), parts: string[] = [];
           for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.textContent?.trim() && n.parentElement && seen(n.parentElement)) parts.push(n.textContent.trim());
@@ -113,7 +129,11 @@ export async function inspect(dist: string, out: string, ask: Ask): Promise<{ de
     const html = extname(file) === ".html";
     const asked: Ask = q.has("click") ? ask : { selectors: ask.selectors };
     res.setHeader("content-type", TYPES[extname(file)] ?? "application/octet-stream");
-    res.end(html ? readFileSync(file, "utf8").replace("<head>", `<head><script>(${probe})(${JSON.stringify(asked)})</script>`) : readFileSync(file));
+    if (!html) return res.end(readFileSync(file));
+    const source = readFileSync(file, "utf8");
+    const script = `<script>(${probe})(${JSON.stringify(asked).replaceAll("<", "\\u003c")})</script>`;
+    const head = /<head\b[^>]*>/i;
+    res.end(head.test(source) ? source.replace(head, tag => tag + script) : source.replace(/^(?:\s*<!doctype[^>]*>)?/i, start => start + script));
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

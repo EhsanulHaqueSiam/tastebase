@@ -155,28 +155,18 @@ export function needs(b: Brief, x: Build) {
   });
 }
 
-/**
- * Why a build fails its brief. Empty means it passes. A failure reads "<check>: <detail>", and the check is the same
- * whatever the detail, so samples that fail it differently still vote together. `look` is what the judge named.
- * `planned` adds the checks that only make sense for the build that had tastebase: asking it, and using what it offered.
- */
-export function faults(b: Brief, x: Build, look: Look | undefined, planned: boolean): string[] {
-  if (!x.built || !x.probe) return ["does not build"];
-  const { desktop, mobile, reduced } = x.probe;
+/** Observable checks shared with a standalone build from an isolated agent session. */
+export function pageFaults(b: Brief, { desktop, mobile, reduced }: Awaited<ReturnType<typeof inspect>>): string[] {
   const both = [desktop, mobile];
-  const kits = libsOf(x).filter((id) => foundation(libraries.find((l) => l.id === id)!));
-  const jobs = needs(b, x);
-  const around = jobs.filter((j) => j.options.length && j.around.length).map((j) => `${j.around.join(", ")} for ${j.kind}, tastebase offered ${j.options.join(", ")}`);
   const most = (n: (p: Probe) => number) => Math.max(...both.map(n));
   return [
-    planned && !x.calls.length && "never asked tastebase",
     both.some((p) => p.text.length < 50) && "renders a blank page",
-    both.some((p) => p.errors.length) && `throws on load: ${both.flatMap((p) => p.errors)[0]}`,
+    [desktop, mobile, reduced].some(p => p.errors.length) && `throws on load: ${[desktop, mobile, reduced].flatMap(p => p.errors)[0]}`,
+    most(p => p.unnamed ?? 0) > 0 && "controls lack accessible names",
+    most(p => p.unreachable ?? 0) > 0 && "button roles cannot receive keyboard focus",
     desktop.overflow > 4 && `scrolls sideways at 1440px: ${desktop.overflow}px too wide`,
     mobile.overflow > 4 && `scrolls sideways at 390px: ${mobile.overflow}px too wide`,
     reduced.loops > 0 && `keeps looping under reduced motion: ${reduced.loops} animations`,
-    kits.length > 1 && `mixes component kits: ${kits.join(", ")}`,
-    !!b.look && look !== b.look && `reads as another look: ${look}, not ${b.look}`,
     b.limits?.accents !== undefined && most((p) => p.accents) > b.limits.accents && `too many accent colours: ${most((p) => p.accents)}, the look allows ${b.limits.accents}`,
     b.limits?.loops !== undefined && most((p) => p.loops) > b.limits.loops && `too many looping animations: ${most((p) => p.loops)}, the look allows ${b.limits.loops}`,
     ...Object.entries(b.has ?? {}).map(([label, want]) => {
@@ -184,6 +174,24 @@ export function faults(b: Brief, x: Build, look: Look | undefined, planned: bool
       return missing.length > 0 && `is missing ${label}: ${missing.length === 2 ? "at both widths" : missing[0] === mobile ? "at 390px" : "at 1440px"}`;
     }),
     !!b.click && reduced.click !== "opens" && `pressing "${b.click}" opens nothing: the control is ${reduced.click === "dead" ? "dead" : "missing"}`,
+  ].filter((f): f is string => !!f);
+}
+
+/**
+ * Why a build fails its brief. Empty means it passes. A failure reads "<check>: <detail>", and the check is the same
+ * whatever the detail, so samples that fail it differently still vote together. `look` is what the judge named.
+ * `planned` adds the checks that only make sense for the build that had tastebase: asking it, and using what it offered.
+ */
+export function faults(b: Brief, x: Build, look: Look | undefined, planned: boolean): string[] {
+  if (!x.built || !x.probe) return ["does not build"];
+  const kits = libsOf(x).filter((id) => foundation(libraries.find((l) => l.id === id)!));
+  const jobs = needs(b, x);
+  const around = jobs.filter((j) => j.options.length && j.around.length).map((j) => `${j.around.join(", ")} for ${j.kind}, tastebase offered ${j.options.join(", ")}`);
+  return [
+    planned && !x.calls.length && "never asked tastebase",
+    ...pageFaults(b, x.probe),
+    kits.length > 1 && `mixes component kits: ${kits.join(", ")}`,
+    !!b.look && look !== b.look && `reads as another look: ${look}, not ${b.look}`,
     ...(planned
       ? jobs.map((j) => !j.met && (j.jobs > 1 ? `uses too few ${j.kind} libraries tastebase offered: ${j.adopted} for ${j.jobs} jobs, offered ${j.options.join(", ") || "none"}` : `uses no ${j.kind} library tastebase offered: ${j.options[0] ?? "it never asked for one"}`))
       : []),

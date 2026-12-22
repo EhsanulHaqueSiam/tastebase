@@ -122,9 +122,12 @@ test("a build is faulted for what the page does and for ignoring what it was off
   // Broken only on the phone, still animating for someone who asked for less motion, and two foundation kits.
   const phone = { ...probe, errors: ["boom"], text: "", overflow: 120, accents: 3, loops: 2 };
   assert.deepEqual(judged(minimal, { ...build, look: "playful" as Look, ...using("mantine", "heroui"), probe: { key: "", desktop: probe, mobile: phone, reduced: { ...probe, loops: 4 } } }, true).map((f) => f.split(": ")[0]), [
-    "renders a blank page", "throws on load", "scrolls sideways at 390px", "keeps looping under reduced motion", "mixes component kits", "reads as another look", "too many accent colours", "too many looping animations",
-    "is missing three prices", "is missing an FAQ",
+    "renders a blank page", "throws on load", "scrolls sideways at 390px", "keeps looping under reduced motion", "too many accent colours", "too many looping animations",
+    "is missing three prices", "is missing an FAQ", "mixes component kits", "reads as another look",
   ]);
+  const controls = { ...probe, unnamed: 1, unreachable: 1 };
+  assert.deepEqual(judged(minimal, { ...build, probe: { ...build.probe, mobile: controls } }, true),
+    ["controls lack accessible names", "button roles cannot receive keyboard focus"]);
   // An effects kit on top of the foundation kit is what they are made for, not a second kit.
   const effects = { ...build, files: { "components.json": "{}", "src/App.tsx": "" }, commands: ["npx shadcn@latest add @magicui/marquee"] };
   assert.deepEqual(judged(minimal, effects, true), []);

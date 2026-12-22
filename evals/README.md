@@ -22,6 +22,27 @@ What each of tastebase's purposes (see `AGENTS.md`) is measured by:
 | `skill` | Does an agent that also has `skills/tastebase/SKILL.md` open it and follow its rules? | about 6¢ |
 | `design` | Is the page better with tastebase than without, is it what was asked for, and does it use the libraries tastebase offered? | see the first run in the PR |
 
+## Test a page from a fresh agent session
+
+Give two independent worktrees the same brief, one on the base and one on the candidate. Use the
+same T3 model and settings in both. Have each builder open its checkout’s skill and call its local
+`node src/cli.ts` over MCP. Use an empty `XDG_CONFIG_HOME`, unset `TASTEBASE_KEY` and set
+`TASTEBASE_OFFLINE=1`. Save the tool inputs and responses alongside each local test fixture.
+Use synthetic data. Keep the expected result out of the builder’s prompt.
+
+Run the browser checks on each built directory. Chrome must be installed. No model login is needed.
+
+```sh
+pnpm eval:page ./dist --require 'button' --require 'input[type="radio"]'
+pnpm eval:page ./dist --case minimal --out ./bench-results/review
+```
+
+The command writes desktop, phone and reduced-motion screenshots to a fresh directory. It exits
+nonzero for a broken page or missing requirements. The control checks flag likely missing names
+and button roles without focus support. Test actual keyboard and error recovery paths separately.
+Compare the screenshots blind and keep the brief, revisions and results together. A local page
+check leaves the model-specific baselines untouched. It cannot certify a model’s tool use.
+
 ## Run
 
 ```sh
@@ -180,7 +201,7 @@ kept pages and builds nothing.
 
 ## What is not covered
 
-- Only Claude Code is driven. Codex, Cursor and others read the same text but may act differently.
+- The recorded model suite drives Claude Code. Codex, Cursor and others read the same text but may act differently.
 - The agent evals run the server without stats, so they never see trending numbers in an answer.
 - Screenshots show the first screen. The probe does not see gradients, images or canvas loops, and it presses one
   control per brief; it does not walk a flow.

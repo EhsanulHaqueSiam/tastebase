@@ -2,6 +2,17 @@
 
 `pick(need)` scores every library for one job; `plan(brief)` chooses a base kit, then runs `pick` once per need, and again for each further job the brief names in a kind.
 
+## Constraints and choices
+
+A plan can have no installs. Check `decisions` even when `items` is empty. Explicit installation restrictions
+skip package ranking but keep the applicable design rules and advice for actions like picking seats.
+`src/decisions.ts` also separates local cues from page style. A playful confirmation on a bank form
+keeps its own instruction without choosing a playful kit for the whole app.
+
+`src/parts.ts` resolves project-specific choices. A shadcn date picker combines Calendar and Popover.
+Keep an existing components.json and match the installed trigger API. Check copy-in parts against their
+own registry entry before recommending a command. The default example for a kit can install another part.
+
 ## Matching
 
 - Jobs match on whole stemmed words (`terms`, `words` in `engine.ts`), so "software" is not "soft", "client" is not
@@ -15,6 +26,14 @@
 - Negations are cut out of the brief before anything matches; the kinds they name are left out and reported as
   `left out`. "no X and Y" rules out X only; "without X and Y" both. A library whose best use case or tagline names
   a ruled-out word loses 3 ("no animation and charts": recharts, not the animated charts).
+
+## Momentum
+
+The cron keeps fourteen prior daily star counts per repository. A weekly gain needs two observations
+seven days apart. A trend needs a third, fourteen days back. Rising and fading refer to the change in
+weekly gains. A shift must reach both five stars and a quarter of the prior gain in magnitude. Smaller
+changes count as steady. Failed reads preserve the last successful date. After two days the engine
+stops using the old gain for ranking. Popularity cannot make an incompatible part eligible.
 
 ## Score
 

@@ -14,18 +14,18 @@ Set up tastebase from https://tastebase.design/llms.txt
 ```
 
 The agent reads [llms.txt](https://tastebase.design/llms.txt) and installs the hosted MCP server and
-the skill for every project. From then on, before writing UI it reads the look you want, finds proven components for
-it, installs them and adapts them, and builds from scratch only what no library covers.
+the skill for every project. The agent checks your stack and the requested look before writing UI. It can reuse native or project controls,
+install missing parts and explain where a custom interaction makes sense.
 
 | Tool | Input | Returns | Typical cost |
 | --- | --- | --- | --- |
-| `plan` | a whole brief: "iOS-feel habit tracker with charts" | the look's type/colour/motion rules, a library for each job (two from one kind when the brief names two jobs in it), with install command, usage and reason | ~820 tokens |
+| `plan` | a whole brief: "iOS-feel habit tracker with charts" | design rules, decisions for individual jobs and install commands when needed | ~820 tokens |
 | `pick` | one job: "copy button that confirms" | top 3 with reasons and "careful" notes | ~160 tokens |
 | `get` | an id (`vaul`) or a look (`apple`) | usage, agent note, adoption, use/avoid lists, alternatives | ~400 tokens |
-| `trending` | optional kind or framework | libraries gaining the most GitHub stars this week | ~250 tokens |
-| `taste` | an id (`sonner`, or one kit part: `kokonut-ui/pull-cord`) and hide, like, off-look or undo | saves the verdict to your account, through your agent key | ~30 tokens |
+| `trending` | optional kind, framework or trend | weekly star gains and momentum (rising, steady or fading) | ~250 tokens |
+| `taste` | an id (`sonner`, or one kit part: `kokonut-ui/pull-cord`) and use, depends, hide, like, off-look or undo | saves the verdict to your account, through your agent key | ~30 tokens |
 
-77 libraries across 14 kinds of job and 12 looks. Every library belongs to its authors; tastebase writes the notes.
+Every library belongs to its authors; tastebase writes the notes.
 
 ## Work on it
 

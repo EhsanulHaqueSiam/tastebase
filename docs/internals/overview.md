@@ -65,7 +65,8 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
   usual with the user's condition as a `careful` line. Order of say: the brief, then the user's reviews, then the look's
   picks, then the score; so a kit or look the brief names still beats "use". A heart is only a bookmark that wins a close
   call (×1.1), and the saved look and framework stand in only where the call and brief name none. The `taste` tool writes
-  through the same key, for a library or one kit part (`library/part`, stripped from the kit's parts so plans never
+  through the same key. Use and Depends apply to whole libraries. A review can include a reason of up to 140
+  characters. Hide and off-look also work for one kit part (`library/part`, stripped from the kit's parts so plans never
   install it). Free text can still name a ruled-out library (a note's "use sonner"), so such an answer ends by saying so.
 - **What agents ask is kept only for users who turn it on** (`pref.log`, off by default), after the answer is sent, at most
   200 a day each, for 30 days (the cron deletes, and reads never return older rows). Turning it off deletes what was
@@ -77,7 +78,8 @@ One Cloudflare Worker (declared in `alchemy.run.ts`) does everything:
   expires, so neither a second poll nor a second approval makes another key. Logging in again signs out the key it
   replaces. `--token` saves a key made on `/account` instead. The key goes to `~/.config/tastebase/key`: the Claude Code
   plugin's `headersHelper` (`.claude-plugin/key.sh`) sends it, and `npx tastebase` relays stdio to the hosted `/mcp` with it
-  (signed out, it answers offline from the registry it ships with).
+  when signed in. Signed out, only `trending` fetches the public `/api/stats` snapshot. The query and project
+  stay local. The CLI caches the response for ten minutes. Set `TASTEBASE_OFFLINE=1` to skip that request.
 - **`capture` runs only in `npx tastebase`, in the user's own Chrome.** It reads a live page's tokens (colours by
   painted area, fonts by visible text, radius, shadows, spacing, a button, `:root` variables) with one in-page script
   (`src/capture.ts`) and screenshots it. Signed in, the relay answers `capture` locally and adds it to the hosted tool
