@@ -1,3 +1,4 @@
+import { programText } from "./source.ts";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,6 +55,9 @@ test("saying a package's name is not using it", () => {
   assert.deepEqual(grade(talk, [uses("sonner"), uses("motion")]), ["uses sonner", "uses motion"]);
   assert.deepEqual(grade(trace({ calls: [bash("npm install sonner")] }), [uses("sonner")]), []);
   assert.deepEqual(grade(talk, [avoids("sonner"), avoids("motion")]), []);
+  const pattern = 'const pattern = /import "sonner"/; export const example = /import { Toaster } from "sonner"/;';
+  assert.deepEqual(grade(trace({ files: { "rule.ts": pattern } }), [avoids("sonner")]), []);
+  assert.deepEqual(grade(trace({ files: { "rule.ts": pattern + '\nimport { toast as notify } from "sonner";' } }), [uses("sonner")]), []);
   assert.deepEqual(grade(trace({ calls: [bash("npx shadcn-vue@latest init")] }), [avoids("shadcn-ui")]), []);
   assert.deepEqual(grade(trace({ calls: [bash("npx shadcn@latest add button")] }), [avoids("shadcn-ui")]), ["does not install or import shadcn-ui"]);
   assert.deepEqual(grade(trace({ files: { "a.tsx": 'import { motion } from "motion/react";' } }), [uses("motion")]), []);
@@ -252,4 +256,11 @@ test("a check only flips when most samples agree, and a regression stays recorde
   assert.deepEqual(Object.keys(other.cases), ["c"]);
   assert.deepEqual(other.cases.c?.fails, ["z"]);
   assert.notDeepEqual(JSON.parse(readFileSync(join(dir, "baseline.json"), "utf8")).cases.c.fails, ["z"]);
+});
+
+test("runner comments do not change a sample but code and text do", () => {
+  const body = 'const prompt = "/* user text */";\nconst slash = /[//]/;';
+  assert.equal(programText(body), programText("// why\n" + body + " /* trailing */"));
+  assert.notEqual(programText(body), programText(body.replace("user", "new")));
+  assert.notEqual(programText("function f(){ return 1 }"), programText("function f(){ return\n1 }"));
 });

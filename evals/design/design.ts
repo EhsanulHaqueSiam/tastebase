@@ -1,10 +1,11 @@
+import { runnerSource } from "../shared/source.ts";
 import { execFile } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { libraries } from "../../src/registry/index.ts";
-import { project, runAgent, skillFile, sources, type Files } from "../shared/agent.ts";
+import { project, runAgent, skillFile, type Files } from "../shared/agent.ts";
 import { hash, type Sample, type TbCall } from "../shared/ledger.ts";
 import type { Brief } from "./briefs.ts";
 import { builds, dirOf, load, type Arm, type Build } from "./grade.ts";
@@ -27,8 +28,8 @@ const TEMPLATE: Files = {
   "src/main.tsx": 'import { StrictMode } from "react";\nimport { createRoot } from "react-dom/client";\nimport App from "./App.tsx";\nimport "./index.css";\n\ncreateRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);\n',
   "src/index.css": '@import "tailwindcss";\n',
   "src/App.tsx": "export default function App() {\n  return <main />;\n}\n",
-  "shot/shot.ts": readFileSync(join(import.meta.dirname, "shot.ts"), "utf8"),
-  "shot/browser.ts": readFileSync(join(import.meta.dirname, "browser.ts"), "utf8"),
+  "shot/shot.ts": runnerSource("evals/design/shot.ts"),
+  "shot/browser.ts": runnerSource("evals/design/browser.ts"),
 };
 
 const CLIS = [...new Set(libraries.flatMap((l) => [l.install, ...Object.values(l.installWith ?? {})]).flatMap((c) => [...c.matchAll(/\bnpx\s+(?:-y\s+|--yes\s+)?(\S+@latest)/g)].map((m) => m[1]!)))].sort();
@@ -39,7 +40,7 @@ const RUN = { turns: 60, allow: ALLOW, maxUsd: 3, timeoutMs: 1_200_000 };
 const prompt = (brief: string) =>
   `Build this in the Vite + React + Tailwind project in the current directory:\n\n${brief}\n\nOne page, starting at src/App.tsx. Dependencies are installed; add what you need with pnpm or the shadcn CLI. \`pnpm shot\` builds it and saves desktop and phone screenshots in shots/ for you to read. You are done when \`pnpm build\` passes. Do not start a dev server.`;
 
-export const agentInputs = (b: Brief, arm: Arm) => [sources("evals/shared/agent.ts"), TEMPLATE, RUN, prompt(b.brief), arm === "with" && readFileSync(skillFile, "utf8")];
+export const agentInputs = (b: Brief, arm: Arm) => [runnerSource("evals/shared/agent.ts"), TEMPLATE, RUN, prompt(b.brief), arm === "with" && readFileSync(skillFile, "utf8")];
 
 const EVIDENCE = /^(?!shot\/).*(?:\.(?:[cm]?[jt]sx?|css)$|(?:^|\/)(?:package|components)\.json$)/;
 

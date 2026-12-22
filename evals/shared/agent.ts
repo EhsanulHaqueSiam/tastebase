@@ -7,8 +7,6 @@ export const root = join(import.meta.dirname, "../..");
 export const skillFile = join(root, "skills/tastebase/SKILL.md");
 export const cache = process.env.TASTEBASE_EVAL_CACHE ?? join(homedir(), ".cache/tastebase-evals");
 
-export const sources = (...paths: string[]) => paths.map((path) => readFileSync(join(root, path), "utf8"));
-
 export type Call = { name: string; input: Record<string, unknown>; result: string; tastebase: boolean };
 export type Trace = { calls: Call[]; text: string; files: Record<string, string>; usd: number; error?: string; capped?: boolean };
 export type Files = Record<string, string>;

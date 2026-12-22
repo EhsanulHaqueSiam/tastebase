@@ -1,3 +1,4 @@
+import { sources } from "./shared/source.ts";
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -8,7 +9,7 @@ import { agentInputs, sample } from "./design/design.ts";
 import { compare } from "./design/compare.ts";
 import { gradeBuild, grading, review, summary } from "./design/grade.ts";
 import { cases as mcpCases } from "./mcp-tool-use/cases.ts";
-import { cache, project, runAgent, skillFile, sources, type Trace } from "./shared/agent.ts";
+import { cache, project, runAgent, skillFile, type Trace } from "./shared/agent.ts";
 import { evidence, grade, type Case } from "./shared/checks.ts";
 import { Gone, ledger, type Eval, type Flags } from "./shared/ledger.ts";
 import { scratchPool, threadIds } from "./shared/threads.ts";
