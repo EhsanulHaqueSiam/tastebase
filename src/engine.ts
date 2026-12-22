@@ -2,7 +2,7 @@
 // Everything is deterministic keyword scoring; the calling agent makes the final judgment from the reasons.
 
 import { supportsDate, pickPart, seatMap, shadcnSetup } from "./parts.ts";
-import { dateChoice, decisions, htmlOnly, matchesSeatMap, negations, noInstall } from "./decisions.ts";
+import { artDirection, dateChoice, decisions, htmlOnly, matchesSeatMap, negations, noInstall } from "./decisions.ts";
 import { paywalled } from "./atlas.ts";
 import { siteTypes } from "./registry/index.ts";
 import type { Aesthetic, AestheticId, Framework, Kind, Library, SiteType } from "./registry/schema.ts";
@@ -654,12 +654,17 @@ export function kitComponents(kit: Library, text: string, items: PlanItem[]): st
  *  else Minimal. */
 export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opts: { look?: string; prefer?: { look?: string; framework?: Framework } }) {
   const { want } = negations(brief);
-  const found = opts.look ? looks.filter((a) => a.id === opts.look) : detectLooks(looks, want);
+  const direction = artDirection(want);
+  const found = opts.look ? looks.filter((a) => a.id === opts.look) : detectLooks(looks, direction.page);
+  if (!opts.look && !found.length && direction.hint && direction.page === want) {
+    const implied = looks.find(a => a.id === direction.hint);
+    if (implied) found.push(implied);
+  }
   const fallback = looks.find((a) => a.id === "minimal") ?? looks[0];
   if (!fallback) throw new Error("registry has no aesthetics");
   const prefer = stillWanted(libs, looks, brief, opts.prefer);
   const saved = found.length ? undefined : prefer.look;
-  return { look: found[0] ?? saved ?? fallback, found, saved, prefer };
+  return { look: found[0] ?? saved ?? fallback, found, saved, prefer, direction };
 }
 
 /** Picks for a whole app brief: the base kit first, then one per job, ranked to fit that kit and the look. A kind holds
@@ -669,7 +674,7 @@ export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opt
 export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: { framework?: Framework; look?: string; like?: ReadonlySet<string>; use?: ReadonlySet<string>; prefer?: { look?: string; framework?: Framework } } = {}): Plan {
   const { want, not } = negations(brief);
   const mobileWords = /\b(mobile|phones?|iphone|android|ios app|pwa|expo|react native)\b/.test(want);
-  const { look, found, saved, prefer } = planLook(libs, looks, brief, opts);
+  const { look, found, saved, prefer, direction } = planLook(libs, looks, brief, opts);
   const family = look.family ?? look.id;
   const detected = opts.framework ?? detectFramework(want) ?? (htmlOnly(want) ? "vanilla" : undefined);
   const savedFw = detected ? undefined : prefer.framework;
@@ -693,7 +698,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     ...(saved && { lookSaved: true }),
     also: found.slice(1, 3),
     site,
-    decisions: decisions(brief, framework, { want, not }, restricted),
+    decisions: [...decisions(brief, framework, { want, not }, restricted), ...direction.notes],
     framework,
     frameworkGuessed: !named,
     ...(savedFw && { frameworkSaved: true }),

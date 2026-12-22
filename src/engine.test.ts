@@ -147,6 +147,25 @@ test("checkout tasks survive the look and the wording of the brief", () => {
   assert.match(advice("A booking form for selecting a departure date and reserving a seat"), /date/i);
 });
 
+test("a local style cue changes the detail and preserves the page", () => {
+  const bank = "A restrained corporate bank transfer form.";
+  const original = plan(libraries, aesthetics, bank);
+  for (const local of ["Only the success confirmation should feel playful.", "Make the success message playful only.", "A playful confirmation only."]) {
+    const p = plan(libraries, aesthetics, bank + " " + local);
+    assert.equal(p.look.id, "corporate");
+    assert.deepEqual(p.items.map(i => i.pick?.lib.id), original.items.map(i => i.pick?.lib.id));
+    assert.match(p.decisions.join(" "), /playful/i);
+  }
+  const swiss = plan(libraries, aesthetics, "A Swiss grid with a single playful detail, like a rubber stamp.");
+  assert.equal(swiss.look.id, "swiss");
+  assert.match(swiss.decisions.join(" "), /stamp/);
+  assert.equal(plan(libraries, aesthetics, "A playful transfer form").look.id, "playful");
+  assert.equal(plan(libraries, aesthetics, "An experimental pirate radio flyer").look.id, "zine");
+  assert.equal(plan(libraries, aesthetics, "A printed theatre programme").look.id, "editorial-serif");
+  assert.equal(plan(libraries, aesthetics, "A printed theatre programme", {look: "swiss"}).look.id, "swiss");
+  assert.doesNotMatch(plan(libraries, aesthetics, "No rubber stamp or ticket stub").decisions.join(" "), /stamp|stub/i);
+});
+
 test("a style's own kit wins the base layer over its family's", () => {
   assert.equal(picks("8-bit game site")["component-kit"], "8bitcn"); // pixel-art, in the primitives-first retro family
   assert.equal(picks("neo-brutalism portfolio")["component-kit"], "neobrutalism-components"); // a shadcn registry

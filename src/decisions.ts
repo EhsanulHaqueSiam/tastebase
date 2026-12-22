@@ -64,3 +64,35 @@ export function decisions(brief: string, framework: Framework, { want, not } = n
     lines.push("Keep the payment provider's controls. Preserve choices on failure and focus the error.");
   return lines;
 }
+
+// A cue for one element shouldn't choose the type, kit or palette for the entire page.
+const style = "(playful|bold|quiet|retro|hand-drawn|editorial|minimal|glassy|brutalist|organic)";
+const part = "((?:success |error |empty )?(?:confirmation|message|state|receipt|toast|button|headline|hero|detail))";
+const localStyles = [
+  new RegExp("\\bonly (?:the )?" + part + " (?:should (?:be|feel|look)|is) " + style + "\\b", "g"),
+  new RegExp("\\b(?:make (?:the )?)?" + part + " " + style + " only\\b", "g"),
+];
+const suffix = new RegExp("\\b" + style + " " + part + " only\\b", "g");
+const detail = new RegExp("\\b(?:a single|one) " + style + " " + part + "(?:, like a rubber stamp)?\\b", "g");
+
+const motifs = [
+  { cue: /\b(?:theatre|theater|concert) program(?:me)?\b/, look: "editorial-serif", idea: "Set the title like a playbill. Align times and cast names in a narrow second column." },
+  { cue: /\b(?:pirate radio|punk|photocopied) (?:flyer|poster)\b/, look: "zine", idea: "Crop the masthead like a photocopy. Keep the schedule and prices on a clean baseline." },
+  { cue: /\bscreen[- ]printed (?:gig |concert )?poster\b/, look: "risograph", idea: "Overlap two ink colours on the artwork. Keep small print in one ink." },
+  { cue: /\bticket stub\b|\bperforated ticket\b/, look: "skeuomorphism", idea: "Draw a perforated edge on the ticket stub in CSS or SVG. Leave the payment controls intact." },
+  { cue: /\brubber stamp\b/, look: "scrapbook", idea: "Angle one ink stamp over the receipt margin. Keep text on the grid and use a static mark under reduced motion." },
+];
+
+export function artDirection(want: string) {
+  const notes: string[] = [];
+  const keep = (target: string, treatment: string) => {
+    notes.push(`Keep the ${treatment} treatment on the ${target} alone. Preserve the page's kit and typography.`);
+    return target;
+  };
+  let page = want;
+  for (const pattern of localStyles) page = page.replace(pattern, (_, target, treatment) => keep(target, treatment));
+  for (const pattern of [suffix, detail]) page = page.replace(pattern, (_, treatment, target) => keep(target, treatment));
+  const motif = motifs.find(m => m.cue.test(want));
+  if (motif) notes.push(motif.idea);
+  return { page, notes, hint: motif?.look };
+}
