@@ -16,6 +16,10 @@ const check = (ok: boolean, label: string, detail = "") => {
   if (!ok || !quiet) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `  ${detail}` : ""}`);
 };
 
+// A stage's first deploy answers 404 (Cloudflare error 1042) until its new workers.dev hostname is live everywhere.
+if (flags.includes("--wait"))
+  for (const end = Date.now() + 90_000; Date.now() < end; await new Promise((r) => setTimeout(r, 3000))) if (await fetch(base).then((r) => r.ok, () => false)) break;
+
 for (const [path, type] of [["/", "text/html"], ["/browse/vaul", "text/html"], ["/api/pick?q=toast", "application/json"], ["/shots/vaul.webp", "image/webp"]] as const) {
   const r = await fetch(base + path).catch((e: Error) => e);
   check(!(r instanceof Error) && r.ok && (r.headers.get("content-type") ?? "").startsWith(type), `GET ${path}`, r instanceof Error ? r.message : String(r.status));
