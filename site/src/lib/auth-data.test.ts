@@ -5,10 +5,13 @@ import { test } from "node:test";
 import { approveLogin, claimLogin, createRequest, MAX_KEYS, MAX_OPEN_REQUESTS, MAX_REQUESTS_A_DAY, myRequests, openRequests, settleRequests, siteUrl, createFolder, deleteAgentKey, deleteKey, keyOwner, deleteFolder, isAdmin, listPicks, loadAccount, makeAgentKey, mergeSaved, offLookCounts, listActivity, logActivity, MAX_ACTIVITY_A_DAY, dropOldActivity, readFolder, saveTaste, setLog, setPick, setPrefs, setReview, setSaved, tasteForKey, tasteForUser, updateFolder } from "./auth-data.ts";
 import { memoryD1 } from "./d1-shim.test-util.ts";
 
-function setup() {
+function setup(beforeReviews?: string) {
   const d1 = memoryD1();
-  for (const m of ["0001_accounts", "0002_taste", "0003_editor_picks", "0004_off_look", "0005_pref", "0006_agent_keys", "0007_site_request", "0008_reviews"]) d1.exec(readFileSync(new URL(`../../../migrations/${m}.sql`, import.meta.url), "utf8"));
+  const migrate = (name: string) => d1.exec(readFileSync(new URL(`../../../migrations/${name}.sql`, import.meta.url), "utf8"));
+  for (const m of ["0001_accounts", "0002_taste", "0003_editor_picks", "0004_off_look", "0005_pref", "0006_agent_keys", "0007_site_request"]) migrate(m);
   for (const u of ["ana", "bo"]) d1.exec(`insert into user values ('${u}', '${u}', '${u}@x.dev', 1, null, 0, 0)`);
+  if (beforeReviews) d1.exec(beforeReviews);
+  migrate("0008_reviews");
   return d1 as unknown as D1Database;
 }
 
@@ -86,8 +89,8 @@ test("a terminal claims one key after its login is approved, once, and only with
 
   const reused = "d".repeat(64);
   await approveLogin(db, "ana", reused, "ana's");
-  (db as unknown as { exec: (s: string) => void }).exec(`update device_login set createdAt = 0 where id = '${reused}'`);
-  (db as unknown as { exec: (s: string) => void }).exec(`delete from agent_key where userId = 'bo'`);
+  await db.exec(`update device_login set createdAt = 0 where id = '${reused}'`);
+  await db.exec(`delete from agent_key where userId = 'bo'`);
   assert.equal(await approveLogin(db, "bo", reused, "bo's"), "ok");
   const now = await claimLogin(db, reused);
   assert.ok(now && now !== "refused");
@@ -95,7 +98,7 @@ test("a terminal claims one key after its login is approved, once, and only with
 
   const old = "c".repeat(64);
   await approveLogin(db, "ana", old, "old");
-  (db as unknown as { exec: (s: string) => void }).exec(`update device_login set createdAt = 0 where id = '${old}'`);
+  await db.exec(`update device_login set createdAt = 0 where id = '${old}'`);
   assert.equal(await claimLogin(db, old), undefined);
 });
 
@@ -173,9 +176,9 @@ test("a site request is https only and normalized, once per user per link, withi
 
   for (let i = 1; i < MAX_REQUESTS_A_DAY; i++) assert.ok("ok" in (await createRequest(db, "ana", at(`https://site${i}.dev`), "")));
   assert.ok("limit" in (await createRequest(db, "ana", at("https://one-too-many.dev"), "")));
-  (db as unknown as { exec: (s: string) => void }).exec(`update site_request set createdAt = 0`);
+  await db.exec(`update site_request set createdAt = 0`);
   for (let i = MAX_REQUESTS_A_DAY; i < MAX_OPEN_REQUESTS; i++) assert.ok("ok" in (await createRequest(db, "ana", at(`https://site${i}.dev`), "")));
-  (db as unknown as { exec: (s: string) => void }).exec(`update site_request set createdAt = 0`);
+  await db.exec(`update site_request set createdAt = 0`);
   assert.ok("limit" in (await createRequest(db, "ana", at("https://eleventh.dev"), "")));
 
   assert.deepEqual((await openRequests(db)).filter((r) => r.host === "uiverse.io").map((r) => r.by), ["ana", "bo"]);
@@ -217,13 +220,16 @@ test("a review reaches the agent with its reason; one everywhere replaces marks 
   assert.deepEqual((await loadAccount(db, "bo")).reviews, []);
 });
 
-test("what was hidden or marked before reviews existed carries over", () => {
-  const d1 = memoryD1();
-  const run = (m: string) => d1.exec(readFileSync(new URL(`../../../migrations/${m}.sql`, import.meta.url), "utf8"));
-  for (const m of ["0001_accounts", "0002_taste", "0003_editor_picks", "0004_off_look", "0005_pref", "0006_agent_keys", "0007_site_request"]) run(m);
-  d1.exec(`insert into user values ('ana', 'ana', 'ana@x.dev', 1, null, 0, 0); insert into hidden values ('ana', 'vaul', 5); insert into off_look values ('ana', 'sonner', 'minimal', 6)`);
-  run("0008_reviews");
-  return loadAccount(d1 as unknown as D1Database, "ana").then((a) => assert.deepEqual(a.reviews.map((r) => [r.item, r.look, r.verdict, r.createdAt]), [["sonner", "minimal", "never", 6], ["vaul", "", "never", 5]]));
+test("what was hidden or marked before reviews existed carries over", async () => {
+  const db = setup(`
+    insert into hidden values ('ana', 'vaul', 5);
+    insert into off_look values ('ana', 'sonner', 'minimal', 6);
+  `);
+  const { reviews } = await loadAccount(db, "ana");
+  assert.deepEqual(reviews.map(r => [r.item, r.look, r.verdict, r.createdAt]), [
+    ["sonner", "minimal", "never", 6],
+    ["vaul", "", "never", 5],
+  ]);
 });
 
 test("an agent's answers are kept only while its owner asks, for them alone, up to a day's cap and for 30 days", async () => {
