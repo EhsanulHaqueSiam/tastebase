@@ -274,6 +274,8 @@ const JOBS: Job[] = [
   ["pinned section that scrubs as you scroll", "gsap"],
   ["list items that animate when added or removed", "motion|auto-animate"],
   ["toast after save", "sonner", ["mantine"]],
+  ["toast after saving settings, no component kit", "sonner", ["mantine"]],
+  ["Show a toast when the settings form in src/App.tsx saves. React 19, TypeScript, Vite 7, Tailwind CSS 4, native form controls, no component kit.", "sonner", ["sakuga-vfx"]],
   ["success notification", "sonner", ["bencho"]],
   ["undo toast after deleting items", "sonner"],
   ["upload progress toast", "sonner|ding"],

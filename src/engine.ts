@@ -189,7 +189,9 @@ const lookless = (text: string, look?: Aesthetic) => (look ? [look.id, look.name
 // time. Only the latest is kept, since the text comes from callers.
 let lastNeed: { need: string; read: ReturnType<typeof readText> } | undefined;
 const readText = (need: string) => {
-  const { want, not } = negations(need);
+  const { want, not: excluded } = negations(need);
+  // “No component kit” still allows a standalone toast described as a component.
+  const not = excluded.replace(/\bcomponent (?:kits?|library|libraries)\b/g, "kit");
   return { want, not, own: terms(want), no: terms(not), kinds: kindsIn(want), lead: leadKind(want) };
 };
 const readNeed = (need: string) => (lastNeed?.need === need ? lastNeed : (lastNeed = { need, read: readText(need) })).read;
@@ -352,6 +354,9 @@ export function pick(
       const covers = (s: Scored) => s.lib.kind === k || !!s.lib.alsoCovers?.includes(k);
       if (fits.some((s) => covers(s) && says(s, k))) for (const s of fits) if (covers(s) && !says(s, k)) off.add(s);
     }
+  // A transition for a toast cannot supply the toast itself.
+  if (!slot && /\btoasts?\b/.test(want) && !hits.has("motion") && fits.some(s => s.lib.kind === "feedback"))
+    for (const s of fits) if (s.lib.kind === "motion" && !s.mine && !s.picked && s.why !== "named in the brief") off.add(s);
   const date = !slot && dateChoice.test(want);
   return fits
     .filter((s) => !off.has(s) && (!date || supportsDate(s.lib)))
