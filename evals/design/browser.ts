@@ -12,6 +12,7 @@ type Reply = { targetId?: string; sessionId?: string; data?: string; result?: { 
 export async function browse<T>(chrome: string, use: (shoot: (url: string, shot: Shot, ready: string, timeoutMs?: number) => Promise<string | undefined>) => Promise<T>): Promise<T> {
   const profile = mkdtempSync(join(tmpdir(), "tb-chrome-"));
   const proc = spawn(chrome, ["--headless=new", "--hide-scrollbars", "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  const exited = new Promise<void>(resolve => proc.once("exit", () => resolve()));
   try {
     // Chrome writes the port it picked, and the browser's socket path, once it listens.
     const portFile = join(profile, "DevToolsActivePort");
@@ -61,9 +62,8 @@ export async function browse<T>(chrome: string, use: (shoot: (url: string, shot:
     ws.close();
     return result;
   } finally {
-    const exited = new Promise((r) => proc.once("exit", r));
     proc.kill();
     await exited;
-    rmSync(profile, { recursive: true, force: true });
+    rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }

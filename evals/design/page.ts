@@ -36,9 +36,11 @@ function probe(ask: Ask) {
         ctx.clearRect(0, 0, 1, 1);
         ctx.fillStyle = css;
         ctx.fillRect(0, 0, 1, 1);
-        const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data as unknown as [number, number, number, number];
+        const pixel = ctx.getImageData(0, 0, 1, 1).data;
+        if (pixel[3]! < 128) return;
+        const r = pixel[0]!, g = pixel[1]!, b = pixel[2]!;
         const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 510;
-        if (a < 128 || max === min || (max - min) / 255 / (1 - Math.abs(2 * l - 1)) < 0.4 || l < 0.15 || l > 0.9) return;
+        if (max === min || (max - min) / 255 / (1 - Math.abs(2 * l - 1)) < 0.4 || l < 0.15 || l > 0.9) return;
         const h = max === r ? ((g - b) / (max - min)) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4;
         hues.push((h * 60 + 360) % 360);
       };
@@ -83,8 +85,13 @@ function probe(ask: Ask) {
       };
       const write = () => ((window as Window & { tbProbe?: string }).tbProbe = JSON.stringify(result));
       if (!ask.click) return write();
-      const control = visible('button, [role="button"], a').find((el) => new RegExp(ask.click!, "i").test(`${(el as HTMLElement).innerText} ${el.getAttribute("aria-label") ?? ""}`)) as HTMLElement | undefined;
-      if (!control) return (result.click = "missing"), write();
+      const pattern = new RegExp(ask.click, "i");
+      const control = [...document.querySelectorAll<HTMLElement>('button, [role="button"], a')]
+        .find(el => seen(el) && pattern.test(`${el.innerText} ${el.getAttribute("aria-label") ?? ""}`));
+      if (!control) {
+        result.click = "missing";
+        return write();
+      }
       const before = [dialogs(), visible("body *").length] as const;
       control.click();
       setTimeout(() => {
