@@ -12,6 +12,14 @@ const ids = new Set(libraries.map((l) => l.id));
 
 test("library ids are unique", () => assert.equal(ids.size, libraries.length));
 
+test("entries give a usable recommendation and separate free parts from paid ones", () => {
+  for (const l of libraries) {
+    for (const values of [l.frameworks, l.aesthetic, l.useFor, l.avoidWhen, [l.author, l.license, l.usage, l.note, l.install]])
+      assert.ok(values.length && values.every(value => value.trim()), `${l.id}: add the missing registry guidance or attribution`);
+    assert.ok(!l.parts?.paid?.some(part => l.parts?.free.includes(part)), `${l.id}: list each part in only one pricing tier`);
+  }
+});
+
 test("every cross-reference points at a real library", () => {
   const dangling: string[] = [];
   for (const l of libraries) for (const r of [...(l.pairsWith ?? []), ...(l.alternatives ?? [])]) if (!ids.has(r)) dangling.push(`${l.id} -> ${r}`);

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import type { Library } from "./registry/schema.ts";
 import { formatTrending } from "./format.ts";
 import { publicStats } from "./public-stats.ts";
-import { withStats, fetchUsage, fetchViews, refreshStats, withUsage, type Stats } from "./trending.ts";
+import { hourlyBatch, withStats, fetchUsage, fetchViews, refreshStats, withUsage, type Stats } from "./trending.ts";
 
 test("agent uses come from one Analytics Engine query, and a library with none this week drops to zero", async () => {
   let body = "";
@@ -144,4 +144,16 @@ test("the CLI only fetches the public snapshot, shares requests and recovers fro
   assert.equal(a[0]?.stats?.starsWeek, 10);
   assert.equal(a, b);
   assert.deepEqual(seen, ["http://localhost:1234/api/stats", "http://localhost:1234/api/stats"]);
+});
+
+test("an hourly refresh reserves two analytics requests even when npm throttles", async () => {
+  const scoped = Array.from({ length: hourlyBatch }, (_, i) => ({ ...lib, id: String(i), npm: "@team/" + i }));
+  const calls: string[] = [];
+  const stats = await refreshStats(scoped, {}, { batch: hourlyBatch, fetch: async url => {
+    calls.push(url);
+    return url.endsWith("/@team/0") ? new Response(null, { status: 429 }) : fake(7)(url);
+  } });
+  assert.ok(calls.length + 2 <= 50, `refresh made ${calls.length} requests before analytics`);
+  assert.equal(Object.keys(stats).length, hourlyBatch);
+  assert.equal(stats[String(hourlyBatch - 1)]?.downloadsWeek, 500);
 });

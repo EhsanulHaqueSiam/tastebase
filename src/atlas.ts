@@ -60,6 +60,8 @@ export function chain(groups: Group[], aff: ReturnType<typeof lookAffinity>): Gr
 
 export const ISLAND = { chip: 150, row: 26, head: 46, padX: 10, padY: 8, gap: 16 };
 
+export const islandStyle = Object.entries(ISLAND).filter(([key]) => key !== "gap").map(([key, px]) => `--${key.toLowerCase()}:${px}px`).join(";");
+
 export type Island = Group & { x: number; y: number; w: number; h: number; cols: number; order: number };
 
 export function islands(groups: Group[], aff: ReturnType<typeof lookAffinity>, width = 1184): { islands: Island[]; width: number; height: number } {

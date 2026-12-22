@@ -3,6 +3,8 @@ import type { Library } from "./registry/schema.ts";
 type Sample = NonNullable<Library["stats"]> & { history?: (number | null)[] };
 export type Stats = Record<string, Sample>;
 export const STATS_KEY = "stats:v1";
+const statsRequests = 50 - 2;
+export const hourlyBatch = Math.floor(statsRequests / 2);
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -26,27 +28,26 @@ function recordStars(old: Sample, stars: unknown, today: string): Sample {
   return { ...old, stars, starsAsOf: today, history, starsWeek: Math.max(0, netWeek ?? 0), netWeek, previousWeek, trend };
 }
 
-/**
- * Refreshes the `batch` stalest libraries and keeps the rest as they were. Workers on the free plan allow 50
- * outbound requests per invocation; a batch of 24 costs at most 24 GitHub calls + its scoped npm packages + one
- * bulk npm call, so an hourly cron cycles through the whole registry every few hours.
- */
 export async function refreshStats(libs: Library[], prev: Stats, opts: { githubToken?: string; fetch?: Fetch; batch?: number; now?: Date } = {}): Promise<Stats> {
   const f = opts.fetch ?? fetch;
+  const stalest = libs.filter(l => !l.partOf).sort((a, b) => (prev[a.id]?.updatedAt ?? "").localeCompare(prev[b.id]?.updatedAt ?? "")).slice(0, opts.batch ?? libs.length);
+  const unscoped = stalest.flatMap(l => l.npm && !l.npm.startsWith("@") ? [l.npm] : []);
+  const initial = Number(unscoped.length > 0) + stalest.filter(l => l.repo).length + stalest.filter(l => l.npm?.startsWith("@")).length;
+  let retries = statsRequests - initial;
   const gh: Record<string, string> = { accept: "application/vnd.github+json", "user-agent": "tastebase" };
   if (opts.githubToken) gh.authorization = `Bearer ${opts.githubToken}`;
   // One retry after a short pause on 429: npm throttles bursts.
   const json = async <T>(url: string, headers?: Record<string, string>, retry = true): Promise<T | undefined> => {
     const r = await f(url, { headers }).catch(() => undefined);
-    if (r?.status === 429 && retry) return new Promise((ok) => setTimeout(() => ok(json<T>(url, headers, false)), 1500));
+    if (r?.status === 429 && retry && retries > 0) {
+      retries--;
+      await new Promise(resolve => setTimeout(resolve, 1500));
+      return json<T>(url, headers, false);
+    }
     return r?.ok ? ((await r.json().catch(() => undefined)) as T | undefined) : undefined;
   };
   const today = (opts.now ?? new Date()).toISOString().slice(0, 10);
 
-  const stalest = libs.filter((l) => !l.partOf).sort((a, b) => (prev[a.id]?.updatedAt ?? "").localeCompare(prev[b.id]?.updatedAt ?? "")).slice(0, opts.batch ?? libs.length);
-
-  // npm: one bulk request covers every unscoped package; scoped ones (@x/y) are not supported in bulk.
-  const unscoped = stalest.flatMap((l) => (l.npm && !l.npm.startsWith("@") ? [l.npm] : []));
   type Point = { downloads?: number };
   const raw = unscoped.length ? await json<Record<string, Point | null> | Point>(`https://api.npmjs.org/downloads/point/last-week/${unscoped.join(",")}`) : undefined;
   // With a single name npm answers in the single-package shape instead of a map.
