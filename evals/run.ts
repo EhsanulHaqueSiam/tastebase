@@ -2,7 +2,8 @@
 // pnpm eval design --review | --compare <git ref>
 // With no name it runs all four. Only what changed costs anything; see README.md.
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { briefs } from "./design/briefs.ts";
@@ -15,6 +16,11 @@ import { evidence, grade, type Case } from "./shared/checks.ts";
 import { Gone, ledger, type Eval, type Flags } from "./shared/ledger.ts";
 import { cases as skillCases } from "./skill/cases.ts";
 import { checkUsage, snippets } from "./usage/usage.ts";
+
+// An empty config folder for the CLI each agent talks to: with a key saved on this machine it would relay every call to
+// production, and the evals would grade the live site and your own taste instead of this checkout.
+process.env.XDG_CONFIG_HOME = mkdtempSync(join(tmpdir(), "tastebase-evals-"));
+process.on("exit", () => rmSync(process.env.XDG_CONFIG_HOME!, { recursive: true, force: true }));
 
 // Full ids, not aliases: an alias moves to a new model without anything here changing, and the record would go quietly out of date.
 const AGENT = "claude-haiku-5-5", JUDGE = "claude-sonnet-5-5";

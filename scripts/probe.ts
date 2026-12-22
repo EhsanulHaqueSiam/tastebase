@@ -4,8 +4,10 @@
 // Exits non-zero on any failure, so CI uses it after deploys.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { target } from "./target.ts";
 
-const [base = "http://localhost:1337", ...flags] = process.argv.slice(2);
+const [at = "http://localhost:1337", ...flags] = process.argv.slice(2);
+const base = at === "local" ? target([at]).base : at; // not target() for every URL: CI probes prod after a deploy
 const quiet = flags.includes("--quiet");
 const tokens = (s: string) => Math.round(s.length / 4);
 let failed = 0;

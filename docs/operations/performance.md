@@ -1,16 +1,27 @@
 # Performance and load
 
-Four tools measure what visitors and agents get. Point them at a `preview` stage (`tastebase-pr-<n>`), never at
-prod: they make real requests, and prod's quota is shared with real users.
+Five tools measure what visitors and agents get. Point them at `local`, the production copy `pnpm serve` runs on this
+machine, or at a `preview` stage (`tastebase-pr-<n>`). They refuse prod: they make real requests, and its quota is
+shared with real users.
+
+`pnpm serve` builds the site as a deploy does (without share cards) and serves it from workerd, Cloudflare's runtime,
+behind Brotli, with its own KV and D1. One busy account is signed in there (`scripts/busy-account.ts`: 90 hearts, 20
+folders, 25 hidden), so `local` is the only target that measures the dashboard's panels, the account routes and keyed MCP
+calls. Use a preview for what only the network can show: real latency, and whether Cloudflare accepts the Worker's
+startup time.
 
 | Command | What it does | Passes when |
 | --- | --- | --- |
 | `pnpm bench <url>` | Loads each kind of page cold on desktop and on a phone profile (4x CPU, Chrome's Slow 4G: 562.5ms RTT per request, 1.47 / 0.675 Mbps), scores it 0-10 with Lighthouse 12's curves and weights (FCP, LCP, TBT, CLS; Speed Index is not measured, so the rest scale up; TTFB is reported only), then clicks every tab and toggle and the header, rail and phone tab bar (touch on the phone), types in search, opens ⌘K and clicks through to a page, scoring each by INP, and the navigation and live preview times on the LCP curve. Each page runs in a fresh browser profile | every page and profile is 9.5+ on load and interaction, with no sideways scroll, console errors or failed requests |
 | `pnpm load <url>` | 40 visitors for 60s over pages, `/api/*` (including the view beacon) and the hosted MCP, plus 6 CLI sessions querying for the whole run | under 0.5% errors (an MCP tool error counts, though it answers 200) and p95 under 800ms per endpoint; every response compressed, bundles immutable |
-| `pnpm cpu` | CPU per Worker route (search, pick, plan, palette list, MCP calls) in Node, the same V8, and a cold isolate's first MCP requests | warm p95 under 5ms, half the free plan's 10ms because Workers cores are slower; cold under 10ms |
+| `pnpm agent [url]` | What a task costs an agent: the journeys in `evals/journeys` (calls, tokens, and whether the answer is right), timed through the CLI signed out, the hosted server, the hosted server with a key, and the CLI signed in | every answer is right and within its token budget, p95 under 300ms a call, the CLI starts in under 800ms |
+| `pnpm cpu` | CPU time per Worker route and per MCP tool, with and without a user's taste, and a cold isolate's first request (a fresh process each, median of seven) | warm p95 under 5ms, half the free plan's 10ms because Workers cores are slower; cold under 10ms |
 | `pnpm bombadil <url> [3m]` | Bombadil explores at desktop, 2560px wide and phone size, checking its defaults (HTTP errors, exceptions, rejections, console errors) and `bombadil/specification.ts` | no property is violated in the time limit |
 
-`--runs 3` (the default) takes the median of three cold loads; `--runs 1 --only atlas,home` is for quick checks.
+`--runs 3` (the default) takes the median of three cold loads; `--runs 1 --jobs 4 --only atlas,home` is for quick checks.
+Pages measured together share the machine's cores, so quote timings only from `--jobs 1`; layout shift does not depend on it.
+`pnpm cpu` counts this thread's CPU time, not wall time, but a busy machine still inflates it: compare two versions by
+running them in turns, not one after the other.
 Results land in `bench-results/` (gitignored); `node --experimental-strip-types scripts/requests.ts <url>` lists
 what one page downloads, largest first. A Bombadil violation prints a `--reproduce` command and a trace for
 `npx bombadil browser inspect`. Bombadil also runs against `pnpm dev` (`pnpm bombadil http://localhost:1337`), where

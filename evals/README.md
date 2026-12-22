@@ -16,6 +16,7 @@ What each of tastebase's purposes (see `AGENTS.md`) is measured by:
 | Layer | Asks | Costs |
 | --- | --- | --- |
 | `src/engine.test.ts`, `src/registry/registry.test.ts` | Does this brief, typed the way people type, get the right look and libraries? Is every library still offered for the jobs it claims? | nothing, runs in `pnpm test` |
+| `journeys` | How many calls and tokens does a task cost an agent, and is the answer it stops at right? | nothing, runs in `pnpm test`; `pnpm agent` times the same journeys |
 | `usage` | Does every entry's `usage` snippet compile against the package it names? | no model; about a minute for the whole registry |
 | `mcp-tool-use` | Does an agent with only the MCP server call the right tool, with the right arguments, and build with what it is offered? | about 3¢ for all cases |
 | `skill` | Does an agent that also has `skills/tastebase/SKILL.md` open it and follow its rules? | about 6¢ |

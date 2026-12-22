@@ -115,8 +115,9 @@ Architecture in one page: [docs/internals/overview.md](docs/internals/overview.m
 - UI changes: open the page in the browser (`.agents/skills/test-tastebase`), check ~390px, 1440px and a wide
   screen (1920 to 2560px), run `pnpm flows <url>`, and attach before/after screenshots. Motion changes get a short
   recording.
-- Speed, load and free-plan fit: `pnpm bench`, `pnpm load`, `pnpm cpu` and `pnpm bombadil` against a `preview`
-  stage, never prod. Each page and profile holds 9.5+; what each tool checks and the capacity math are in
+- Speed, load, agent cost and free-plan fit: `pnpm serve` runs a production copy on this machine with a signed-in
+  account; then `pnpm bench local`, `pnpm load local`, `pnpm agent local`, `pnpm cpu`, and `pnpm bombadil <its url>`. A
+  `preview` stage works too, never prod. Each page and profile holds 9.5+; what each tool checks and the capacity math are in
   [docs/operations/performance.md](docs/operations/performance.md).
 
 ## Shipping
