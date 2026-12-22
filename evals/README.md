@@ -1,6 +1,6 @@
 # Evals
 
-An eval runs a real model against tastebase's real text and checks what the model does. Use one where a unit test
+The agent cases run real prompts against this checkout and grade the resulting tool calls and files. Use one where a unit test
 cannot help: what an agent does with a tool description, a skill rule or a `plan` answer changes with every word.
 
 Each layer catches a different way a person asks for one thing and gets another.
@@ -18,8 +18,8 @@ What each of tastebase's purposes (see `AGENTS.md`) is measured by:
 | `src/engine.test.ts`, `src/registry/registry.test.ts` | Does this brief, typed the way people type, get the right look and libraries? Is every library still offered for the jobs it claims? | nothing, runs in `pnpm test` |
 | `journeys` | How many calls and tokens does a task cost an agent, and is the answer it stops at right? | nothing, runs in `pnpm test`; `pnpm agent` times the same journeys |
 | `usage` | Does every entry's `usage` snippet compile against the package it names? | no model; about a minute for the whole registry |
-| `mcp-tool-use` | Does an agent with only the MCP server call the right tool, with the right arguments, and build with what it is offered? | about 3¢ for all cases |
-| `skill` | Does an agent that also has `skills/tastebase/SKILL.md` open it and follow its rules? | about 6¢ |
+| `mcp-tool-use` | Does an agent with only the MCP server call the right tool, with the right arguments, and build with what it is offered? | T3 account usage for changed cases |
+| `skill` | Does an agent that also has `skills/tastebase/SKILL.md` open it and follow its rules? | T3 account usage for changed cases |
 | `design` | Is the page better with tastebase than without, is it what was asked for, and does it use the libraries tastebase offered? | see the first run in the PR |
 
 ## Test a page from a fresh agent session
@@ -43,30 +43,61 @@ and button roles without focus support. Test actual keyboard and error recovery 
 Compare the screenshots blind and keep the brief, revisions and results together. A local page
 check leaves the model-specific baselines untouched. It cannot certify a model’s tool use.
 
-## Run
+## Run the required checks
 
 ```sh
-pnpm eval                      # all of them; only stale cases call a model
-pnpm eval skill --case pnpm-lockfile
-pnpm eval --check              # no model calls: lists what is stale or regressed, exits 1 if anything is
+pnpm eval --check              # Verify the recorded answers, grades and coverage offline
+pnpm check                     # Full CI check, including the same required suites
 ```
 
-It needs the `claude` CLI, signed in. Each case runs headless Claude Code in a temp directory with the MCP server
-from this checkout. Your own CLAUDE.md, plugins, hooks and MCP servers are left out, and a run where the server
-or the skill did not reach the agent is an error, not a failure.
+A clean checkout needs neither T3 nor a model login to verify the records. The required suites are
+`mcp-tool-use`, `skill` and `usage`. The paired visual builds have their own command, `pnpm eval design`.
+Their stale records still produce a warning in CI. For an existing build use `pnpm eval:page` above.
 
-Flags: `--case a,b`, `--force` (draw new samples even when nothing changed; for design, also new pages without
-tastebase), `--model <id>` and `--judge <id>` (compare another builder or judge; printed and summarised, never
-recorded; another judge re-judges the kept pages and builds nothing), `--accept` (record a case that got worse), `--jobs <n>`.
+### Refresh changed agent cases through T3
 
-## You only pay for what changed
+Use dedicated scratch threads on the local T3 server with the Codex provider and the model pinned in
+`shared/t3.ts`. The account already connected to T3 supplies the model. There is no API key to copy.
+Each case consumes that account's normal usage. The `t3` command must be on PATH.
 
-Every eval has two steps. A **sample** is a paid agent run, kept in `~/.cache/tastebase-evals/<eval>/<model>/` under
+1. Create an empty Scratch conversation in T3. In T3 Code an agent can use `t3_thread_launch`
+   with `scratch: true`, a title and no message. Use the returned thread id. One thread is enough.
+   Up to four separate threads can run cases concurrently by default.
+2. Run `pnpm eval:setup <thread-id> [more-thread-ids...]` once in this checkout. It verifies each
+   id and stores only the ids in the ignored `.t3/tastebase-threads` file. Never use a personal chat.
+   For one run, pass `--threads id1,id2` or set `TASTEBASE_T3_THREADS` instead.
+3. Run `pnpm eval`. It refreshes changed cases and writes the records. Run `pnpm check` and include
+   the new `t3.json` files with the change. Use `pnpm eval skill --case pnpm-lockfile` for a single case.
+
+The runner checks that the thread is idle, then uses `t3 thread send --fresh --wait`. A new provider
+session gets the original user request, the local server's instructions and schemas, and a separate
+temporary project. A local Node command calls the actual in-memory MCP server. It records tool inputs,
+results and whether the project changed before a call. Only the skill suite offers the shipped skill
+through the same command. The grader reads the changed files and the final answer as well as the log.
+The agent is asked to leave dependency downloads to the build machine. It can import packages and
+give install commands. This measures the advice an agent follows through the local adapter. It does
+not measure automatic tool discovery in another host or prove that package installation succeeds.
+
+Scratch sessions have normal T3 permissions. They get an offline project and a keyless server, not a
+system sandbox. Use synthetic fixtures. Completed runs remove the temporary project. A timeout leaves it in place because the agent can still
+be working. The runner retires that thread for the rest of the invocation. T3 retains its
+conversation, and the local cache keeps the trace. A busy thread, interrupted run or malformed reply
+produces an error. The next run can finish the remaining cases. Use `--jobs 1` for serial runs.
+
+The previous Claude Code suite remains available with `pnpm eval mcp-tool-use skill --claude`.
+It and the paired visual judge require a signed-in `claude` CLI. Their records are separate.
+`--model` and `--judge` run comparisons. `--force` requests new samples. A recorded regression still
+requires a fix or an explicit `--accept` after inspecting the trace.
+
+## What triggers another run
+
+Every eval has two steps. A **sample** is an agent run, kept in `~/.cache/tastebase-evals/<eval>/<model>/` under
 its own stamp: a trace for `mcp-tool-use` and `skill`, a built page with its `dist` for `design`. **Grading** reads
 kept samples: the checks, and for design the page probe and the judge. The checks and the probe are free; a judge
 call on kept screenshots costs about a cent.
 
-Every case has a recorded result in `evals/<eval>/baseline.json` with two fingerprints:
+T3 records live in `evals/mcp-tool-use/t3.json` and `evals/skill/t3.json`. Other suites use
+`baseline.json` in their own directory. Each case has two fingerprints.
 
 - **What the agent read:** its prompt and project, the harness, the skill, the tool schemas and instructions, and
   tastebase's answers to every call any of its samples made. Replaying those calls against your checkout is free.
@@ -106,7 +137,7 @@ rule as a new sample: one more sample is drawn (that one is paid), and the verdi
 grading error that is not a missing sample, such as a judge outage, stops the case without drawing anything.
 
 A regression is recorded as one. Running again, even with `--force`, does not re-roll it: it stays `REGRESSED` for
-free until the text changes, or until `--accept` records the loss on purpose. The changed line in `baseline.json` shows it in the PR.
+free until the text changes, or until `--accept` records the loss on purpose. The changed record shows it in the PR. A failing first T3 result also blocks CI.
 A case recorded as failing without `worse` is a known failure. Those are the to-do list.
 
 ## When a case fails
@@ -116,8 +147,8 @@ tool call, its result, the final answer and the files written; for design, the b
 screenshots and `build.json`. Read it before changing anything. Fix tastebase's text (a
 description, the skill, a registry entry), not the case. Loosen a case only when it tested the wrong thing.
 
-Installs are not run in `mcp-tool-use` and `skill`: the command the agent tried is in the trace and that is what
-is graded. An agent whose install was refused may tell the user to run it, and that advice is graded too.
+The direct Claude Code runner also records attempts to run install commands. The T3 runner checks
+imports and the package manager named in the final reply.
 
 ## Add a case
 
@@ -201,15 +232,15 @@ kept pages and builds nothing.
 
 ## What is not covered
 
-- The recorded model suite drives Claude Code. Codex, Cursor and others read the same text but may act differently.
+- The paired visual suite drives Claude Code. The T3 runner covers tool use and skill cases. Other hosts may behave differently.
 - The agent evals run the server without stats, so they never see trending numbers in an answer.
 - Screenshots show the first screen. The probe does not see gradients, images or canvas loops, and it presses one
   control per brief; it does not walk a flow.
 - `usage` checks that a snippet's imports compile against the package. It does not check props or call signatures.
-- A trace case that hits its turn cap is graded as finished; its note says so, since a check it failed may be the
+- A Claude trace case that hits its turn cap is graded as finished; its note says so, since a check it failed may be the
   cap's doing.
 - The design eval is not sandboxed. Its agent may only run `pnpm add`, `pnpm install`, `pnpm build`, `pnpm shot`
   and the shadcn CLI, and inherits no environment variables beyond the ones the CLI and pnpm need, but it writes code and
-  that code is built on your machine. The other evals allow no installs.
-- The recorded model is Haiku at low effort, pinned by full id: cheap, and a strict test of how clear the text
-  is. A stronger model passes more; check with `--model` before concluding a rule cannot work.
+  that code is built on your machine. The T3 prompts ask for source changes only.
+- Tool and skill records identify the pinned T3 model. The separate design records use Haiku at low effort.
+  Results from different providers or hosts can differ.

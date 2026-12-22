@@ -23,6 +23,7 @@
     "typecheck": "tsc --noEmit",
     "typecheck:site": "pnpm --filter site run typecheck",
     "build": "tsdown",
+    "eval:setup": "node --experimental-strip-types --no-warnings evals/setup.ts",
     "eval:page": "node --experimental-strip-types --no-warnings evals/design/local.ts",
     "eval": "node --experimental-strip-types --no-warnings evals/run.ts",
     "probe": "node --experimental-strip-types --no-warnings scripts/probe.ts",

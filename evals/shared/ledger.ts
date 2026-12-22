@@ -59,6 +59,8 @@ export type Eval<C extends { id: string }> = {
   replay?: boolean;
   /** Where baseline.json lives, and unfinished samples too; tests point it elsewhere. */
   dir?: string;
+  /** A different runner has its own sample history and must pass from the first recording. */
+  baseline?: string;
 };
 
 /** Run `fn` over `items`, `n` at a time. */
@@ -101,8 +103,10 @@ export function vote(graded: Graded[]) {
  * stands on: the baseline, or for an unrecorded run only what it ran.
  */
 export async function ledger<C extends { id: string }>(e: Eval<C>, flags: Flags) {
-  const file = join(e.dir ?? join(root, "evals", e.name), "baseline.json");
+  const file = join(e.dir ?? join(root, "evals", e.name), e.baseline ?? "baseline.json");
   const base: Baseline = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : { model: e.model, cases: {} };
+  if (e.baseline && base.model !== e.model) throw new Error(`Unexpected model for ${e.name}/${e.baseline}`);
+  if (!Number.isSafeInteger(flags.jobs) || flags.jobs < 1) throw new Error("jobs must be a positive integer");
   const model = flags.model ?? base.model;
   const recorded = model === base.model && flags.record !== false;
   const fingerprint = e.replay === false ? async (k: unknown) => hash(k) : await surface();
@@ -199,7 +203,7 @@ export async function ledger<C extends { id: string }>(e: Eval<C>, flags: Flags)
     // The record rests on every sample, so its fingerprint holds every answer any of them read.
     const calls = [...new Map(samples.flatMap((s) => s.calls).map((call) => [JSON.stringify(call), call])).values()];
     const worse = [...failing].filter((f) => !agreed.has(f));
-    const regressed = worse.length > 0 && !!prior && !flags.accept;
+    const regressed = worse.length > 0 && (!!prior || !!e.baseline) && !flags.accept;
     if (regressed) problems++;
     const infos = results.length > 1 && results.every((g) => g.info) ? results.map((g) => g.info!) : undefined;
     const entry: Entry = { pass: !failing.size, fails, info, infos, calls, samples: samples.map((s) => s.stamp), fp: await fp(calls), graded, worse: regressed ? worse : undefined };

@@ -105,6 +105,9 @@ Architecture in one page: [docs/internals/overview.md](docs/internals/overview.m
   `skills/tastebase/SKILL.md`): run `pnpm eval`. It calls a model only for cases whose text changed, and
   `pnpm check` fails until you do. A regression is yours to fix; read the trace it names first. It stays
   recorded until the text changes or you `--accept` it, so do not re-run to clear one.
+- Agent cases run through T3. Configure dedicated, idle scratch threads once per checkout with
+  `pnpm eval:setup <thread-id> ...`. A fresh session handles each case. See [evals/README.md](evals/README.md)
+  for the offline check, the separate visual builds and the optional Claude runner.
 - Ran the design eval: put its before and after in the PR for a person to check, not only the judge's numbers.
   `pnpm eval design --compare origin/main` writes one sheet per brief (main's recorded page next to yours, desktop
   and phone) to the eval cache; upload them and embed them under "Before and after" in the PR body.
