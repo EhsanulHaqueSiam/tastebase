@@ -16,9 +16,10 @@ const check = (ok: boolean, label: string, detail = "") => {
   if (!ok || !quiet) console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail ? `  ${detail}` : ""}`);
 };
 
-// A stage's first deploy answers 404 (Cloudflare error 1042) until its new workers.dev hostname is live everywhere.
+// A stage's first deploy answers 404 (Cloudflare error 1042) until its new workers.dev hostname is live, and it goes live
+// server by server: one answer proves nothing, so wait for ten in a row, a second apart.
 if (flags.includes("--wait"))
-  for (const end = Date.now() + 90_000; Date.now() < end; await new Promise((r) => setTimeout(r, 3000))) if (await fetch(base).then((r) => r.ok, () => false)) break;
+  for (let ok = 0, end = Date.now() + 180_000; ok < 10 && Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) ok = (await fetch(`${base}/api/pick?q=toast`, { headers: { connection: "close" } }).then((r) => r.ok, () => false)) ? ok + 1 : 0;
 
 for (const [path, type] of [["/", "text/html"], ["/browse/vaul", "text/html"], ["/api/pick?q=toast", "application/json"], ["/shots/vaul.webp", "image/webp"]] as const) {
   const r = await fetch(base + path).catch((e: Error) => e);
