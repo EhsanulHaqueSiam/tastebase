@@ -1,10 +1,13 @@
 // Selection engine: pure functions over the registry. The MCP server formats what these return.
 // Everything is deterministic keyword scoring; the calling agent makes the final judgment from the reasons.
 
+import { dateChoice, decisions, htmlOnly, negations, noInstall } from "./decisions.ts";
 import { paywalled } from "./atlas.ts";
 import { siteTypes } from "./registry/index.ts";
 import type { Aesthetic, AestheticId, Framework, Kind, Library, SiteType } from "./registry/schema.ts";
 import { STOP, stem, stems } from "./words.ts";
+
+export { negations };
 
 // Words that mean the same job. Keys and values are stems (see `stem`).
 const SYN: Record<string, string[]> = {
@@ -90,28 +93,6 @@ function avoidance(l: Library, job: Job, least = 2) {
   return { n, line: n >= 2 ? l.avoidWhen[i] : undefined };
 }
 
-// "no shaders", "without animations or gradients": the words after a negation, up to the next clause.
-const NEGATED = /\b(no(?!-)|without|avoid|never|skip|not|rather than|instead of|don'?t (?:want|use|need))\b([^.,;:!?()]*?)(?=[.,;:!?()]|\b(?:but|with|just|only)\b|$)/g;
-
-/** What a brief asks for (`want`) and what it rules out (`not`), both lowercased. */
-export function negations(brief: string): { want: string; not: string } {
-  const not: string[] = [];
-  // "a plain blue background" is a CSS colour, not a background library.
-  let want = brief.toLowerCase().replace(/\b(?:plain|solid|flat)\s+(?:[a-z]+\s+){0,2}background\b/g, " colour fill ")
-    .replace(/\bone[- ]time (?:password|passcode|code)\b|\b(?:2fa|verification|sms) code\b/g, "otp"); // what kits call it
-  // Until nothing changes: the rest of "no motion and no gradients" comes back with its own "no" to read.
-  for (let prev = ""; prev !== want; ) {
-    prev = want;
-    want = want.replace(NEGATED, (_, cue: string, span: string) => {
-      // "no animation and charts" rules out animation only; "without animations and gradients" rules out both.
-      const [neg = "", rest = ""] = /^(no|not|never)$/.test(cue) ? span.split(/\band\b(.*)/s) : [span];
-      not.push(neg);
-      return ` ${rest} `;
-    });
-  }
-  return { want, not: not.join(", ") };
-}
-
 // Brief words -> the kinds of library an app needs. Order is the order needs are reported in.
 const NEEDS: [Kind, RegExp][] = [
   ["motion", /\b(animat|motion|transition|spring|micro.?interaction|delight|breath|inhale|exhale)/], // not "smooth": a smooth checkout is frictionless, not animated
@@ -122,7 +103,7 @@ const NEEDS: [Kind, RegExp][] = [
   ["glass", /\b(glass(?!es)|translucent|frosted|refract|visionos)/],
   ["background", /\b((?<!solid |solid colou?r |plain |white |black )background|gradient|shader|aurora|grain|noise|dither|particle)/], // a solid colour background is CSS
   ["3d", /\b(3d|webgl|three\.?js|r3f|scene|model viewer|spline)/],
-  ["charts", /\b(charts?\b|(?<!(?:node|knowledge|dependency|social|scene) )graphs?\b(?! editor)|dashboard|analytic|metric|plot|visuali|data journalism|data stor|spending by|sparkline)/], // not "breakdown" or "by category": a plan breakdown or a category filter is no chart
+  ["charts", /\b((?<!seat |seating )charts?\b|(?<!(?:node|knowledge|dependency|social|scene) )graphs?\b(?! editor)|dashboard|analytic|metric|plot|visuali|data journalism|data stor|spending by|sparkline)/], // not "breakdown" or "by category": a plan breakdown or a category filter is no chart
   ["agent-ui", /\b(chat|agent|llm|ai assistant|copilot|prompt)/], // not "stream": a video stream is no chat
   ["scroll", /\b((?<!infinite |virtual |virtualized )scroll(?!bar| area)|parallax|longform|storytelling|scrollytell)/],
   ["tables", /\b(data ?tables?|data ?grids?|spreadsheet|sortable columns|(?<!pricing |periodic |coffee |dining |kitchen |book a |reserve a )tables?\b(?! of contents| tennis| booking| reservation))/],
@@ -517,6 +498,8 @@ export type Plan = {
   also: Aesthetic[];
   /** What carries the page apart from its look (3D, scroll motion, media): its picks lead their kinds. */
   site?: SiteType;
+  /** Jobs that need guidance beyond a package. A dependency-free plan has only these. */
+  decisions: string[];
   items: PlanItem[];
   framework: Framework;
   frameworkGuessed: boolean;
@@ -623,6 +606,7 @@ const SECTIONS: [RegExp, string[]][] = [
   [/\b(sliders?|volume|seek|scrub|now.playing|music player)\b/, ["Slider|Range"]],
   [/\b(thumbs|ratings?|votes?)\b/, ["Toggle Group|Toggle"]],
   [/\b(chat|assistant)\b/, ["Textarea|Text Area", "Scroll Area"]],
+  [dateChoice, ["Date Picker|DatePicker|Date Input"]],
   [/\b(calendar|schedul\w*)\b/, ["Calendar"]],
   [/\b(habits?|todos?|checklist|tasks?)\b/, ["Checkbox"]],
   [/\b(sizes?|metals?|variants?|colou?r options?)\b/, ["Radio Group|Toggle Group|Segmented|Segmented Control"]],
@@ -677,7 +661,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
   const mobileWords = /\b(mobile|phones?|iphone|android|ios app|pwa|expo|react native)\b/.test(want);
   const { look, found, saved, prefer } = planLook(libs, looks, brief, opts);
   const family = look.family ?? look.id;
-  const detected = opts.framework ?? detectFramework(want);
+  const detected = opts.framework ?? detectFramework(want) ?? (htmlOnly(want) ? "vanilla" : undefined);
   const savedFw = detected ? undefined : prefer.framework;
   const named = detected ?? savedFw;
   const site = detectSite(want);
@@ -687,6 +671,27 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
   const tuned = { ...look, signals: [...look.signals, ...famWords], picks: site ? { ...look.picks, ...site.picks } : look.picks };
   const framework = named ?? "react";
   const mobile = mobileWords || framework === "react-native";
+
+  // Saying no to the kind itself ("without charts", "no animation") rules it out. Saying no to one technique while
+  // asking for the kind in other words ("soft gradients, no shaders") keeps the slot; pick drops the shaders.
+  const saysKind = (k: Kind) => new RegExp(`\\b(${k === "motion" ? "motion|animat" : k.replace(/s$/, "")})`).test(not);
+  const ruledOut = new Set([...kindsIn(not)].filter((k) => saysKind(k) || !kindsIn(want).has(k)));
+  const restricted = noInstall(brief);
+  const context = {
+    look,
+    lookGuessed: !found.length && !saved,
+    ...(saved && { lookSaved: true }),
+    also: found.slice(1, 3),
+    site,
+    decisions: decisions(brief, framework, { want, not }, restricted),
+    framework,
+    frameworkGuessed: !named,
+    ...(savedFw && { frameworkSaved: true }),
+    skipped: [...ruledOut],
+    darkOnLight: /\bdark\b/.test(want) && (luminance(look.swatch.bg) ?? 0) > 0.5,
+    mobile,
+  };
+  if (restricted) return { ...context, items: [] };
 
   // A kit the brief names ("we use mantine", "on shadcn") is the base, whatever the look prefers.
   const said = words(want);
@@ -733,10 +738,6 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     ? { kind: baseKind, pick: { lib: chosen, score: 0, why: kit ? "named in the brief" : yours ? "the user's pick" : "look's own kit" }, alternatives: others() }
     : { kind: baseKind, pick: ranked[0], alternatives: others(ranked[0]) };
 
-  // Saying no to the kind itself ("without charts", "no animation") rules it out. Saying no to one technique while
-  // asking for the kind in other words ("soft gradients, no shaders") keeps the slot; pick drops the shaders.
-  const saysKind = (k: Kind) => new RegExp(`\\b(${k === "motion" ? "motion|animat" : k.replace(/s$/, "")})`).test(not);
-  const ruledOut = new Set([...kindsIn(not)].filter((k) => saysKind(k) || !kindsIn(want).has(k)));
   const asked = kindsIn(want);
   // What the look adds unasked (glass adds a backdrop), minus what its own rules avoid (Memphis is flat: no shader). A
   // page gets no shader just for being a landing page, and a 3D scene is the page's one showpiece: no backdrop with it.
@@ -833,19 +834,5 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
       if (total(cand, alt) > total(baseItem.pick, items)) [baseItem, items] = [{ kind: baseKind, pick: cand, alternatives: others(cand) }, alt];
     }
   if (baseItem.pick) baseItem = { ...baseItem, components: kitComponents(baseItem.pick.lib, lookless(want, look), items) };
-  return {
-    look,
-    lookGuessed: !found.length && !saved,
-    ...(saved && { lookSaved: true }),
-    also: found.slice(1, 3),
-    site,
-    items: [baseItem, ...addOn, ...items],
-    framework,
-    frameworkGuessed: !named,
-    ...(savedFw && { frameworkSaved: true }),
-    skipped: [...ruledOut],
-    uncurated,
-    darkOnLight: /\bdark\b/.test(want) && (luminance(look.swatch.bg) ?? 0) > 0.5,
-    mobile,
-  };
+  return { ...context, items: [baseItem, ...addOn, ...items], uncurated };
 }

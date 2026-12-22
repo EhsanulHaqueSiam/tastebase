@@ -82,6 +82,7 @@ export type PlanJson = {
   framework: Framework;
   frameworkGuessed: boolean;
   /** A step before the installs (shadcn init for registry kits), as agents get it. */
+  decisions: string[];
   first?: string;
   mobile?: string;
   /** What carries the page (3D, scroll motion, media) and how to build it. */
@@ -101,6 +102,7 @@ export function planJson(libs: Library[], brief: string, look?: string, taste?: 
     look: { name, summary, type, colour, motion, avoid, guessed: p.lookGuessed, also: p.also.map((a) => a.name) },
     framework: p.framework,
     frameworkGuessed: p.frameworkGuessed,
+    decisions: p.decisions,
     first: firstStep(p),
     mobile: p.mobile ? MOBILE : undefined,
     site: p.site && formatSite(p.site).replace(/^site: /, ""),

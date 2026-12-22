@@ -87,6 +87,66 @@ test("plans add what the brief and the look call for, and the defaults every pag
   assert.equal(picks("neo-brutalism landing page").background, undefined); // "gradients and glass"
 });
 
+test("an explicit install restriction leaves useful guidance and no packages", () => {
+  for (const brief of [
+    "A plain static privacy policy with only headings and paragraphs. No icons, no animation, no new dependencies.",
+    "A static restaurant menu with dish names, prices and dietary notes. Use plain HTML and CSS only. No new dependencies.",
+    "A personal reading list with titles and links. No new packages. No icons or motion.",
+    "A one-page event program. HTML and CSS only. A heading, a schedule and an address. No JavaScript.",
+    "A password reset form with an email input and a submit button. We use our own in-house component library. No new dependencies.",
+    "An FAQ made with native details and summary elements. No new dependencies.",
+    "A date picker. Do not install anything.",
+    "An onboarding form. Use only our design system.",
+    "Use our existing component library only",
+    "A data table using just the existing components.",
+    "a one pixel horizontal rule",
+    "A dependency-free command menu",
+    "Expo app with a seat map, without adding any libraries",
+  ]) {
+    const p = plan(libraries, aesthetics, brief);
+    assert.equal(p.items.length, 0, brief);
+    assert.ok(p.decisions.length, brief);
+  }
+  assert.equal(plan(libraries, aesthetics, "HTML and CSS only", { prefer: { framework: "react-native" } }).framework, "vanilla");
+  for (const brief of ["A site with no animation", "A landing page without paid libraries", "A dashboard with no new charts", "A dashboard with a horizontal rule"])
+    assert.ok(plan(libraries, aesthetics, brief).items.length, brief);
+});
+
+test("checkout tasks survive the look and the wording of the brief", () => {
+  for (const direction of [
+    "Traditional, restrained, like a printed theatre programme.",
+    "Playful, like a screen-printed gig poster.",
+    "Surprise me. Make it feel like a ticket stub torn at the door.",
+    "Hand-drawn, with ink and paper.",
+    "Minimal and quiet like Linear.",
+    "Editorial, with asymmetric type.",
+    "Weird, experimental and fun, like a pirate radio flyer.",
+    "A Swiss grid with a single playful detail, like a rubber stamp.",
+  ]) {
+    for (const jobs of ["Let people pick a date, choose seats on a map, and pay.", "A date picker, an interactive seat map and a pay button."]) {
+      const brief = `A music festival ticket checkout. ${jobs} ${direction}`;
+      const advice = plan(libraries, aesthetics, brief).decisions.join("\n");
+      assert.match(advice, /date/i, brief);
+      assert.match(advice, /seat/i, brief);
+      assert.match(advice, /keyboard/i, brief);
+      assert.match(advice, /payment/i, brief);
+    }
+    const p = picks(`A music festival ticket checkout with a toast, a bottom sheet and a command menu. ${direction}`);
+    assert.ok(p.feedback && p.interaction && p.command, direction);
+  }
+  const advice = (brief: string) => plan(libraries, aesthetics, brief).decisions.join("\n");
+  assert.doesNotMatch(advice("A poster without a seat map or date picker or payment button"), /seat|date|payment/i);
+  assert.doesNotMatch(advice("Ticket checkout without payment"), /payment/i);
+  assert.equal(picks("A theatre seating chart").charts, undefined);
+  assert.ok(picks("A theatre seating chart and a sales chart").charts);
+  const native = advice("Expo app with a seating chart and date selector. No new dependencies.");
+  assert.match(native, /seat/i);
+  assert.match(native, /date/i);
+  assert.doesNotMatch(native, /<input|<svg|HTML|CSS/i);
+  assert.match(advice("A booking form for selecting a departure date and reserving a seat"), /seat/i);
+  assert.match(advice("A booking form for selecting a departure date and reserving a seat"), /date/i);
+});
+
 test("a style's own kit wins the base layer over its family's", () => {
   assert.equal(picks("8-bit game site")["component-kit"], "8bitcn"); // pixel-art, in the primitives-first retro family
   assert.equal(picks("neo-brutalism portfolio")["component-kit"], "neobrutalism-components"); // a shadcn registry

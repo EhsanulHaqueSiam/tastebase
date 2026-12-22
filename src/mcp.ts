@@ -1,5 +1,6 @@
 // MCP server: five tools (six with capture), compact text answers. Text, not JSON, because agents read it and it costs fewer tokens.
 
+import { decisions, noInstall } from "./decisions.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
 import { z } from "zod";
@@ -119,7 +120,7 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
   const framework = args.framework ?? detectFramework(negations(need).want) ?? saved.framework ?? "react";
   const off = taste?.offLook?.get(look?.id ?? "");
   const pool = off ? without(libs, off) : libs;
-  const fits = pick(pool, need, { framework, look, like: taste?.like, use: used(taste), limit: args.limit }).map((s) => withVerdict(s, taste));
+  const fits = noInstall(need) ? [] : pick(pool, need, { framework, look, like: taste?.like, use: used(taste), limit: args.limit }).map((s) => withVerdict(s, taste));
   return { fits, pool, look, framework, named: !!named };
 }
 
@@ -178,6 +179,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const lookId = look?.id;
       fits.forEach((s) => onUse?.(s.lib.id));
       taste?.log?.({ tool: "pick", ask: need, look: lookId, picks: fits.map((s) => s.lib.id) });
+      if (noInstall(need)) return reply(decisions(need, fw).join("\n"), lookId);
       const parts = kitParts(pool, need, { framework: fw, look });
       // The project wins: a kit the job names that ships the part ("date picker, we use shadcn") answers first.
       const said = words(need);

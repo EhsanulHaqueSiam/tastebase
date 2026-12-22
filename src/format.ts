@@ -155,10 +155,8 @@ export function formatPlan(p: Plan): string {
     `look: ${lookName(p.look)}${p.lookGuessed ? "; none named in the brief, so defaulted: pass look to change" : p.lookSaved ? "; the user's saved look" : ""}${p.also.length ? `; also fits: ${p.also.map((a) => a.id).join(", ")}` : ""}`,
     `framework: ${p.framework}${p.frameworkGuessed ? " (assumed; pass framework)" : p.frameworkSaved ? " (the user's default)" : ""}`,
     ...(p.skipped.length ? [`left out (brief said no): ${p.skipped.join(", ")}`] : []),
-    // Builders read this and still hand-wrote listed parts, "to keep dependencies minimal", because "the project has no
-    // shadcn setup", because init "would rewrite the CSS, tsconfig and Vite config", or with "native <details> rather
-    // than a library for one accordion". So: every line is to be used, and what shadcn's init touches.
-    `build with every line below: run its install${p.items.some((it) => it.pick && /shadcn@latest/.test(install(it.pick.lib, p.framework, base))) ? " (shadcn init works in any React + Tailwind app and adds only components.json, lib/utils.ts and theme tokens)" : ""}, build its part with it (usage under it), then adapt it to the rules below. A hand-written stand-in for a listed part (a <details> for an Accordion) is a miss`,
+    ...p.decisions,
+    ...(p.items.length ? ["Reuse installed parts. Install missing picks, adapt them to the project’s tokens and keep their behaviour."] : []),
   ];
   // shadcn registry installs fail on a fresh app until init has run; say it once, non-interactively.
   const init = firstStep(p);
@@ -184,8 +182,7 @@ export function formatPlan(p: Plan): string {
       if (i > 0 && (it.kind === "icons" || why !== DEFAULT_WHY[it.kind]) && install(it.pick.lib, p.framework, base) === it.pick.lib.install) out.push(it.pick.lib.usage.split("\n").flatMap((l) => (l.trim() ? [`  ${l.trim()}`] : [])).join("\n"));
     }
   }
-  // Builders that skipped picks still called the page done once it built; a check they can run on their own files.
-  out.push("done when: every package above is imported where its part is, and no listed part is hand-written");
+  if (p.items.length) out.push("Check each requested interaction, including custom work and failure states.");
   out.push(
     "",
     ...rules(p.look),
