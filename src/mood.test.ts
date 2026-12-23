@@ -57,3 +57,13 @@ test("the plan says where its palette came from, or how to make one", () => {
   assert.match(formatPlan(ask("qwe zxc")), /so defaulted[\s\S]*\npalette: the brief gives no mood/);
   assert.doesNotMatch(formatPlan(ask("glassmorphism app")), /\npalette/);
 });
+
+test("a look settles in order: the argument, the brief, the saved look, the agent's feel, then the brief's subject", () => {
+  const brief = "wedding planner", feel = "playful", prefer = { look: "glassmorphism" };
+  const look = (b: string, opts: Parameters<typeof plan>[3]) => ask(b, opts).look.id;
+  assert.equal(look(`neo-brutalism ${brief}`, { look: "swiss", feel, prefer }), "swiss");
+  assert.equal(look(`neo-brutalism ${brief}`, { feel, prefer }), "neo-brutalism");
+  assert.equal(look(brief, { feel, prefer }), "glassmorphism");
+  assert.equal(look(brief, { feel }), "playful");
+  assert.equal(look(brief, {}), "quiet-luxury");
+});

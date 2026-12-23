@@ -4,6 +4,9 @@ import { Stack } from "alchemy/Stack";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import path from "node:path";
+import { refuseProdDestroy } from "./scripts/stage.ts";
+
+refuseProdDestroy(process.argv);
 
 // Prod's domain, attached to the prod Worker by hand (docs/operations/deploy.md#custom-domain). No `domain` prop: Alchemy then
 // leaves the attachment alone, and CI's token needs no zone access. Prod keeps answering on workers.dev too.
