@@ -4628,6 +4628,17 @@ export const resources: Resource[] = [
     caveat: "Paid-first; GSAP itself plus Motion cover the free path.",
   },
   {
+    id: "osmo-supply",
+    name: "Osmo Supply",
+    url: "https://www.osmo.supply",
+    kind: "directories",
+    goodFor: "Award-site GSAP interactions, page transitions, sliders and easings as HTML, CSS and JS or Webflow, with context to paste into an agent",
+    cost: "Free demo of 20 resources; from €20/mo billed yearly",
+    free: false,
+    addedAt: "2026-12-23",
+    caveat: "Members-only; used resources stay licensed to the project, the Vault goes when you cancel.",
+  },
+  {
     id: "scritto",
     name: "Scritto",
     url: "https://scrit.to",
