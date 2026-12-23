@@ -30,12 +30,17 @@ async function page(tab: Tab, size: Size, path: string) {
   };
   const center = async (selector: string) => {
     await js(`(() => { const e = document.querySelector(${JSON.stringify(selector)}), r = e?.getBoundingClientRect(); if (r && (r.top < 56 || r.bottom > innerHeight)) e.scrollIntoView({ block: "center" }); })()`);
-    const at = () => js<{ x: number; y: number } | null>(`(() => { const r = document.querySelector(${JSON.stringify(selector)})?.getBoundingClientRect(); return r && { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+    const at = () => js<{ x: number; y: number } | null>(`(() => {
+      const el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return el.contains(document.elementFromPoint(x, y)) ? { x, y } : null;
+    })()`);
     for (let i = 0, last = await at(); i < 30; i++) {
       await sleep(80);
       const box = await at();
-      if (!box) break;
-      if (last && box.x === last.x && box.y === last.y) return box;
+      if (box && last && box.x === last.x && box.y === last.y) return box;
       last = box;
     }
     throw new Error(`no settled element ${selector}`);
@@ -270,6 +275,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     await p.js(`document.querySelector("${ON_SCREEN}").focus()`);
     await p.key("Enter");
     await sheetReady(p);
+    await p.until(`document.activeElement === document.querySelector('${SHEET} iframe')`, "the loaded sheet to take keyboard focus");
     await p.key("Escape");
     await closed(p, "Esc to close the sheet");
     expect(await p.js(`document.activeElement?.pathname === "${href}"`), `closing the sheet left focus on "${await focused()}", not the card`);
