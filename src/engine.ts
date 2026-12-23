@@ -502,11 +502,13 @@ export function kitComponents(kit: Library, text: string, items: PlanItem[]): st
   return [...out].slice(0, 8);
 }
 
+/** Whether a look sits on a dark ground, by its text: the ground itself may be a gradient. */
+export const isDark = ({ swatch }: Aesthetic) => (luminance(swatch.text) ?? 0) > 0.4;
 const ruledOutLook = (looks: Aesthetic[], brief: string, look: Aesthetic) => detectLooks(looks, negations(brief).not).some((a) => a.id === look.id || a.id === look.family);
 /** A look someone chose keeps its own colours unless the brief names others ("neo-brutalism in forest green"). */
 const colourMood = (look: Aesthetic, want: string): Mood | undefined => {
-  const { palette, tinted } = readMood(lookless(want, look));
-  return tinted ? { from: [tinted], palette, tinted } : undefined;
+  const { palette, tinted, tint } = readMood(lookless(want, look), "", isDark(look) ? "dark" : "light");
+  return tinted ? { from: [tinted], palette, tinted, tint } : undefined;
 };
 
 export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opts: { look?: string; feel?: string; prefer?: { look?: string; framework?: Framework } }) {

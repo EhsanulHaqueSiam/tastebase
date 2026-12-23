@@ -6,7 +6,7 @@ type Lean = { look: string; tint: Tint; dark?: true; words: string[] };
 
 // Leave out words that are also UI or code terms (library, memory, stars, record, archive, space): they say nothing about feeling.
 export const leans: Lean[] = [
-  { look: "organic", tint: { hue: 155, chroma: 0.06 }, words: ["grief", "grieving", "bereaved", "bereavement", "memorial", "funeral", "hospice", "mourning", "miscarriage", "remembrance"] },
+  { look: "organic", tint: { hue: 155, chroma: 0.06 }, words: ["grief", "grieving", "bereaved", "bereavement", "memorial", "funeral", "hospice", "mourning", "miscarriage", "stillbirth", "remembrance", "lost a child", "lost a parent", "lost a baby", "lost someone", "loved one"] },
   { look: "organic", tint: { hue: 195, chroma: 0.07 }, words: ["sleep", "breathing", "breathwork", "mindfulness", "mindful", "anxiety", "yoga", "spa", "self care", "recovery", "sobriety"] },
   { look: "soft-pastel", tint: { hue: 350, chroma: 0.09 }, words: ["baby", "newborn", "pregnancy", "nursery", "motherhood", "parenting", "tender", "dreamy", "skincare", "makeup", "beauty salon"] },
   { look: "earthy", tint: { hue: 45, chroma: 0.11 }, words: ["cosy", "homely", "rustic", "rainy", "autumn", "autumnal", "fireside", "knitting", "pottery", "ceramics", "woodworking", "handmade", "artisan", "coffee", "cafe", "bakery", "bread", "winery", "vineyard", "brewery", "tea house", "desert"] },
@@ -46,6 +46,7 @@ export type Mood = {
   from: string[];
   /** The colour the user named, if any. */
   tinted?: string;
+  tint?: Tint;
   palette?: Palette;
 };
 
@@ -54,21 +55,25 @@ const said = (text: string, words: string[]) => words.filter((w) => text.include
 const tintIn = (text: string) =>
   tints.filter(([name]) => text.includes(phrase(name))).sort(([a], [b]) => b.length - a.length || text.indexOf(phrase(a)) - text.indexOf(phrase(b)))[0];
 
-const leanIn = (text: string) =>
-  leans.map((lean) => ({ lean, words: said(text, lean.words) }))
-    .filter((x) => x.words.length)
-    // Longer phrases are more specific: "record store" says more than "coffee".
-    .sort((a, b) => b.words.join(" ").split(" ").length - a.words.join(" ").split(" ").length)[0];
+const leansIn = (text: string) =>
+  leans.flatMap((lean) => {
+    const words = said(text, lean.words);
+    return words.length ? [{ lean, words, size: words.join(" ").split(" ").length, at: Math.min(...words.map((w) => text.indexOf(phrase(w)))) }] : [];
+  });
+/** From what the user wrote, the most specific: "record store" says more than "coffee". */
+const subject = (text: string) => leansIn(text).sort((a, b) => b.size - a.size)[0];
+/** From the agent's feeling words, the first: it leads with the one that matters most. */
+const feeling = (text: string) => leansIn(text).sort((a, b) => a.at - b.at)[0];
 
 /** Reads a mood from what the user wrote and, first, from what the agent inferred about the audience (`feel`).
  *  A colour the user names always sets the palette's hue. */
-export function readMood(brief: string, feel = ""): Mood {
+export function readMood(brief: string, feel = "", ground?: "dark" | "light"): Mood {
   const text = phrase(brief), inferred = phrase(feel);
-  const lean = leanIn(inferred) ?? leanIn(text);
+  const lean = feeling(inferred) ?? subject(text);
   const tint = tintIn(text) ?? tintIn(inferred);
   const from = [...(lean?.words ?? []), ...(tint ? [tint[0]] : [])];
   const chosen = tint?.[1] ?? lean?.lean.tint;
   const both = `${text}${inferred}`;
-  const dark = / dark /.test(both) || (!!lean?.lean.dark && !/ (light|white|bright|airy) /.test(both));
-  return { look: lean?.lean.look, from, tinted: tint?.[0], palette: chosen && makePalette(chosen, dark) };
+  const dark = / dark /.test(both) || ((ground ? ground === "dark" : !!lean?.lean.dark) && !/ (light|white|bright|airy) /.test(both));
+  return { look: lean?.lean.look, from, tinted: tint?.[0], tint: chosen, palette: chosen && makePalette(chosen, dark) };
 }

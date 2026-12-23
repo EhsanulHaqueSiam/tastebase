@@ -29,6 +29,7 @@ for (const [brief, feel, look, from] of [
   ["website for a medieval falconry club", undefined, "dark-academia", "medieval, falconry"],
   ["booking app for a barber", "confident", "swiss", "confident"],
   ["booking app for a barber", "playful", "playful", "playful"],
+  ["an app for parents who have lost a child", undefined, "organic", "lost a child"],
   ["wedding planner", "cheerful", "playful", "cheerful"],
   ["asdkjh qwe zxc", undefined, "minimal", undefined],
   ["home page of an app for parents who have lost a child. Journal writing, recent entries", "gentle, hopeful", "organic", "gentle"],
@@ -46,6 +47,8 @@ test("a look someone chose keeps its colours unless the brief names others", () 
   assert.equal(ask("wedding shop", { prefer: { look: "glassmorphism" } }).mood, undefined);
   assert.deepEqual(ask("neo-brutalism shop in forest green").mood?.from, ["forest green"]);
   assert.equal(ask("terminal style app, green on black").mood, undefined);
+  const ground = (brief: string) => contrast(ask(brief).mood!.palette!.bg, "#000000");
+  assert.ok(ground("cyberpunk shop in teal") < 1.5 && ground("neo-brutalism shop in teal") > 15, "a made palette keeps the look's dark or light ground");
   assert.deepEqual(readMood("wedding site in sky blue").palette, makePalette({ hue: 235, chroma: 0.13 }, false));
 });
 
