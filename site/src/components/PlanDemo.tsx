@@ -2,6 +2,7 @@ import { Wand2 } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
+import { toast } from "sonner";
 import { TextMorph } from "torph/react";
 import { kindMeta } from "../lib/kinds.ts";
 import type { PlanJson } from "../lib/server.ts";
@@ -18,9 +19,9 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
     const t = setTimeout(() => {
       wait = setTimeout(() => setSlow(true), 200);
       fetch(`/api/plan?brief=${encodeURIComponent(brief)}`, { signal: ctl.signal })
-        .then((r) => r.json() as Promise<PlanJson>)
+        .then((r) => (r.ok ? (r.json() as Promise<PlanJson>) : Promise.reject(new Error(`${r.status}`))))
         .then(setP)
-        .catch(() => {})
+        .catch(() => ctl.signal.aborted || toast.error("Couldn't plan that. Check your connection and try again.", { id: "plan" }))
         .finally(() => (clearTimeout(wait), setSlow(false)));
     }, 220);
     return () => (clearTimeout(t), clearTimeout(wait), ctl.abort());
@@ -59,7 +60,7 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
             <div className="flex items-center gap-2 text-[13px] text-fg2"><Wand2 size={14} className="text-violet" /> Look</div>
             <TextMorph as="div" className="mt-1 text-2xl font-semibold tracking-[-0.03em]">{p.look.name}</TextMorph>
             {(p.look.guessed || p.look.also.length > 0) && (
-              <p className="mt-0.5 text-[12.5px] text-fg3">{p.look.guessed ? "Default: the brief names no look." : `Also fits ${p.look.also.join(", ")}.`}</p>
+              <p className="mt-0.5 text-[12.5px] text-fg3">{p.look.from ? `Read from “${p.look.from}”.` : p.look.guessed ? "Default: the brief names no look." : `Also fits ${p.look.also.join(", ")}.`}</p>
             )}
             <p className="mt-1 text-fg2">{p.look.summary}</p>
             <dl className="mt-4 grid gap-2 text-[13px]">

@@ -25,6 +25,8 @@ const make = () =>
     emailAndPassword: { enabled: import.meta.env.DEV },
     // The dashboard's Delete account. Without a password, better-auth asks for a session made in the last day.
     user: { deleteUser: { enabled: true } },
+    // When the state is lost (an old tab, cleared cookies), better-auth cannot tell which page the sign-in began on.
+    onAPIError: { errorURL: "/account?signin=failed" },
     telemetry: { enabled: false },
   });
 

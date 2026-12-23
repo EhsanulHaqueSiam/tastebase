@@ -2,7 +2,7 @@ import { ChevronRight, Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
-import { signIn, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
+import { signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
 import { Sheet } from "./AccountSheet.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { GithubMark } from "./GithubMark.tsx";
@@ -14,6 +14,11 @@ export default function AccountButton() {
   const { user, loading } = useAccount();
   const [dialog, setDialog] = useState(false);
   const [survey, setSurvey] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  useEffect(() => {
+    const p = signInProblem();
+    if (p) setProblem(p), setDialog(true);
+  }, []);
   const { ref, on: hover } = useIconHover();
   useEffect(() => {
     const show = () => (survey ? signInAfterSurvey() : setDialog(true));
@@ -41,7 +46,7 @@ export default function AccountButton() {
         </button>
       )}
 
-      <SignInDialog open={dialog} onClose={() => setDialog(false)} onSurvey={() => (setDialog(false), setSurvey(true))} />
+      <SignInDialog open={dialog} problem={problem} onClose={() => (setDialog(false), setProblem(undefined))} onSurvey={() => (setDialog(false), setSurvey(true))} />
 
       <Sheet open={survey} onOpenChange={setSurvey} title="Find your taste">
         <Suspense fallback={<div className="h-[392px]" aria-busy="true" />}>
@@ -52,7 +57,7 @@ export default function AccountButton() {
   );
 }
 
-function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () => void; onSurvey: () => void }) {
+function SignInDialog({ open, problem, onClose, onSurvey }: { open: boolean; problem?: string; onClose: () => void; onSurvey: () => void }) {
   const { user } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -83,6 +88,7 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
           <a href="/account" onClick={() => ref.current?.close()} className="press mt-5 flex h-11 items-center justify-center rounded-xl bg-fg text-[15px] font-semibold text-bg">Open your account</a>
         ) : (
           <>
+            {problem && <p role="alert" className="mt-2 pr-8 text-[13.5px] text-amber">{problem}</p>}
             <p className="mt-1 pr-8 text-[13.5px] text-fg2">Your agent gets your look, hearts and dislikes in every project. Folders follow you to every device.</p>
             <div className="mt-5 grid min-h-11 gap-2">
               {offered?.map((p, i) => {

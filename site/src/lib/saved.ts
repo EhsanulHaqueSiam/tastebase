@@ -198,10 +198,23 @@ export const approveLogin = (id: string, name: string) =>
 let offered: Promise<Provider[]> | undefined;
 export const signInProviders = () => (offered ??= api<{ providers?: Provider[] }>("GET", "/api/me").then((m) => m.providers ?? [], () => ((offered = undefined), [])));
 
+/** Marks the page a cancelled or failed sign-in comes back to; better-auth adds `error=<code>`. */
+export const SIGN_IN_FAILED = "signin=failed";
+/** Why the sign-in this page came back from did not finish, once: it also takes the marks out of the URL. */
+export function signInProblem(): string | undefined {
+  const url = new URL(location.href);
+  if (url.searchParams.get("signin") !== "failed") return undefined;
+  const cancelled = url.searchParams.get("error") === "access_denied";
+  for (const k of ["signin", "error", "error_description"]) url.searchParams.delete(k);
+  history.replaceState(history.state, "", url);
+  return cancelled ? "You cancelled sign-in. Pick a provider to try again." : "That sign-in didn't finish. Try again.";
+}
+
 export async function signIn(provider: Provider) {
   store.set(SIGNED_IN, "1");
+  const here = location.pathname + location.search;
   try {
-    const { url } = await api<{ url: string }>("POST", "/api/auth/sign-in/social", { provider, callbackURL: location.pathname + location.search + location.hash });
+    const { url } = await api<{ url: string }>("POST", "/api/auth/sign-in/social", { provider, callbackURL: here + location.hash, errorCallbackURL: `${here}${location.search ? "&" : "?"}${SIGN_IN_FAILED}` });
     location.assign(url);
   } catch (e) {
     store.set(SIGNED_IN, null);

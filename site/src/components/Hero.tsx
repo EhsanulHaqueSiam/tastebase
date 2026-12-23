@@ -2,6 +2,7 @@ import NumberFlow from "@number-flow/react";
 import { ArrowRight, Search, SearchX, X } from "lucide-react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { TextMorph } from "torph/react";
 import type { Listing } from "../lib/categories.ts";
 import { cue } from "../lib/sound.ts";
@@ -37,13 +38,13 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
-        .then((r) => r.json() as Promise<Results>)
+        .then((r) => (r.ok ? (r.json() as Promise<Results>) : Promise.reject(new Error(`${r.status}`))))
         .then((r) => {
           setRes(r);
           setTab(r.relevant.length || !r.similar.length ? "relevant" : "similar");
           cue(r.relevant.length + r.similar.length ? "ready" : "warning");
         })
-        .catch(() => {});
+        .catch(() => ctl.signal.aborted || toast.error("Couldn't search. Check your connection and try again.", { id: "search" }));
     }, 200);
     return () => (clearTimeout(t), ctl.abort());
   }, [q]);
