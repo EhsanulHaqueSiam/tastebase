@@ -79,7 +79,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
       <motion.div style={active ? undefined : { y, opacity: fade, filter: blur }} className="flex w-full flex-col items-center">
         {!active && (
           <>
-            <h1 className="enter text-center text-[clamp(38px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance [text-shadow:0_2px_30px_color-mix(in_srgb,var(--color-fg)_18%,transparent)]">
+            <h1 className="enter text-center text-[clamp(28px,8.9vw,76px)] leading-[1.02] font-semibold tracking-[-0.045em] whitespace-nowrap [text-shadow:0_2px_30px_color-mix(in_srgb,var(--color-fg)_18%,transparent)]">
               What are you <span className="font-serif font-normal italic tracking-[-0.02em]">building?</span>
             </h1>
             <p style={{ animation: "blur-in 600ms var(--ease-quart) 250ms backwards" }} className="mt-4 max-w-[64ch] text-center text-[15px] text-balance text-fg2">
