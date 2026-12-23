@@ -371,6 +371,8 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
         await p.js(`sessionStorage.setItem("tastebase:signing-in", "1")`);
         await p.go("/browse/ark-ui");
         await p.until(`document.querySelector("dialog[open] h2")?.textContent === "Connect your agent"`, "the connect step after a first sign-in");
+        await p.go("/");
+        await p.until(`document.querySelector("dialog[open] h2")?.textContent === "Connect your agent"`, "the connect step to survive a reload");
         await p.js(`fetch("/api/agent-key", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })`);
         await p.until(`document.querySelector("dialog[open] h2")?.textContent.endsWith("is connected")`, "the dialog to notice the agent", 12000);
         await p.js(`[...document.querySelectorAll("dialog[open] button")].find((b) => b.textContent === "Done").click()`);

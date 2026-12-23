@@ -199,15 +199,18 @@ let offered: Promise<Provider[]> | undefined;
 export const signInProviders = () => (offered ??= api<{ providers?: Provider[] }>("GET", "/api/me").then((m) => m.providers ?? [], () => ((offered = undefined), [])));
 
 const NEW_HERE = "tastebase:signing-in";
-/** Whether this tab just came back from a finished sign-in. True once. */
-export function justSignedIn() {
+/** Whether this tab came back from a sign-in and has not finished the step after it. A reload keeps the step open. */
+export function newHere() {
   try {
-    const on = !!sessionStorage.getItem(NEW_HERE);
-    sessionStorage.removeItem(NEW_HERE);
-    return on;
+    return !!sessionStorage.getItem(NEW_HERE);
   } catch {
     return false;
   }
+}
+export function settledIn() {
+  try {
+    sessionStorage.removeItem(NEW_HERE);
+  } catch {}
 }
 
 /** Marks the page a cancelled or failed sign-in comes back to; better-auth adds `error=<code>`. */

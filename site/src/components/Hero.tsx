@@ -25,7 +25,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
   const [q, setQ] = useState("");
   const [res, setRes] = useState<Results>();
   const [tab, setTab] = useState<Tab>("relevant");
-  const [looks, setLooks] = useState<{ brief: string; answer: BriefAnswer }>();
+  const [looks, setLooks] = useState<BriefAnswer>();
   // Someone may want libraries for words we read as a screen. It holds until they clear the box.
   const [parts, setParts] = useState(false);
   useEffect(() => setQ(new URLSearchParams(location.search).get("q") ?? ""), []);
@@ -40,7 +40,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
       fetch(`/api/search?q=${encodeURIComponent(q.trim())}${parts ? "" : "&briefs"}`, { signal: ctl.signal })
         .then((r) => (r.ok ? (r.json() as Promise<Results | BriefAnswer>) : Promise.reject(new Error(`${r.status}`))))
         .then((r) => {
-          if ("directions" in r) return setRes(undefined), setLooks({ brief: q.trim(), answer: r }), cue("ready");
+          if ("directions" in r) return setRes(undefined), setLooks(r), cue("ready");
           setLooks(undefined);
           setRes(r);
           setTab(r.relevant.length || !r.similar.length ? "relevant" : "similar");
@@ -147,7 +147,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
 
       {active && looks && (
         <div className="mt-8 w-full max-w-[1100px]" aria-live="polite">
-          <Directions brief={looks.brief} answer={looks.answer} />
+          <Directions answer={looks} />
           <button type="button" onClick={() => setParts(true)} data-sound="tap" className="press mt-6 h-10 text-[13.5px] text-fg2 underline decoration-line2 underline-offset-4 hover:text-fg">Search libraries for these words instead</button>
         </div>
       )}

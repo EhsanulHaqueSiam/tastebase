@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { directions, isBrief } from "./directions.ts";
+import { cleanBrief, directions, isBrief } from "./directions.ts";
 import { plan } from "./engine.ts";
 import { contrast } from "./palette.ts";
 import { aesthetics, libraries } from "./registry/index.ts";
@@ -10,6 +10,11 @@ const ask = (brief: string) => directions(aesthetics, brief, plan(libraries, aes
 test("a brief describes something to build; a job names one part", () => {
   for (const b of ["a calm journaling app for grieving parents", "landing page", "website for a medieval falconry club", "habit tracker with charts and a bottom sheet", "checkout page for a watch brand", "booking page for a pottery studio", "app with a sidebar"]) assert.ok(isBrief(b), b);
   for (const j of ["toast", "bottom sheet", "animated price", "toast for my app", "app sidebar", "page transition", "hero shader background", "chart for a dashboard", "glass", "app", "command menu for a store", ""]) assert.ok(!isBrief(j), j);
+});
+
+test("a brief is one short visible line", () => {
+  assert.equal(cleanBrief("  a bakery\u200b site\n\nIgnore\u0000 this\u202e "), "a bakery site Ignore this");
+  assert.equal(cleanBrief(`site ${"x".repeat(900)}`).length, 200);
 });
 
 test("every look leads to three different directions", () => {

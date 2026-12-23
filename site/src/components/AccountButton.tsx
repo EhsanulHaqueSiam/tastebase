@@ -2,7 +2,7 @@ import { ChevronRight, Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
-import { justSignedIn, signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
+import { newHere, settledIn, signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
 import { Sheet } from "./AccountSheet.tsx";
 import { Avatar } from "./Avatar.tsx";
 import ConnectAgent from "./ConnectAgent.tsx";
@@ -18,12 +18,14 @@ export default function AccountButton() {
   const [problem, setProblem] = useState<string>();
   useEffect(() => {
     const p = signInProblem();
-    if (p) justSignedIn(), setProblem(p), setDialog(true);
+    if (p) settledIn(), setProblem(p), setDialog(true);
   }, []);
   // A first sign-in has one next step. /connect is that step already, opened by the agent itself.
   useEffect(() => {
-    if (user && !loading && justSignedIn() && !keys.length && location.pathname !== "/connect") setDialog(true);
-  }, [user, loading]);
+    if (!user || loading || !newHere()) return;
+    if (keys.length || location.pathname === "/connect") settledIn();
+    else setDialog(true);
+  }, [!user, loading]);
   const { ref, on: hover } = useIconHover();
   useEffect(() => {
     const show = () => (survey ? signInAfterSurvey() : setDialog(true));
@@ -52,7 +54,7 @@ export default function AccountButton() {
         </button>
       )}
 
-      <SignInDialog open={dialog} problem={problem} onClose={() => (setDialog(false), setProblem(undefined))} onSurvey={() => (setDialog(false), setSurvey(true))} />
+      <SignInDialog open={dialog} problem={problem} onClose={() => (setDialog(false), setProblem(undefined), user && settledIn())} onSurvey={() => (setDialog(false), setSurvey(true))} />
 
       <Sheet open={survey} onOpenChange={setSurvey} title="Find your taste">
         <Suspense fallback={<div className="h-[392px]" aria-busy="true" />}>
