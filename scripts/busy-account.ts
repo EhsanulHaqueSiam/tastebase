@@ -2,11 +2,12 @@ import { createHash, createSign, generateKeyPairSync } from "node:crypto";
 import { aesthetics, libraries } from "../src/registry/index.ts";
 import { STATS_KEY, VIEWS_KEY, type Stats } from "../src/trending.ts";
 
-/** A Clerk session nobody issued: signed with a key made here, whose public half the local Worker trusts. No network. */
+/** A Clerk session nobody issued: signed with a key made here, whose public half the local Worker trusts. No network.
+ *  `cat` is how Clerk marks a session token apart from its other JWTs. */
 function clerkSession(user: string, origin: string) {
   const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const b64 = (v: object) => Buffer.from(JSON.stringify(v)).toString("base64url"), now = Math.floor(Date.now() / 1000) - 5;
-  const body = `${b64({ alg: "RS256", typ: "JWT", kid: "local" })}.${b64({ azp: origin, iss: "https://clerk.local.test", sub: user, sid: "sess_local", iat: now, nbf: now, exp: now + 7 * 86400, sts: "active", v: 2 })}`;
+  const body = `${b64({ alg: "RS256", typ: "JWT", kid: "local", cat: "cl_B7d4PD111AAA" })}.${b64({ azp: origin, iss: "https://clerk.local.test", sub: user, sid: "sess_local", iat: now, nbf: now, exp: now + 7 * 86400, sts: "active", v: 2 })}`;
   const token = `${body}.${createSign("RSA-SHA256").update(body).sign(privateKey, "base64url")}`;
   return {
     cookie: `__session=${token}; __client_uat=${now}`,
