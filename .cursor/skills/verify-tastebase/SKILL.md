@@ -62,4 +62,4 @@ test -s "$PROOF/doctor.out" && ls -l "$PROOF"
 
 ## Helpers
 
-Source [record.sh](record.sh) once per run. Use a new label per command. [verify.mjs](verify.mjs) accepts `launch [port]`, `doctor`, `advice`, `catalog` or `published`. For sign-up use [development](../../../docs/operations/development.md).
+Source [record.sh](record.sh) once per run. Use a new label per command. [verify.mjs](verify.mjs) accepts `launch [port]`, `doctor`, `advice`, `catalog` or `published`. For account sign-in use [development](../../../docs/operations/development.md).

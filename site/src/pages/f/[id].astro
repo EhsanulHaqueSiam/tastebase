@@ -3,13 +3,16 @@ import { env } from "cloudflare:workers";
 import FolderView from "../../components/FolderView.tsx";
 import Base from "../../layouts/Base.astro";
 import { readFolder } from "../../lib/auth-data.ts";
-import { sessionUser } from "../../lib/auth.ts";
+import { renewSession, sessionUser } from "../../lib/auth.ts";
 import { libraries, shelfLib } from "../../lib/server.ts";
 
 export const prerender = false;
 
 const id = Astro.params.id!;
 const folder = (await readFolder(env.DB, id, undefined)) ?? (await readFolder(env.DB, id, (await sessionUser(Astro.request))?.id));
+// Its owner may only need a fresh cookie; a private folder answers everyone else the same either way.
+const renew = folder ? undefined : await renewSession(Astro.request);
+if (renew) return renew;
 const byId = new Map(libraries.map((l) => [l.id, l]));
 const libs = folder?.libs.flatMap((l) => (byId.has(l) ? [shelfLib(byId.get(l)!)] : [])) ?? [];
 Astro.response.headers.set("cache-control", "private, no-store");

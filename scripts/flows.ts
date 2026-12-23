@@ -51,13 +51,20 @@ async function page(tab: Tab, size: Size, path: string) {
   };
   const type = (text: string) => tab.send("Input.insertText", { text });
   const signIn = async (session: string) => {
-    const [name, ...value] = session.split("=");
-    await tab.send("Network.setCookie", { name, value: value.join("="), url: base, path: "/" });
+    for (const pair of session.split("; ")) {
+      const at = pair.indexOf("=");
+      await tab.send("Network.setCookie", { name: pair.slice(0, at), value: pair.slice(at + 1), url: base, path: "/" });
+    }
     await js(`localStorage.setItem("tastebase:account", "1")`);
   };
   const go = async (p: string) => (await tab.send("Page.navigate", { url: base + p }), await until(`document.readyState === "complete"`, "load"), await sleep(1200));
   await go(path);
-  return { js, until, click, clickAt, center, key, type, mouse, go, signIn, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
+  /** Lets the session cookie run out, as it does a minute after Clerk's script leaves the page. */
+  const expire = async () => {
+    const { cookies } = await tab.send("Network.getCookies", { urls: [base] });
+    for (const c of cookies as { name: string }[]) if (c.name.startsWith("__session")) await tab.send("Network.deleteCookies", { name: c.name, url: base });
+  };
+  return { js, until, click, clickAt, center, key, type, mouse, go, signIn, expire, errors, back: () => js("history.back()"), forward: () => js("history.forward()") };
 }
 type P = Awaited<ReturnType<typeof page>>;
 
@@ -298,22 +305,23 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     await p.until(`[...document.querySelectorAll("[data-direction]")].at(-1).ariaPressed === "true"`, "swiping to the last look to choose it");
     await noSideScroll(p);
   }]],
-  "sign-in-failed": [[DESKTOP, "/looks?q=clay", async (p) => {
-    if (!(await p.js<number>(`fetch("/api/me").then((r) => r.json()).then((m) => m.providers.length)`))) return "No sign-in provider configured";
-    const recovered = async (path: string, message: string) => {
+  "sign-in-failed": [[DESKTOP, "/looks?q=clay&signin=failed&error=access_denied", async (p) => {
+    const recovered = async (message: string) => {
       await p.until(`document.querySelector("dialog[open] [role=alert]")?.textContent.includes(${JSON.stringify(message)})`, `"${message}" in the sign-in dialog`);
-      await p.until(`location.pathname + location.search === ${JSON.stringify(path)}`, `a clean ${path}`);
+      await p.until(`location.pathname + location.search === "/looks?q=clay"`, "a clean address");
       await p.until(`localStorage.getItem("tastebase:account") === null`, "a failed sign-in to stop counting as signed in");
     };
-    await p.go("/api/auth/callback/github?error=access_denied&state=lost");
-    await recovered("/account", "didn't finish");
-    await p.go("/looks?q=clay");
-    // Stops at the provider's address: only the state it was sent matters here.
-    await p.js(`(() => { const real = fetch; window.fetch = async (...a) => { const r = await real(...a); if (String(a[0]).includes("sign-in/social")) { const { url } = await r.clone().json(); return Response.json({ url: "/api/auth/callback/github?error=access_denied&state=" + new URL(url).searchParams.get("state") }); } return r; }; })()`);
-    await p.click('button[aria-label="Sign in"]');
+    await recovered("You cancelled sign-in");
+    await p.go("/looks?q=clay&signin=failed&error=unfinished");
+    await recovered("didn't finish");
+    if (cookie) return;
+    // Under `pnpm dev`: out to the provider, then back through Clerk as if they pressed Cancel there.
     await p.until(`document.activeElement?.matches("dialog[open] [data-provider]")`, "the first provider to take focus");
     await p.key("Enter");
-    await recovered("/looks?q=clay", "You cancelled sign-in");
+    await p.until(`!location.href.startsWith(${JSON.stringify(base)}) && new URL(location.href).searchParams.has("redirect_uri")`, "the provider's page", 15000);
+    const back = await p.js<string>(`(() => { const q = new URL(location.href).searchParams; return q.get("redirect_uri") + "?error=access_denied&state=" + encodeURIComponent(q.get("state") ?? q.get("part")); })()`);
+    await p.js(`location.assign(${JSON.stringify(back)})`);
+    await recovered("You cancelled sign-in");
   }]],
   ...(cookie && agentKey && {
     dashboard: [DESKTOP, PHONE].map((s): [Size, string, (p: P) => Promise<void>] => [s, "/terms", async (p) => {
@@ -360,11 +368,11 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       const keyCount = () => p.js<number>('fetch("/api/me").then(r => r.json()).then(m => m.keys.length)');
       if (cookie) await p.signIn(cookie);
       else {
-        const up = await p.js<number>(`fetch("/api/auth/sign-up/email", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: "flows-" + Date.now() + "@example.test", password: "flows-password-1", name: "Flows" }) }).then((r) => r.status)`);
-        if (up === 404) return "No sign-in provider configured";
-        if (up === 400) return "Email sign-up is unavailable";
-        expect(up === 200, `sign-up answered ${up}`);
-        await p.js(`localStorage.setItem("tastebase:account", "1")`);
+        const { ticket } = await p.js<{ ticket?: string }>(`fetch("/api/dev/ticket", { method: "POST" }).then((r) => (r.ok ? r.json() : {}))`);
+        if (!ticket) return "No Clerk development keys configured";
+        await p.click('button[aria-label="Sign in"]');
+        await p.until("!!window.Clerk?.loaded", "Clerk to load with the dialog", 15000);
+        await p.js(`(async () => { const s = await Clerk.client.signIn.create({ strategy: "ticket", ticket: ${JSON.stringify(ticket)} }); await Clerk.setActive({ session: s.createdSessionId }); localStorage.setItem("tastebase:account", "1"); })()`);
       }
       const before = await keyCount();
       if (!before) {
@@ -386,6 +394,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
         await p.click('button[aria-label="Unsave Base UI"]');
         await p.until(saved + ".then(on => !on)", "Base UI to leave saved libraries");
       }
+      if (!cookie) await p.expire(); // saving must renew the session by itself
       await p.click('button[aria-label="Save Base UI"]');
       await p.until(saved, "Base UI to reach the account");
       await p.click('button[aria-label="Add Base UI to a folder"]');
@@ -403,6 +412,16 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       const mcp = await p.js<number>(`fetch("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + [...document.querySelectorAll("main code")].find((c) => c.textContent.startsWith("tb_sk_")).textContent }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }).then((r) => r.status)`);
       expect(mcp === 200, `/mcp answered the new key with ${mcp}`);
       expect(await keyCount() === connected + 1, "the account does not list its key");
+      if (cookie) return;
+      await p.expire();
+      await p.go("/account#data");
+      await p.until(`[...document.querySelectorAll("main button")].some((b) => b.textContent.startsWith("Delete"))`, "the account to open with an expired cookie", 15000);
+      const press = (label: string) => p.js(`[...document.querySelectorAll("main button")].find((b) => ${label}).click()`);
+      await press(`b.textContent.startsWith("Delete")`);
+      await sleep(400);
+      await press(`b.textContent.startsWith("Delete")`);
+      await p.until(`localStorage.getItem("tastebase:account") === null && !!document.querySelector('button[aria-label="Sign in"]')`, "the account to be deleted", 15000);
+      expect(await p.js(`fetch("/api/me").then((r) => r.json()).then((m) => m.user === null)`), "a deleted account still answers as signed in");
     }]],
   }),
 };

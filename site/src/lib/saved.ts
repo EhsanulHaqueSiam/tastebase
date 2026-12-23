@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
-import type { Provider } from "./auth.ts";
+import type { Provider, SignInWith } from "./auth.ts";
+import { finishSignIn, loadClerk, renew, startSignIn } from "./clerk.ts";
 import type { StackRow } from "../../../src/stack.ts";
 import type { AccountData, Activity, AgentKey, Folder, Prefs, Review as StoredReview, SiteRequest } from "./auth-data.ts";
 
@@ -76,7 +77,14 @@ let imported = false;
 async function loadAccount(mode: "full" | "recover-taste" = "full") {
   const pendingTaste = tasteWrites;
   await Promise.all([pendingTaste, folderWrites]);
-  const me = await early<{ user: User | null; reviews?: Review[]; admin?: boolean } & Partial<Omit<AccountData, "reviews">>>("/api/me").catch(() => undefined);
+  type Me = { signIn?: SignInWith; user: User | null; reviews?: Review[]; admin?: boolean } & Partial<Omit<AccountData, "reviews">>;
+  let me = await early<Me>("/api/me").catch(() => undefined);
+  // The session cookie lives a minute; only Clerk's script can tell an expired one from a signed-out browser.
+  if (me && !me.user && me.signIn && store.get(SIGNED_IN)) {
+    const still = await renew(me.signIn.key).catch(() => undefined);
+    if (still === undefined) return set({ loading: false });
+    if (still) me = await api<Me>("GET", "/api/me").catch(() => undefined);
+  }
   if (!me) return set({ loading: false });
   if (mode === "recover-taste" && !snapshot().user) return;
   if (!me.user) return store.set(SIGNED_IN, null), set({ ...EMPTY, saved: readLocal(), look: store.get(LOOK) });
@@ -102,8 +110,16 @@ function subscribe(cb: () => void) {
   return () => (subs.delete(cb), removeEventListener("storage", onStorage));
 }
 
+/** A request to one of this account's routes. A 401 while signed in means the cookie ran out: renew it and ask once more. */
+export async function send(method: string, url: string, body?: unknown): Promise<Response> {
+  const go = () => fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const r = await go();
+  if (r.status !== 401 || !store.get(SIGNED_IN)) return r;
+  const how = await signInWith();
+  return how && (await renew(how.key).catch(() => false)) ? go() : r;
+}
 async function api<T = { ok: true }>(method: string, url: string, body?: unknown): Promise<T> {
-  const r = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : undefined, body: body ? JSON.stringify(body) : undefined });
+  const r = await send(method, url, body);
   const out = (await r.json().catch(() => ({}))) as T & { error?: string; message?: string };
   if (!r.ok) throw new Error(out.error ?? out.message ?? (r.status === 404 ? "Sign-in is not set up here." : `Request failed (${r.status}).`));
   return out;
@@ -178,10 +194,10 @@ export async function revokeAgentKey(id: string) {
 }
 
 export async function deleteAccount(): Promise<"done" | "stale" | "failed"> {
-  const r = await api("POST", "/api/auth/delete-user", {}).then(
-    () => "done" as const,
-    (e: Error) => (/expired|re-?authenticate/i.test(e.message) ? ("stale" as const) : (fail(e), "failed" as const)),
-  );
+  const res = await send("DELETE", "/api/me").catch(() => undefined);
+  const r = res?.ok ? "done" : res?.status === 409 ? "stale" : "failed";
+  if (r === "failed") fail(new Error("Couldn't delete your account. Try again."));
+  if (r === "done") await signInWith().then((how) => how && loadClerk(how.key)).then((c) => c?.signOut()).catch(() => undefined);
   if (r === "done") store.set(SIGNED_IN, null), set({ ...EMPTY, saved: readLocal() });
   return r;
 }
@@ -195,8 +211,14 @@ export async function makeAgentKey() {
 export const approveLogin = (id: string, name: string) =>
   api<{ account: string }>("POST", "/api/connect", { id, name }).then(({ account }) => ({ account }), (e: Error) => ({ error: e.message }));
 
-let offered: Promise<Provider[]> | undefined;
-export const signInProviders = () => (offered ??= api<{ providers?: Provider[] }>("GET", "/api/me").then((m) => m.providers ?? [], () => ((offered = undefined), [])));
+let how: Promise<SignInWith | undefined> | undefined;
+const signInWith = () => (how ??= fetch("/api/me").then((r) => r.json() as Promise<{ signIn?: SignInWith }>).then((m) => m.signIn, () => ((how = undefined), undefined)));
+/** The providers to offer. Asking also starts loading Clerk, so the first press goes straight to the provider. */
+export const signInProviders = async (): Promise<Provider[]> => {
+  const h = await signInWith();
+  if (h) void loadClerk(h.key).catch(() => undefined);
+  return h?.providers ?? [];
+};
 
 const NEW_HERE = "tastebase:signing-in";
 /** Whether this tab came back from a sign-in and has not finished the step after it. A reload keeps the step open. */
@@ -213,7 +235,7 @@ export function settledIn() {
   } catch {}
 }
 
-/** Marks the page a cancelled or failed sign-in comes back to; better-auth adds `error=<code>`. */
+/** Marks the page a cancelled or failed sign-in comes back to, next to `error=<code>`. */
 export const SIGN_IN_FAILED = "signin=failed";
 /** Why the sign-in this page came back from did not finish, once: it also takes the marks out of the URL. */
 export function signInProblem(): string | undefined {
@@ -227,21 +249,30 @@ export function signInProblem(): string | undefined {
 
 export async function signIn(provider: Provider) {
   store.set(SIGNED_IN, "1");
-  const here = location.pathname + location.search;
   try {
     sessionStorage.setItem(NEW_HERE, "1");
   } catch {}
   try {
-    const { url } = await api<{ url: string }>("POST", "/api/auth/sign-in/social", { provider, callbackURL: here + location.hash, errorCallbackURL: `${here}${location.search ? "&" : "?"}${SIGN_IN_FAILED}` });
-    location.assign(url);
+    const h = await signInWith();
+    if (!h) throw new Error("Sign-in is not set up here.");
+    await startSignIn(h, provider, location.pathname + location.search + location.hash);
   } catch (e) {
     store.set(SIGNED_IN, null);
     fail(e);
   }
 }
+/** Ends a sign-in on the page the provider returns to. Resolves to where to go next. */
+export async function completeSignIn() {
+  const h = await signInWith();
+  const to = h ? await finishSignIn(h.key, SIGN_IN_FAILED) : `/account?${SIGN_IN_FAILED}`;
+  if (new URL(to, location.origin).searchParams.has("signin")) store.set(SIGNED_IN, null);
+  return to;
+}
 
 export async function signOut() {
-  await api("POST", "/api/auth/sign-out", {}).catch(fail);
+  const h = await signInWith();
+  const out = h && (await loadClerk(h.key).then((c) => c.signOut()).then(() => true, (e) => (fail(e), false)));
+  if (!out) return;
   store.set(SIGNED_IN, null);
   set({ ...EMPTY, saved: readLocal() });
 }
@@ -279,7 +310,7 @@ export type ListedRequest = SiteRequest & { href?: string };
 export const loadRequests = () => api<{ mine: ListedRequest[]; open?: ListedRequest[]; ids?: string[] }>("GET", "/api/requests");
 
 export async function sendRequest(url: string, note: string): Promise<{ request: SiteRequest } | { error: string; field?: string; request?: SiteRequest }> {
-  const r = await fetch("/api/requests", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ url, note }) }).catch(() => undefined);
+  const r = await send("POST", "/api/requests", { url, note }).catch(() => undefined);
   const out = ((await r?.json().catch(() => ({}))) ?? {}) as { request?: SiteRequest; error?: string; field?: string };
   return r?.ok && out.request ? { request: out.request } : { error: out.error ?? "Couldn't send that. Check your connection.", field: out.field, request: out.request };
 }

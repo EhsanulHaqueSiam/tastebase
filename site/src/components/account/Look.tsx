@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { frameworks, type Swatch } from "../../../../src/registry/schema.ts";
 import { haptic } from "../../lib/haptics.ts";
-import { setPrefs, tasteSaved, useAccount } from "../../lib/saved.ts";
+import { send, setPrefs, tasteSaved, useAccount } from "../../lib/saved.ts";
 import { declarations, FONTS } from "../../lib/swatch.ts";
 import { FW } from "../../lib/kinds.ts";
 import { Seg } from "../Seg.tsx";
@@ -115,7 +115,7 @@ function TryBrief() {
     if (!b.trim()) return setBusy(false), setOut(undefined);
     setBusy(true);
     if (m) await tasteSaved();
-    const r = await fetch("/api/try", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brief: b, mine: m }) }).catch(() => null);
+    const r = await send("POST", "/api/try", { brief: b, mine: m }).catch(() => null);
     const j = ((await r?.json().catch(() => null)) ?? {}) as { text?: string; error?: string };
     if (n !== last.current) return;
     setBusy(false);

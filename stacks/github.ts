@@ -39,14 +39,13 @@ export default Alchemy.Stack(
       yield* GitHub.Secret("forms-to", { ...repo, name: "FORMS_TO", value: yield* Config.Redacted("FORMS_TO") });
       yield* GitHub.Secret("forms-from", { ...repo, name: "FORMS_FROM", value: yield* Config.Redacted("FORMS_FROM") });
     }
-    yield* GitHub.Secret("auth-github-id", { ...repo, name: "AUTH_GITHUB_ID", value: yield* Config.Redacted("AUTH_GITHUB_ID") });
-    yield* GitHub.Secret("auth-github-secret", { ...repo, name: "AUTH_GITHUB_SECRET", value: yield* Config.Redacted("AUTH_GITHUB_SECRET") });
-    yield* GitHub.Secret("better-auth-secret", { ...repo, name: "BETTER_AUTH_SECRET", value: yield* Config.Redacted("BETTER_AUTH_SECRET") });
-    for (const [id, p] of [["google", "GOOGLE"], ["x", "X"]] as const) {
-      if (!process.env[`AUTH_${p}_ID`] || !process.env[`AUTH_${p}_SECRET`]) continue;
-      yield* GitHub.Secret(`auth-${id}-id`, { ...repo, name: `AUTH_${p}_ID`, value: yield* Config.Redacted(`AUTH_${p}_ID`) });
-      yield* GitHub.Secret(`auth-${id}-secret`, { ...repo, name: `AUTH_${p}_SECRET`, value: yield* Config.Redacted(`AUTH_${p}_SECRET`) });
-    }
+    // CLERK_* are the development instance's, for previews and laptops; CLERK_LIVE_* are production's.
+    for (const set of ["CLERK_", "CLERK_LIVE_"] as const)
+      for (const key of ["PUBLISHABLE_KEY", "SECRET_KEY", "JWT_KEY"] as const) {
+        const name = `${set}${key}` as const;
+        if (process.env[name]) yield* GitHub.Secret(name.toLowerCase().replaceAll("_", "-"), { ...repo, name, value: yield* Config.Redacted(name) });
+      }
+    if (process.env.CLERK_PROVIDERS) yield* GitHub.Variable("clerk-providers", { ...repo, name: "CLERK_PROVIDERS", value: process.env.CLERK_PROVIDERS });
     if (process.env.ADMIN_EMAILS) yield* GitHub.Secret("admin-emails", { ...repo, name: "ADMIN_EMAILS", value: yield* Config.Redacted("ADMIN_EMAILS") });
     yield* GitHub.Variable("cf-account-id", { ...repo, name: "CLOUDFLARE_ACCOUNT_ID", value: accountId });
     yield* GitHub.Variable("deploy-enabled", { ...repo, name: "DEPLOY_ENABLED", value: "true" });
