@@ -10,6 +10,7 @@ declare global {
 const STRATEGY = { github: "oauth_github", google: "oauth_google", x: "oauth_x" } as const satisfies Record<Provider, string>;
 export const CALLBACK = "/signed-in";
 const BACK = "tastebase:sign-in-from";
+const SETTLE_TRIES = 80;
 
 let loading: Promise<LoadedClerk> | undefined;
 /** Clerk's browser script, from Clerk itself. It is loaded to sign in or to renew a session, never for a signed-out visit. */
@@ -46,6 +47,12 @@ export async function startSignIn({ key }: SignInWith, provider: Provider, from:
   await c.client.signIn.authenticateWithRedirect({ strategy: STRATEGY[provider], redirectUrl: CALLBACK, redirectUrlComplete: from, continueSignUp: true });
 }
 
+type Attempt = { status: string | null; error: { code: string } | null };
+/** Why a provider or Clerk turned a sign-in down, if one did. "transferable" is no refusal, though it carries an error: it
+ *  is how Clerk says it has not met this person, and the callback goes on to make their account. */
+export const refusal = (...attempts: (Attempt | undefined)[]) =>
+  attempts.find((a) => a?.error && a.status !== "transferable")?.error?.code;
+
 /** Ends a sign-in on the callback page. Resolves to the page to go to, marked when it did not finish. */
 export async function finishSignIn(key: string, failed: string): Promise<string> {
   let from = "/account";
@@ -59,9 +66,11 @@ export async function finishSignIn(key: string, failed: string): Promise<string>
   const problem = (code: string) => `${path}${path.includes("?") ? "&" : "?"}${failed}&error=${encodeURIComponent(code)}`;
   try {
     const c = await loadClerk(key);
-    const refused = c.client?.signIn.firstFactorVerification.error ?? c.client?.signUp.verifications.externalAccount.error;
-    if (refused) return problem(/access_denied/.test(refused.code) ? "access_denied" : refused.code);
+    const refused = refusal(c.client?.signIn.firstFactorVerification, c.client?.signUp.verifications.externalAccount);
+    if (refused) return problem(/access_denied/.test(refused) ? "access_denied" : refused);
     await c.handleRedirectCallback({ signInFallbackRedirectUrl: from, signUpFallbackRedirectUrl: from }, async () => undefined);
+    // Clerk clears `session` for a moment while it moves to the new one, and its callback can return inside that moment.
+    for (let i = 0; i < SETTLE_TRIES && !c.session; i++) await new Promise((ok) => setTimeout(ok, 100));
     return c.session ? (hash ? `${path}#${hash}` : path) : problem("unfinished");
   } catch {
     return problem("unfinished");
