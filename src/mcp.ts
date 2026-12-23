@@ -11,7 +11,7 @@ import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, 
 
 export type { Taste } from "./taste.ts";
 
-export const SKILL_VERSION = "6b641bc";
+export const SKILL_VERSION = "0af59d3";
 
 export const INSTRUCTIONS = `Skip tastebase for copy edits, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Check the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief, include the stack and pass the framework for non-React projects. An offline editor can import packages for later installation.
 Use the user's reference first, then a connected Mobbin, Refero or Inspo account, then the plan's references. The plan includes type, colours and examples. Fetch more only if a missing API blocks you. For a font or colour question, get that category.
@@ -76,14 +76,16 @@ function withVerdict(s: Scored, taste?: Taste): Scored {
   return v.reason ? { ...s, caution: `the user says: ${v.reason}${s.caution ? `; ${s.caution}` : ""}` } : s;
 }
 
-export function tastedPlan(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, libs = without(all, taste?.hide)): Plan {
-  const opts = { framework: args.framework, look: args.look, like: taste?.like, use: used(taste), prefer: taste };
+export type PlanArgs = { brief: string; framework?: Framework; look?: string; feel?: string };
+
+export function tastedPlan(all: Library[], looks: Aesthetic[], args: PlanArgs, taste?: Taste, libs = without(all, taste?.hide)): Plan {
+  const opts = { framework: args.framework, look: args.look, feel: args.feel, like: taste?.like, use: used(taste), prefer: taste };
   const off = taste?.offLook?.size ? taste.offLook.get(planLook(libs, looks, args.brief, opts).look.id) : undefined;
   const p = plan(off ? without(libs, off) : libs, looks, args.brief, opts);
   return taste?.verdicts?.size ? { ...p, items: p.items.map((i) => ({ ...i, pick: i.pick && withVerdict(i.pick, taste) })) } : p;
 }
 
-export function planAnswer(all: Library[], looks: Aesthetic[], args: { brief: string; framework?: Framework; look?: string }, taste?: Taste, onUse?: (id: string) => void, libs = without(all, taste?.hide)) {
+export function planAnswer(all: Library[], looks: Aesthetic[], args: PlanArgs, taste?: Taste, onUse?: (id: string) => void, libs = without(all, taste?.hide)) {
   const p = tastedPlan(all, looks, args, taste, libs);
   p.items.forEach((i) => i.pick && onUse?.(i.pick.lib.id));
   taste?.log?.({ tool: "plan", ask: args.brief, look: p.look.id, picks: [...new Set(p.items.flatMap((i) => i.pick?.lib.id ?? []))] });
@@ -128,12 +130,13 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
         brief: z.string().describe("What is being built, its look and the project's stack: 'iOS-feel habit tracker with charts, Vite + React + Tailwind'"),
         framework: fw,
         look: lookArg,
+        feel: z.string().optional().describe("If the user names no look: 2-4 words for how it should feel to its audience, 'gentle, hopeful'"),
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ brief, framework, look }) => {
+    async ({ brief, framework, look, feel }) => {
       const read = readLook(look);
-      return read ? text((read.note ?? "") + planAnswer(all, looks, { brief, framework, look: read.look }, taste, onUse, libs)) : unknownLook(look!);
+      return read ? text((read.note ?? "") + planAnswer(all, looks, { brief, framework, look: read.look, feel }, taste, onUse, libs)) : unknownLook(look!);
     },
   );
 

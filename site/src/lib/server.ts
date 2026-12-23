@@ -3,6 +3,7 @@ import { tastedPick, tastedPlan, tasteNotes, type Taste } from "../../../src/mcp
 import { emptySlot, firstStep, install, MOBILE, planInstall, siteRules } from "../../../src/format.ts";
 import { aesthetics, libraries } from "../../../src/registry/index.ts";
 import { kinds, type Aesthetic, type Framework, type Kind, type Library } from "../../../src/registry/schema.ts";
+import type { Mood } from "../../../src/mood.ts";
 import { STATS_KEY, withStats, type Stats } from "../../../src/trending.ts";
 import { kindMeta } from "./kinds.ts";
 
@@ -68,7 +69,9 @@ export type LookDetail = ReturnType<typeof lookDetail>;
 const values = (v: unknown) => JSON.stringify(v).replace(/"[\w]+":/g, "");
 
 export type PlanJson = {
-  look: { name: string; summary: string; type: string; colour: string; motion: string; avoid: string[]; guessed: boolean; also: string[] };
+  look: { name: string; summary: string; type: string; colour: string; motion: string; avoid: string[]; guessed: boolean; from?: string; also: string[] };
+  /** Read from the brief when it names no look, or names its own colours. */
+  mood?: Mood;
   framework: Framework;
   frameworkGuessed: boolean;
   decisions: string[];
@@ -83,7 +86,8 @@ export function planJson(libs: Library[], brief: string, look?: string, taste?: 
   const p = tastedPlan(libs, aesthetics, { brief, look }, taste);
   const { name, summary, type, colour, motion, avoid } = p.look;
   const out: PlanJson = {
-    look: { name, summary, type, colour, motion, avoid, guessed: p.lookGuessed, also: p.also.map((a) => a.name) },
+    look: { name, summary, type, colour, motion, avoid, guessed: p.lookGuessed, from: p.lookFrom, also: p.also.map((a) => a.name) },
+    mood: p.mood?.from.length ? p.mood : undefined,
     framework: p.framework,
     frameworkGuessed: p.frameworkGuessed,
     decisions: p.decisions,

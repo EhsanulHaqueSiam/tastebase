@@ -585,7 +585,7 @@ const briefs: Brief[] = [
   { brief: "landing page for my API product, like Resend", look: "technical", lacks: ["background"] },
   { brief: "magazine style longform article page", look: "editorial", has: { primitives: "base-ui", scroll: "lenis" } },
   { brief: "pixel art game leaderboard", look: "retro", has: { icons: "pixelarticons" } },
-  { brief: "wedding invitation site, elegant", look: "luxury", miss: "'elegant' is an everyday word that never names a look alone, and 'wedding' is no signal" },
+  { brief: "wedding invitation site, elegant", look: "luxury" },
   { brief: "onboarding flow for a duolingo style language app", look: "playful" },
   { brief: "visionOS style music player with frosted panels", look: "glass" },
   { brief: "meditation app with breathing exercise", look: "organic" },
@@ -596,17 +596,17 @@ const briefs: Brief[] = [
   { brief: "svelte kanban board with drag and drop", look: "default", framework: "svelte", has: { "component-kit": "shadcn-svelte" } },
   { brief: "vue admin dashboard with charts", look: "corporate", framework: "vue", has: { "component-kit": "shadcn-vue", charts: "echarts" } },
   { brief: "luxury watch store with smooth scroll", look: "luxury" },
-  { brief: "apple pie recipe blog", look: "editorial", miss: "apple the fruit reads as the Apple look" },
+  { brief: "apple pie recipe blog", look: "editorial" },
   { brief: "crypto trading terminal with live prices", look: "technical" },
   { brief: "not minimal at all, loud and playful kids quiz game", look: "playful" },
   { brief: "real estate agent listing site", look: "default", lacks: ["agent-ui", "text-effects"], miss: "'agent' reads as agent UI" },
   { brief: "water intake tracker, count glasses per day", look: "default" },
   { brief: "article page for an online architecture magazine", look: "editorial" },
-  { brief: "yoga studios booking app", look: "default" },
+  { brief: "yoga studios booking app", look: "organic" },
   { brief: "software licence manager", look: "default" },
   { brief: "client portal for a law firm", look: "corporate" },
   { brief: "timesheet app for contractors", look: "default", lacks: ["interaction"] },
-  { brief: "portfolio for a photographer", look: "default", lacks: ["charts"] },
+  { brief: "portfolio for a photographer", look: "editorial", lacks: ["charts"] },
 ];
 
 const needs: { need: string; top: string | null; miss?: string; sways?: string }[] = [
@@ -633,7 +633,7 @@ for (const r of briefs)
     expectMiss(r.miss, () => {
       const p = plan(libraries, aesthetics, r.brief);
       const got = Object.fromEntries(p.items.map((i) => [i.kind, i.pick?.lib.id]));
-      assert.equal(p.lookGuessed ? "default" : (p.look.family ?? p.look.id), r.look);
+      assert.equal(p.lookGuessed && !p.lookFrom ? "default" : (p.look.family ?? p.look.id), r.look);
       if (r.framework) assert.equal(p.framework, r.framework);
       for (const [kind, id] of Object.entries(r.has ?? {})) assert.equal(got[kind], id, kind);
       for (const kind of r.lacks ?? []) assert.ok(!(kind in got), `${kind} is not needed`);
@@ -686,7 +686,7 @@ test("picks only move on purpose", (t) => {
   t.assert.snapshot([
     ...[...briefs, ...looks].map(({ brief }) => {
       const p = plan(libraries, aesthetics, brief);
-      return `${brief} => ${p.lookGuessed ? "default" : p.look.id}, ${p.framework} | ${p.items.map((i) => `${i.kind}:${i.pick?.lib.id ?? "none"}`).join(" ")}`;
+      return `${brief} => ${p.lookGuessed && !p.lookFrom ? "default" : p.look.id}, ${p.framework} | ${p.items.map((i) => `${i.kind}:${i.pick?.lib.id ?? "none"}`).join(" ")}`;
     }),
     ...needs.map(({ need }) => `${need} => ${pick(libraries, need).map((s) => s.lib.id).join(", ") || "none"}`),
   ]);

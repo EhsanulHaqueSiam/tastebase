@@ -3,7 +3,8 @@ import { artDirection, dateChoice, decisions, htmlOnly, matchesSeatMap, negation
 import { paywalled } from "./atlas.ts";
 import { siteTypes } from "./registry/index.ts";
 import type { Aesthetic, AestheticId, Framework, Kind, Library, SiteType } from "./registry/schema.ts";
-import { STOP, stem, stems } from "./words.ts";
+import { readMood, type Mood } from "./mood.ts";
+import { phrase, STOP, stem, stems } from "./words.ts";
 
 export { negations };
 
@@ -309,24 +310,24 @@ export function kitParts(libs: Library[], need: string, opts: { framework?: Fram
 }
 
 
-const plain = (s: string) =>
-  ` ${s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).map((w) => (w.length > 4 && w.endsWith("ies") ? `${w.slice(0, -3)}y` : w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w)).join(" ")} `;
-const WEAK = new Set(["smooth", "fluid", "soft", "clean", "simple", "raw", "fun", "calm", "warm", "quiet", "premium", "elegant", "natural", "friendly", "sheet", "bottom sheet", "gesture", "table", "blur", "physical"].map(plain));
+const WEAK = new Set(["smooth", "fluid", "soft", "clean", "simple", "raw", "fun", "calm", "warm", "quiet", "premium", "elegant", "natural", "friendly", "sheet", "bottom sheet", "gesture", "table", "blur", "physical"].map(phrase));
 const QUALIFIERS = ["look", "style", "styled", "aesthetic", "vibe", "theme", "feel", "inspired"];
 type Phrases = { sigs: string[]; bare: string[]; all: string[] };
 const phrases = new WeakMap<Aesthetic, Phrases>();
 function phrasesOf(a: Aesthetic): Phrases {
   let p = phrases.get(a);
   if (p) return p;
-  const sigs = a.signals.map(plain);
-  const names = a.family ? [a.id, ...a.name.replace(/\(.*?\)/g, "").split("/")].map(plain) : [plain(a.id), plain(a.name)];
+  const sigs = a.signals.map(phrase);
+  const names = a.family ? [a.id, ...a.name.replace(/\(.*?\)/g, "").split("/")].map(phrase) : [phrase(a.id), phrase(a.name)];
   const bare = a.family ? names.filter((n) => n.trim().includes(" ")) : names;
   phrases.set(a, (p = { sigs, bare, all: [...new Set([...names, ...sigs])] }));
   return p;
 }
 
+const FRUIT = / apple (pie|cider|orchard|crumble|juice|picking|farm|tree|tart) /g;
+
 export function detectLooks(looks: Aesthetic[], brief: string): Aesthetic[] {
-  const text = plain(brief);
+  const text = phrase(brief).replace(FRUIT, " $1 ");
   const found = looks.map((a) => {
     const p = phrasesOf(a);
     const named = p.bare.filter((n) => text.includes(n));
@@ -345,7 +346,7 @@ export function detectLooks(looks: Aesthetic[], brief: string): Aesthetic[] {
     found.map(({ a, named, sigs }) => {
       const strong = named.some((n) => !shadowed(n, a)) ? 2 : 0;
       let s = strong, weak = 0;
-      const byId = (w: string) => w === plain(a.id) && !strong && a.family !== "corporate" ? 2 : 0;
+      const byId = (w: string) => w === phrase(a.id) && !strong && a.family !== "corporate" ? 2 : 0;
       for (const w of sigs) if (!shadowed(w, a)) WEAK.has(w) ? (weak += 0.5) : (s += w.trim().split(" ").length + byId(w));
       return [a.id, s > 0 ? s + weak : 0] as const;
     }),
@@ -359,8 +360,8 @@ export function detectLooks(looks: Aesthetic[], brief: string): Aesthetic[] {
 }
 
 function detectSite(brief: string): SiteType | undefined {
-  const text = plain(brief);
-  const said = (s: SiteType) => s.signals.map(plain).filter((sig) => text.includes(sig)).reduce((n, sig) => n + sig.trim().split(" ").length, 0);
+  const text = phrase(brief);
+  const said = (s: SiteType) => s.signals.map(phrase).filter((sig) => text.includes(sig)).reduce((n, sig) => n + sig.trim().split(" ").length, 0);
   return siteTypes.map((s) => ({ s, n: said(s) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n)[0]?.s;
 }
 
@@ -376,6 +377,10 @@ export type Plan = {
   look: Aesthetic;
   lookGuessed: boolean;
   lookSaved?: boolean;
+  /** What the brief's subject, feeling and colours say, for a look or a palette nobody named. */
+  mood?: Mood;
+  /** The words an unnamed look was read from. */
+  lookFrom?: string;
   also: Aesthetic[];
   site?: SiteType;
   decisions: string[];
@@ -497,7 +502,14 @@ export function kitComponents(kit: Library, text: string, items: PlanItem[]): st
   return [...out].slice(0, 8);
 }
 
-export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opts: { look?: string; prefer?: { look?: string; framework?: Framework } }) {
+const ruledOutLook = (looks: Aesthetic[], brief: string, look: Aesthetic) => detectLooks(looks, negations(brief).not).some((a) => a.id === look.id || a.id === look.family);
+/** A look someone chose keeps its own colours unless the brief names others ("neo-brutalism in forest green"). */
+const colourMood = (look: Aesthetic, want: string): Mood | undefined => {
+  const { palette, tinted } = readMood(lookless(want, look));
+  return tinted ? { from: [tinted], palette, tinted } : undefined;
+};
+
+export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opts: { look?: string; feel?: string; prefer?: { look?: string; framework?: Framework } }) {
   const { want } = negations(brief);
   const direction = artDirection(want);
   const found = opts.look ? looks.filter((a) => a.id === opts.look) : detectLooks(looks, direction.page);
@@ -509,13 +521,20 @@ export function planLook(libs: Library[], looks: Aesthetic[], brief: string, opt
   if (!fallback) throw new Error("registry has no aesthetics");
   const prefer = stillWanted(libs, looks, brief, opts.prefer);
   const saved = found.length ? undefined : prefer.look;
-  return { look: found[0] ?? saved ?? fallback, found, saved, prefer, direction };
+  const settled = found[0] ?? saved;
+  if (settled) return { look: settled, found, saved, prefer, direction, mood: colourMood(settled, want) };
+  const feel = negations(opts.feel ?? "").want;
+  const mood = readMood(want, feel);
+  const felt = detectLooks(looks, feel)[0];
+  if (felt) return { look: felt, lookFrom: feel, found, saved, prefer, direction, mood };
+  const leaned = looks.find((a) => a.id === mood.look && !ruledOutLook(looks, brief, a));
+  return { look: leaned ?? fallback, lookFrom: leaned && mood.from.join(", "), found, saved, prefer, direction, mood };
 }
 
-export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: { framework?: Framework; look?: string; like?: ReadonlySet<string>; use?: ReadonlySet<string>; prefer?: { look?: string; framework?: Framework } } = {}): Plan {
+export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: { framework?: Framework; look?: string; feel?: string; like?: ReadonlySet<string>; use?: ReadonlySet<string>; prefer?: { look?: string; framework?: Framework } } = {}): Plan {
   const { want, not } = negations(brief);
   const mobileWords = /\b(mobile|phones?|iphone|android|ios app|pwa|expo|react native)\b/.test(want);
-  const { look, found, saved, prefer, direction } = planLook(libs, looks, brief, opts);
+  const { look, found, saved, prefer, direction, mood, lookFrom } = planLook(libs, looks, brief, opts);
   const family = look.family ?? look.id;
   const detected = opts.framework ?? detectFramework(want) ?? (htmlOnly(want) ? "vanilla" : undefined);
   const savedFw = detected ? undefined : prefer.framework;
@@ -533,6 +552,8 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     look,
     lookGuessed: !found.length && !saved,
     ...(saved && { lookSaved: true }),
+    mood,
+    lookFrom,
     also: found.slice(1, 3),
     site,
     decisions: [...decisions(brief, framework, { want, not }, restricted), ...direction.notes],
@@ -540,7 +561,7 @@ export function plan(libs: Library[], looks: Aesthetic[], brief: string, opts: {
     frameworkGuessed: !named,
     ...(savedFw && { frameworkSaved: true }),
     skipped: [...ruledOut],
-    darkOnLight: /\bdark\b/.test(want) && (luminance(look.swatch.bg) ?? 0) > 0.5,
+    darkOnLight: !mood?.palette && /\bdark\b/.test(want) && (luminance(look.swatch.bg) ?? 0) > 0.5,
     mobile,
   };
   if (restricted) return { ...context, items: [] };

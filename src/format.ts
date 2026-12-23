@@ -129,12 +129,18 @@ export const emptySlot = (p: Plan, kind: Kind) =>
 
 export const MOBILE = "tap targets 44px or more (kit defaults are often 32px; size up buttons, checkboxes, toolbar icons), inputs 16px+ so iOS does not zoom, keep the focused field above the keyboard (viewport meta interactive-widget=resizes-content on the web)";
 
+/** The palette made for this brief, or how to make one when the brief gives nothing to build it on. */
+export const paletteLine = ({ mood, lookGuessed }: Plan) => {
+  if (mood?.palette) return `palette (made from "${mood.from.join(", ")}", text contrast checked; use unless the project has its own): ${Object.entries(mood.palette).map(([k, v]) => `${k} ${v}`).join(", ")}`;
+  return lookGuessed ? "palette: the brief gives no mood or colour. Unless the project has its own, take one hue from the subject, tint the neutrals with it and use it alone as the accent." : undefined;
+};
+
 const DEFAULT_WHY: Partial<Record<Kind, string>> = { motion: "presses, gestures, menus and entrances", icons: "every icon on the page: one size and stroke, set once" };
 
 export function formatPlan(p: Plan): string {
   const base = p.items[0]?.pick?.lib;
   const out = [
-    `look: ${lookName(p.look)}${p.lookGuessed ? "; none named in the brief, so defaulted: pass look to change" : p.lookSaved ? "; the user's saved look" : ""}${p.also.length ? `; also fits: ${p.also.map((a) => a.id).join(", ")}` : ""}`,
+    `look: ${lookName(p.look)}${p.lookGuessed ? (p.lookFrom ? `; none named, so read from "${p.lookFrom}": pass look to change` : "; none named in the brief, so defaulted: pass look to change") : p.lookSaved ? "; the user's saved look" : ""}${p.also.length ? `; also fits: ${p.also.map((a) => a.id).join(", ")}` : ""}`,
     `framework: ${p.framework}${p.frameworkGuessed ? " (assumed; pass framework)" : p.frameworkSaved ? " (the user's default)" : ""}`,
     ...(p.skipped.length ? [`left out (brief said no): ${p.skipped.join(", ")}`] : []),
     ...p.decisions,
@@ -161,6 +167,7 @@ export function formatPlan(p: Plan): string {
   out.push(
     "",
     ...rules(p.look),
+    ...[paletteLine(p)].filter((l) => l !== undefined),
     ...(p.site ? [`site: ${siteRules(p.site)}`] : []),
     ...(p.mobile ? [`mobile: ${MOBILE}`] : []),
     ...(p.darkOnLight ? ["dark: this look is light by default; keep its type, accent and rules, swap the ground to near-black (#0b0b0c), raise surfaces by lightness not shadow, text #ededed"] : []),

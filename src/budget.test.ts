@@ -19,6 +19,7 @@ const BRIEFS = [
   "iOS-feel habit tracker with a bottom sheet, animated stats and a command menu",
   "AI chat app like Claude with tool calls, charts and a data table",
   "Expo habit tracker with animated stats and a bottom sheet",
+  "calm journaling app for grieving parents with charts, a bottom sheet, toasts and a rich text editor",
 ];
 const EVERY_LOOK = [
   "landing page with charts, toasts and a command menu",

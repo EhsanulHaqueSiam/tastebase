@@ -61,6 +61,15 @@ export const cases: Case[] = [
     expect: [called("plan"), asksFirst, tells("resend"), answered("plan", "gets the technical look", /^look: Technical/), atMost("plan", 1), atMost("get", 4), adopts("plan")],
   },
   {
+    id: "feel-from-audience",
+    kind: "bad",
+    source: "plan's feel: briefs that name no look all got the default look and no colours of their own",
+    files: react(),
+    prompt: "Build the home page of a journaling app for parents who have lost a child. Put it in src/App.tsx.",
+    turns: 12,
+    expect: [called("plan"), asksFirst, answered("plan", "gets a look read from the brief", /^look: (?!Minimal)[^\n]*read from/), wrote("uses the palette it was given", /#[0-9a-f]{6}/i), atMost("plan", 1)],
+  },
+  {
     id: "one-job-picks",
     kind: "guard",
     source: "INSTRUCTIONS: pick for one specific job. A toast must end as sonner, not as a whole kit",

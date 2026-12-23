@@ -5,7 +5,7 @@ description: Use for UI design, components, animation, typography and font choic
 
 # tastebase
 
-Skill version 6b641bc.
+Skill version 0af59d3.
 
 List what people need to do on the screen. Use the `tastebase` MCP server to find libraries that fit those tasks and the project's look. For wording changes, edit the text directly and skip the tools.
 
@@ -20,7 +20,7 @@ List what people need to do on the screen. Use the `tastebase` MCP server to fin
 
    For motion in a site, app or video, also choose an example from [Prompt Motion](https://prompt-motion.com). Adapt its prompt or skill to the project's motion library and look. For a live reference, use `capture` if available. The local CLI runs it in Chrome. Match the site's colours, fonts, sizes, radii, shadows, spacing and CSS variables with your own content. Name your references and keep the images or videos for review.
 
-2. **Identify the look.** Check the brief, DESIGN.md, package.json, components.json, imports and CSS. Hard edges, heavy type, black outlines and bright accents suggest neo-brutalism. If the user wants a playful confirmation, keep the form's kit and type. Use `get looks` to list look IDs by family and `get <look>` for rules, references and differences from similar looks. If the project and brief give no direction, tell the user which look `plan` chose.
+2. **Identify the look.** Check the brief, DESIGN.md, package.json, components.json, imports and CSS. Hard edges, heavy type, black outlines and bright accents suggest neo-brutalism. If the user wants a playful confirmation, keep the form's kit and type. Use `get looks` to list look IDs by family and `get <look>` for rules, references and differences from similar looks. If the project and brief name no look, work out who the screen is for and pass `feel` to `plan` with two to four words, such as "gentle, hopeful" for bereaved parents. Tell the user which look it chose. Use the `palette` line it returns unless the project has colours.
 
 3. **Choose the tool.** For a whole page or app, call `plan` once. Include the user's words, such as "like Resend", "3D" or "no animation". Pass `look` only to override detection. Name the existing kit in the brief, even if tastebase doesn't list it. For one part, call `pick` with the job and look. Try "copy button that confirms", "bottom sheet" or "animated price". If no library fits, check whether the answer names a part in the kit. Pass `framework` for projects outside React.
 
