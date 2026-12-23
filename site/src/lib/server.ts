@@ -3,6 +3,7 @@ import { tastedPick, tastedPlan, tasteNotes, type Taste } from "../../../src/mcp
 import { emptySlot, firstStep, install, MOBILE, planInstall, siteRules } from "../../../src/format.ts";
 import { aesthetics, libraries } from "../../../src/registry/index.ts";
 import { kinds, type Aesthetic, type Framework, type Kind, type Library } from "../../../src/registry/schema.ts";
+import type { Plan } from "../../../src/engine.ts";
 import type { Mood } from "../../../src/mood.ts";
 import { STATS_KEY, withStats, type Stats } from "../../../src/trending.ts";
 import { kindMeta } from "./kinds.ts";
@@ -82,8 +83,10 @@ export type PlanJson = {
   taste?: string[];
 };
 
-export function planJson(libs: Library[], brief: string, look?: string, taste?: Taste): PlanJson {
-  const p = tastedPlan(libs, aesthetics, { brief, look }, taste);
+export const planJson = (libs: Library[], brief: string, look?: string, taste?: Taste) => planView(libs, tastedPlan(libs, aesthetics, { brief, look }, taste), taste);
+
+/** A plan as the site shows it. */
+export function planView(libs: Library[], p: Plan, taste?: Taste): PlanJson {
   const { name, summary, type, colour, motion, avoid } = p.look;
   const out: PlanJson = {
     look: { name, summary, type, colour, motion, avoid, guessed: p.lookGuessed, from: p.lookFrom, also: p.also.map((a) => a.name) },

@@ -3,25 +3,19 @@ import Gallery from "../components/Gallery.tsx";
 import Hero from "../components/Hero.tsx";
 import HomeFeatures from "../components/HomeFeatures.tsx";
 import { ListingCard } from "../components/ListingCard.tsx";
-import PlanDemo from "../components/PlanDemo.tsx";
 import Setup from "../components/Setup.tsx";
 import TouchIt from "../components/TouchIt.tsx";
 import Base from "../layouts/Base.astro";
 import { formatPlan } from "../../../src/format.ts";
 import { plan } from "../../../src/engine.ts";
-import { aesthetics, libraries, lookChip, planJson, shelfLib } from "../lib/server.ts";
+import { aesthetics, libraries, lookChip, shelfLib } from "../lib/server.ts";
 import { comparisons, roundups } from "../lib/articles.ts";
 import { categories } from "../lib/categories.ts";
 import { listedResources, recentListings } from "../lib/listings.ts";
 
 export const prerender = true;
 
-const BRIEFS = [
-  "iOS-feel habit tracker with a bottom sheet and animated stats",
-  "dev-tool landing page like Resend with a shader hero",
-  "playful onboarding flow with confetti at the end",
-  "dense analytics dashboard with charts and a command menu",
-];
+const BRIEF = "iOS-feel habit tracker with a bottom sheet and animated stats";
 const libs = libraries;
 const sample = libraries.find((l) => l.id === "vaul") ?? libraries[0]!;
 const recent = recentListings(10);
@@ -61,8 +55,7 @@ const commands = ["Set up tastebase from https://tastebase.design/llms.txt"];
       {recent.map((item) => <li class="flex"><div class="w-full"><ListingCard item={item} compact /></div></li>)}
     </ul>
   </section>
-  <PlanDemo client:visible initial={planJson(libs, BRIEFS[0]!)} briefs={BRIEFS} />
   <TouchIt client:visible />
   <Gallery client:visible libs={libs.map(shelfLib)} looks={aesthetics.map(lookChip)} />
-  <Setup client:visible commands={commands} sample={formatPlan(plan(libs, aesthetics, BRIEFS[0]!))} />
+  <Setup client:visible commands={commands} sample={formatPlan(plan(libs, aesthetics, BRIEF))} />
 </Base>

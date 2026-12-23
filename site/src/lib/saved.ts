@@ -198,6 +198,21 @@ export const approveLogin = (id: string, name: string) =>
 let offered: Promise<Provider[]> | undefined;
 export const signInProviders = () => (offered ??= api<{ providers?: Provider[] }>("GET", "/api/me").then((m) => m.providers ?? [], () => ((offered = undefined), [])));
 
+const NEW_HERE = "tastebase:signing-in";
+/** Whether this tab came back from a sign-in and has not finished the step after it. A reload keeps the step open. */
+export function newHere() {
+  try {
+    return !!sessionStorage.getItem(NEW_HERE);
+  } catch {
+    return false;
+  }
+}
+export function settledIn() {
+  try {
+    sessionStorage.removeItem(NEW_HERE);
+  } catch {}
+}
+
 /** Marks the page a cancelled or failed sign-in comes back to; better-auth adds `error=<code>`. */
 export const SIGN_IN_FAILED = "signin=failed";
 /** Why the sign-in this page came back from did not finish, once: it also takes the marks out of the URL. */
@@ -213,6 +228,9 @@ export function signInProblem(): string | undefined {
 export async function signIn(provider: Provider) {
   store.set(SIGNED_IN, "1");
   const here = location.pathname + location.search;
+  try {
+    sessionStorage.setItem(NEW_HERE, "1");
+  } catch {}
   try {
     const { url } = await api<{ url: string }>("POST", "/api/auth/sign-in/social", { provider, callbackURL: here + location.hash, errorCallbackURL: `${here}${location.search ? "&" : "?"}${SIGN_IN_FAILED}` });
     location.assign(url);
@@ -269,4 +287,6 @@ export async function sendRequest(url: string, note: string): Promise<{ request:
 export const settleRequest = (url: string, s: { status: "added"; libId: string } | { status: "declined"; reason: string }) =>
   api<{ settled: number }>("PATCH", "/api/requests", { url, ...s }).then((r) => r.settled, (e) => (fail(e), undefined));
 
+/** Opens the dialog that connects an agent to the signed-in account. */
+export const askConnect = () => dispatchEvent(new Event("tb:connect"));
 export const askSignIn = () => dispatchEvent(new Event("tb:signin"));

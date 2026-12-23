@@ -35,7 +35,7 @@ export function IconMorph({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-export function CopyButton({ value, label = "Copy", className = "", quiet }: { value: string; label?: string; className?: string; quiet?: boolean }) {
+export function CopyButton({ value, label = "Copy", className = "", quiet, solid }: { value: string; label?: string; className?: string; quiet?: boolean; solid?: boolean }) {
   const [done, setDone] = useState(false);
   const t = useRef<number>(undefined);
   const onClick = async () => {
@@ -49,7 +49,7 @@ export function CopyButton({ value, label = "Copy", className = "", quiet }: { v
   return (
     <button
       onClick={onClick}
-      className={`press inline-flex h-8 items-center gap-1.5 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg ${className}`}
+      className={`press inline-flex items-center gap-1.5 ${solid ? "bg-fg font-semibold text-bg hover:opacity-90" : "h-8 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg"} ${className}`}
     >
       <IconMorph k={done ? "y" : "n"}>{done ? <Check size={14} /> : <Copy size={14} />}</IconMorph>
       <TextMorph>{done ? "Copied" : label}</TextMorph>
