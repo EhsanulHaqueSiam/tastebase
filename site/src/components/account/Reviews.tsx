@@ -1,5 +1,3 @@
-// The dashboard's Reviews tab: everything the user has decided about, in three columns. A card changes column by its
-// verdict buttons, or by dragging it with a mouse. What holds under one look only sits with Depends.
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { haptic } from "../../lib/haptics.ts";
@@ -15,7 +13,7 @@ export default function Reviews({ libs, looks }: { libs: LibNames; looks: LookNa
   const [over, setOver] = useState<Verdict>();
   const columnOf = (r: Review): Verdict => (r.look ? "depends" : r.verdict);
   return (
-    <Panel title="Reviews" lead="Your agent reads these, reasons included. You can also tell it “never use this” in chat.">
+    <Panel title="Reviews" lead="Your agent uses your reviews and reasons when it recommends libraries. You can also rule out a library in chat.">
       <Find libs={libs} looks={looks} />
       <div className="mt-5 grid items-start gap-x-3 gap-y-6 md:grid-cols-3">
         {VERDICTS.map((v) => {
@@ -29,7 +27,6 @@ export default function Reviews({ libs, looks }: { libs: LibNames; looks: LookNa
               onDrop={(e) => {
                 setOver(undefined);
                 const r = reviews.find((x) => `${x.id} ${x.look}` === e.dataTransfer.getData(DRAG));
-                // Only a whole library can be used; a kit part or a resource can only be ruled out.
                 if (r && columnOf(r) !== v.id && (v.id === "never" || libs[r.id])) haptic("success"), setReview(r, { verdict: v.id, reason: r.reason });
               }}
               className={`rounded-xl transition-colors duration-150 ${over === v.id ? "bg-s1" : ""}`}
@@ -74,7 +71,6 @@ function Card({ r, libs, looks }: { r: Review; libs: LibNames; looks: LookNames 
   );
 }
 
-/** A search over every library, to review one the user has not met in their stack. */
 function Find({ libs, looks }: { libs: LibNames; looks: LookNames }) {
   const { reviews } = useAccount();
   const [q, setQ] = useState("");
@@ -97,7 +93,7 @@ function Find({ libs, looks }: { libs: LibNames; looks: LookNames }) {
               </li>
             );
           })}
-          {!found.length && <li className="py-3 text-[13px] text-fg2">No library matches “{q}”.</li>}
+          {!found.length && <li className="py-3 text-[13px] text-fg2">No library matches "{q}".</li>}
         </ul>
       )}
     </div>

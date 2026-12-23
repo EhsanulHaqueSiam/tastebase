@@ -1,5 +1,3 @@
-// The hosted MCP tells agents to update their copy of the skill when its version differs from SKILL_VERSION.
-// The version is a hash of the skill, so an edit cannot ship without a new one.
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";

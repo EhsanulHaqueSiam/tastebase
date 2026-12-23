@@ -1,21 +1,12 @@
-// MCP servers that let an agent work with a UI library or design tool. tastebase links to them and writes their
-// setup for each client; it never runs them or holds anyone's key. Every package was checked on npm and every
-// command against the provider's own setup page on 2026-11-21. The first eight follow Col's verified list (MIT).
-
 export type Integration = {
   id: string;
   name: string;
   provider: string;
-  /** The provider also makes the product it serves. */
   official: boolean;
-  /** Library id it serves, when tastebase lists that library. */
   lib?: string;
-  /** The provider's setup page. */
   docs: string;
   goodFor: string;
-  /** What to know before setup, from the provider's docs. */
   note?: string;
-  /** A local command the client starts, or a remote Streamable HTTP endpoint. */
   server: { cmd: string } | { url: string; auth?: "oauth" | { header: string; env: string } };
 };
 
@@ -140,7 +131,6 @@ export const integrations: Integration[] = [
 export const mcpClients = ["Claude Code", "Codex", "Cursor", "VS Code"] as const;
 export type McpClient = (typeof mcpClients)[number];
 
-/** Setup for one client, in that client's own syntax; secrets are referenced by env var or prompt, never written. */
 export function mcpSetup(i: Integration, client: McpClient): string {
   const s = i.server;
   const [command, ...args] = "cmd" in s ? s.cmd.split(" ") : [];

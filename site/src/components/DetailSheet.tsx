@@ -1,27 +1,18 @@
-// /browse on desktop: a library card opens its page in a sheet over the grid instead of leaving the directory (after
-// Pinterest and Zillow). The sheet frames the real detail page, which drops the site's chrome when framed (Base.astro),
-// so the two never drift. The URL follows the sheet (/browse/<id>, so it can be copied, shared or reloaded into the full
-// page). ×, Esc, the dimmed grid and Back close it onto the same grid, scroll and card (focus); a press on the job list or header
-// closes it too, then does what it was pressed for. Phones and modified clicks navigate as before.
 import { X } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 const DESKTOP = "(min-width: 1024px)";
 type State = { sheet?: string } | null;
 
-/** `scope`: the results area. Its library links open the sheet; the sheet and its dimmed backdrop cover it. */
 export default function DetailSheet({ scope }: { scope: RefObject<HTMLElement | null> }) {
   const [path, setPath] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
   const origin = useRef<{ url: string; state: unknown }>({ url: "", state: null });
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
-  const opener = useRef<HTMLAnchorElement>(null); // the card link that opened it: focus goes back there on close
+  const opener = useRef<HTMLAnchorElement>(null);
 
-  // Back from the sheet's entry, or the × / Esc / backdrop (which step back to it).
   const close = () => ((history.state as State)?.sheet ? history.back() : setPath(null));
-  // A press elsewhere (job list, header) must not wait for Back: the click it starts may rewrite the URL (?job=).
-  // It leaves the scroll to whatever was pressed (a new job starts at the top), unlike the closes that return to the grid.
   const closeNow = () => ((keep.current = false), history.replaceState(origin.current.state, "", origin.current.url), setPath(null));
   const keep = useRef(true);
 
@@ -43,37 +34,31 @@ export default function DetailSheet({ scope }: { scope: RefObject<HTMLElement | 
     return () => el.removeEventListener("click", onClick);
   }, [scope]);
 
-  // Back out of the sheet or Forward into it, handed over by Base.astro's popstate listener (ahead of the router's).
   useEffect(() => {
     const onStep = (e: Event) => {
       const sheet = (e as CustomEvent<string | null>).detail;
       if (sheet && scope.current) setLeft(scope.current.getBoundingClientRect().left);
-      if (sheet && opener.current?.pathname !== sheet) opener.current = null; // Forward to another library: not its card
+      if (sheet && opener.current?.pathname !== sheet) opener.current = null;
       setPath(sheet && matchMedia(DESKTOP).matches ? sheet : null);
     };
     addEventListener("tb:sheet", onStep);
     return () => removeEventListener("tb:sheet", onStep);
   }, [scope]);
 
-  // Before paint: data-sheet folds the job list (Directory.tsx), so the sheet's left edge is measured after it.
   useLayoutEffect(() => {
     if (!path) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     const onDown = (e: Event) => !box.current?.contains(e.target as Node) && !(e.target as Element).closest("[data-sheet-backdrop]") && closeNow();
-    const onKeyClick = (e: MouseEvent) => e.detail === 0 && onDown(e); // Enter or Space on a job: no pointerdown before it
+    const onKeyClick = (e: MouseEvent) => e.detail === 0 && onDown(e);
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("click", onKeyClick, true);
     const root = document.documentElement;
-    // What the sheet covers goes inert, so Tab moves between the sheet, the job list and the header, never onto a card
-    // or footer link hidden behind it. The job list and header stay live: a press there closes the sheet (onDown).
     const covered = [scope.current, document.querySelector("[data-footer]")];
     covered.forEach((e) => e?.setAttribute("inert", ""));
-    // Folding the job list reflows the grid, and the browser's scroll anchoring would move it: hold the grid where it
-    // was, and put it back there on close, after the list unfolds.
     const y = scrollY;
     keep.current = true;
-    root.style.overflow = "hidden"; // the grid stays put under the sheet
+    root.style.overflow = "hidden";
     root.setAttribute("data-sheet", "");
     scrollTo({ top: y, behavior: "instant" });
     if (scope.current) setLeft(scope.current.getBoundingClientRect().left);

@@ -1,4 +1,3 @@
-// A library's hand-made demo (Demos.tsx) inline on its page below lg, where the live-site panel and its Demo tab are hidden.
 import { demos } from "./Demos.tsx";
 
 export default function PhoneDemo({ id }: { id: string }) {

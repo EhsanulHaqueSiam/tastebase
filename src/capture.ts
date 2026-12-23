@@ -1,17 +1,11 @@
-// `capture`: read a live page's design system (colours, fonts, type scale, radii, shadows, spacing, a button, its CSS
-// variables) so an agent can match a reference instead of guessing it from a screenshot. It runs in `npx tastebase`
-// only, in the user's own Chrome (src/capture-local.ts), signed in or not; why not hosted: docs/internals/overview.md.
-
 export type Capture = {
   url: string;
   title: string;
   width: number;
   bg: string;
   text: string;
-  /** Colours by share of painted area (backgrounds) and text, most used first: [hex, percent]. */
   palette: [string, number][];
   accent?: string;
-  /** Font families by share of visible text: [family, percent, sizes px, weights]. */
   fonts: [string, number, number[], number[]][];
   bodySize?: string;
   radii: [string, number][];
@@ -112,7 +106,6 @@ export const PAGE_SCRIPT = String.raw`(() => {
   };
 })()`;
 
-/** The `capture` answer agents read: compact lines, most-used first. */
 export function formatCapture(c: Capture): string {
   const px = (n: number[]) => n.join(" ");
   return [
@@ -132,11 +125,9 @@ export function formatCapture(c: Capture): string {
     .join("\n");
 }
 
-/** What a capture runner hands the tool: the page's tokens (and a JPEG when it can shoot one), or why it failed. */
 export type CaptureResult = { capture: Capture; jpeg?: string } | { error: string };
 export type CaptureRunner = (url: string) => Promise<CaptureResult>;
 
-/** The tool as `tools/list` shows it, for the relay to add to the hosted server's list; mcp.ts registers the same. */
 export const CAPTURE_TOOL = {
   name: "capture",
   description: "Screenshot a live page and read its design tokens: colours, fonts, sizes, radius, shadows, spacing, CSS vars. For matching a site the user names.",
@@ -144,7 +135,6 @@ export const CAPTURE_TOOL = {
   annotations: { readOnlyHint: true },
 };
 
-/** The `capture` tool's answer as MCP content, from any runner. Only http(s) URLs reach a browser. */
 export async function captureAnswer(run: CaptureRunner, url: string) {
   const ok = /^https?:\/\//i.test(url) && URL.canParse(url);
   const r = ok ? await run(url).catch((e: Error) => ({ error: e.message })) : { error: "capture takes an http(s) URL." };

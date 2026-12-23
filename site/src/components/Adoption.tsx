@@ -1,7 +1,6 @@
 import NumberFlow from "@number-flow/react";
 import { useStats } from "../lib/stats.ts";
 
-/** Live stars and downloads on a prerendered library page; the numbers roll in once loaded. */
 export default function Adoption({ id }: { id: string }) {
   const s = useStats()?.[id];
   if (!s?.stars && !s?.downloadsWeek) return null;

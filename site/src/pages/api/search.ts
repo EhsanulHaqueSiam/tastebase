@@ -1,8 +1,9 @@
 import type { APIRoute } from "astro";
-import { detectLooks, jobFramework, negations, pick } from "../../../../src/engine.ts";
+import { cleanBrief, directions, isBrief, type Direction } from "../../../../src/directions.ts";
+import { detectLooks, jobFramework, negations, pick, plan } from "../../../../src/engine.ts";
 import { libraryListing, listedResources, resourceListing } from "../../lib/listings.ts";
 import { wordShare } from "../../lib/search.ts";
-import { aesthetics, getLibraries } from "../../lib/server.ts";
+import { aesthetics, getLibraries, planView, type PlanJson } from "../../lib/server.ts";
 
 // GET /api/search?q=... -> {relevant, similar, looks}: the home page's result grid (Hero.tsx), as cards, and the ⌘K
 // palette's Best fit group. The engine's picks for the query, split at half the top score: what clearly fits the job,
@@ -10,9 +11,17 @@ import { aesthetics, getLibraries } from "../../lib/server.ts";
 // well each one fits. When the engine finds no library for the job, `similar` holds what names the query's words
 // instead (libraries, then design resources), so a query outside every job still finds something. `looks`: ids of
 // the looks the query names.
+/** What the home box answers when the words describe a whole screen. */
+export type BriefAnswer = { brief: string; directions: Direction[]; plan: PlanJson };
+
+// `briefs` asks for looks to choose from when the words describe a screen rather than a part.
 export const GET: APIRoute = async ({ url }) => {
-  const q = url.searchParams.get("q")?.slice(0, 200).trim() ?? "";
+  const q = cleanBrief(url.searchParams.get("q") ?? "");
   const libs = await getLibraries();
+  if (url.searchParams.has("briefs") && isBrief(q)) {
+    const p = plan(libs, aesthetics, q);
+    return Response.json({ brief: q, directions: directions(aesthetics, q, p), plan: planView(libs, p) } satisfies BriefAnswer, { headers: { "cache-control": "public, max-age=300" } });
+  }
   const hits = q ? pick(libs, q, { limit: 30, framework: jobFramework(q) }) : [];
   const bar = (hits[0]?.score ?? 0) / 2;
   const cards = (keep: (score: number) => boolean) => hits.filter((s) => keep(s.score)).map((s) => libraryListing(s.lib));

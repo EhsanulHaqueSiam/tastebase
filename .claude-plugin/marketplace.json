@@ -1,11 +1,11 @@
 {
   "name": "tastebase",
-  "description": "Proven UI components for the job and the look, so the agent installs them instead of building UI from scratch.",
+  "description": "Choose UI libraries that fit your design and the components you already use.",
   "owner": { "name": "Ehsanul Haque Siam", "url": "https://github.com/EhsanulHaqueSiam" },
   "plugins": [
     {
       "name": "tastebase",
-      "description": "The tastebase skill plus the hosted tastebase MCP server.",
+      "description": "Connect Claude Code to the hosted tastebase MCP server and install the skill.",
       "source": "./",
       "category": "development"
     }

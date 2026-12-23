@@ -1,7 +1,5 @@
 import type { Style } from "../schema.ts";
 
-// Expressive and retro styles: loud, nostalgic or handmade looks that are easy to make tacky, so every guide says
-// where the effect lives and how body text, controls and contrast stay usable.
 export default [
   {
     id: "neo-brutalism",
@@ -17,7 +15,7 @@ export default [
     motion: "Hover lifts to translate(-2px,-2px) with a bigger shadow; press sinks into the shadow (translate 4px, shadow 0) in 100ms ease-out. No fades, blurs or springs.",
     avoid: ["blurred, coloured or glowing shadows", "gradients and glass", "mixed border widths, shadow offsets or radii on one screen", "grey or coloured text on coloured fills"],
     references: [
-      { name: "Neobrutalism components", url: "https://www.neobrutalism.dev" }, // gumroad.com dropped the look in its 2026 redesign
+      { name: "Neobrutalism components", url: "https://www.neobrutalism.dev" },
     ],
   },
   {

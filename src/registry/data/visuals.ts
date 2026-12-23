@@ -1,8 +1,6 @@
 import type { Library } from "../schema.ts";
 
-// Icons, backgrounds, 3D and charts. Verified against npm and GitHub on 2026-11-08.
 export default [
-  // ---------------------------------------------------------------- icons
   {
     id: "lucide",
     name: "Lucide",
@@ -505,7 +503,6 @@ export default [
     license: "MIT",
   },
 
-  // ----------------------------------------------------------- background
   {
     id: "paper-shaders",
     name: "Paper Shaders",
@@ -633,7 +630,6 @@ export default [
     license: "MIT",
   },
 
-  // ------------------------------------------------------------------- 3d
   {
     id: "three",
     name: "three.js",
@@ -816,7 +812,7 @@ export default [
     id: "ogl",
     name: "OGL",
     tagline: "Minimal WebGL library (about a tenth of three.js) for custom shader effects.",
-    kind: "background", // custom shader backgrounds; for a 3D scene use r3f or three
+    kind: "background",
     alsoCovers: ["3d"],
     frameworks: ["vanilla", "react", "vue", "svelte", "solid", "angular"],
     styling: "unstyled",
@@ -856,7 +852,6 @@ export default [
     license: "Unlicense",
   },
 
-  // --------------------------------------------------------------- charts
   {
     id: "recharts",
     name: "Recharts",
@@ -1942,7 +1937,6 @@ export default [
     author: "Preet Shihn",
     license: "MIT",
   },
-  // ── From the Col, designeer and Design Index directories, verified against npm and GitHub on 2026-11-21 ──────────
   {
     id: "simple-icons",
     name: "Simple Icons",

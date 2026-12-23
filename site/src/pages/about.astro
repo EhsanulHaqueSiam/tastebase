@@ -1,5 +1,4 @@
 ---
-// /about: what tastebase is, how it works and who builds it. Article bylines link here (rel=author). Prerendered.
 import { ArrowUpRight } from "lucide-react";
 import Base from "../layouts/Base.astro";
 import { aesthetics, libraries } from "../lib/server.ts";
@@ -9,10 +8,10 @@ import { AUTHOR, REPO } from "../lib/site.ts";
 export const prerender = true;
 
 const how = [
-  ["The registry is the product", `${libraries.length} UI libraries and ${listedResources.length} design resources, each with what it is for, when to skip it, what it pairs with and the real install and usage. Every entry is checked against npm and GitHub before it goes in.`],
-  ["It knows looks", `${aesthetics.length} looks, from minimal to neo-brutalism, each with its type, colour and motion rules and the libraries that suit it, so a pick fits the page and not only the job.`],
-  ["Agents and people get the same answer", "Your coding agent asks through the MCP server, the CLI or the skill. The site runs the same engine on the same notes, so what you see here is what your agent gets."],
-  ["No ads in answers", "Sponsors appear on the site, marked as sponsored. Agent answers over MCP and the CLI never carry them."],
+  ["Library notes", `Browse ${libraries.length} UI libraries and ${listedResources.length} design resources. Library entries explain when to use a package, when to skip it and what works alongside it. We check the installation steps and examples against npm, GitHub and the library's docs.`],
+  ["Design guides", `Each of the ${aesthetics.length} looks has rules for type, colour and motion. Compare similar looks and see which libraries suit each one.`],
+  ["How recommendations work", "The site, MCP server and CLI use the same notes and ranking rules. The skill guides your agent through the choice."],
+  ["Sponsorship", "We label sponsor cards on the site. Sponsors cannot influence recommendations or place ads in agent replies."],
 ] as const;
 ---
 
@@ -20,7 +19,7 @@ const how = [
   <div class="mx-auto max-w-2xl px-4 pt-24 pb-24">
     <h1 class="enter text-[clamp(28px,3.6vw,40px)] leading-tight font-semibold tracking-[-0.035em]">About tastebase</h1>
     <p class="enter mt-3 text-[16px] leading-[1.55] text-fg2">
-      tastebase tells you, and your coding agent, which UI library to use for a job and a look, and what goes with it. It exists so that every screen an agent builds looks designed, first try or tenth.
+      Use tastebase to choose UI libraries that fit your project. Ask for one component, like a bottom sheet, or describe a whole page to get a plan for your agent.
     </p>
     <dl class="mt-10 grid gap-6">
       {

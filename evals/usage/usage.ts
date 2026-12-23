@@ -1,5 +1,3 @@
-// Is every `usage` snippet the real API? Each library's package is installed in a throwaway project and the
-// snippet's imports from it are typechecked: a renamed or invented export fails. No model is called.
 import { execFile } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,13 +12,11 @@ const ERROR = /error TS(\d+): (.*)/g;
 // A package that ships no types at all has nothing to check the snippet against, so that error is not the snippet's.
 const UNTYPED = "7016";
 
-/** The import statements of a snippet that name the library's own package or one of its subpaths. */
 const own = (usage: string, npm: string) =>
   [...usage.matchAll(/^\s*import\s+(?:type\s+)?([^"';]+?)\s+from\s+["']([^"']+)["']/gm)]
     .filter((m) => (m[2] === npm || m[2]!.startsWith(`${npm}/`)) && !/\.(css|vue|svelte)$/.test(m[2]!))
     .map((m) => `import ${m[1]} from "${m[2]}";`);
 
-/** One case per library whose snippet imports from its package. Copy-in libraries have no package to check. */
 export const snippets = libraries.flatMap((l) => {
   const lines = l.npm ? own(l.usage, l.npm) : [];
   return l.npm && lines.length ? [{ id: l.id, npm: l.npm, lines }] : [];
@@ -41,7 +37,6 @@ export async function checkUsage({ npm, lines }: (typeof snippets)[number]): Pro
         return e.stdout;
       },
     );
-    // Every other error is the snippet's: a missing export or module, or an import that does not parse.
     const fails = [...out.matchAll(ERROR)].filter((m) => m[1] !== UNTYPED).map((m) => `usage does not compile against ${npm}: ${m[2]}`);
     return { fails: [...new Set(fails)] };
   } finally {

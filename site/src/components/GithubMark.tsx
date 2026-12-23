@@ -1,4 +1,3 @@
-// Lucide 1.x dropped brand icons, so the GitHub mark is inlined.
 export function GithubMark({ size = 16 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden>

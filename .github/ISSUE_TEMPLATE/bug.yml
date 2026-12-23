@@ -1,5 +1,5 @@
 name: Bug or wrong pick
-description: Something broken, or tastebase recommends the wrong library.
+description: Report a bug or an incorrect recommendation.
 body:
   - type: dropdown
     id: where
@@ -7,7 +7,7 @@ body:
     validations: { required: true }
   - type: textarea
     id: input
-    attributes: { label: Exact input, description: The brief or need you passed, or the page URL }
+    attributes: { label: Exact input, description: Paste your request or the page URL. }
     validations: { required: true }
   - type: textarea
     id: expected

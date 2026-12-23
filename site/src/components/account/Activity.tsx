@@ -1,5 +1,3 @@
-// The dashboard's Activity tab: what the user's agents asked and were offered, kept only while the user wants it. An answer
-// opens on its picks, each with the verdict control, so a bad pick is fixed where it was seen.
 import { ChevronDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -20,7 +18,7 @@ export default function Activity({ libs, looks }: { libs: LibNames; looks: LookN
   const { log, keys } = useAccount();
   const [items, setItems] = useState<Answer[]>();
   const [busy, setBusy] = useState(false);
-  const [sure, setSure] = useState(false); // turning it off deletes what was kept
+  const [sure, setSure] = useState(false);
   useEffect(() => void (log && loadActivity().then(setItems, () => toast.error("Couldn't load your activity. Check your connection."))), [log]);
   const turn = async (on: boolean) => {
     setBusy(true);
@@ -29,9 +27,9 @@ export default function Activity({ libs, looks }: { libs: LibNames; looks: LookN
   };
   if (!log)
     return (
-      <Panel title="Activity" lead="See what your agents ask and what they are offered, and fix a bad pick on the spot.">
+      <Panel title="Activity" lead="Review your agents' requests and change the recommendations.">
         <div className="rounded-xl bg-s1 px-4 py-4 shadow-[inset_0_0_0_1px_var(--color-line2)]">
-          <p className="max-w-[58ch] text-[13.5px]">This is off, so we keep nothing your agents ask. Turned on, each question and its picks are kept for 30 days. Only you can see them, and turning it off deletes them.</p>
+          <p className="max-w-[58ch] text-[13.5px]">Activity is off. If you turn it on, we save each request and its recommendations for 30 days. Only you can see them. Turning Activity off deletes this history.</p>
           <button type="button" disabled={busy} onClick={() => turn(true)} className={`${btn} mt-3 bg-fg text-bg shadow-none`}>{busy ? "Turning on…" : "Keep my activity"}</button>
         </div>
       </Panel>
@@ -104,7 +102,7 @@ function Entry({ x, libs, looks }: { x: Answer; libs: LibNames; looks: LookNames
       {open && (
         <ul className="pb-3 max-sm:divide-y max-sm:divide-line sm:pl-[88px]">
           {x.picks.map((id) => <Choice key={id} id={id} libs={libs} looks={looks} />)}
-          {!x.picks.length && <li className="text-[13px] text-fg2">Nothing we list fits this, and your agent was told so.</li>}
+          {!x.picks.length && <li className="text-[13px] text-fg2">No library matched this request.</li>}
         </ul>
       )}
     </li>

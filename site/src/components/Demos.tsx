@@ -1,4 +1,3 @@
-// Live demos, each built with the library it shows. Keyed by registry id; libraries without one show a screenshot.
 import NumberFlow from "@number-flow/react";
 import { Command } from "cmdk";
 import { Slider, Switch } from "glisse";

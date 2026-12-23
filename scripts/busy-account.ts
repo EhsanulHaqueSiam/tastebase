@@ -1,5 +1,3 @@
-// The account a local copy is seeded with: near the most a person would keep, so signed-in pages and keyed calls are
-// measured at their worst. Rows are written as the app writes them (site/src/lib/auth-data.ts).
 import { createHmac, createHash } from "node:crypto";
 import { aesthetics, libraries } from "../src/registry/index.ts";
 import { STATS_KEY, VIEWS_KEY, type Stats } from "../src/trending.ts";
@@ -8,7 +6,6 @@ export async function busyAccount(secret: string) {
   const now = Date.now(), iso = new Date(now).toISOString(), later = new Date(now + 7 * 864e5).toISOString();
   const user = "local-user", token = "local-session-token-0123456789abcdef", key = `tb_sk_${"local".padEnd(24, "x")}`;
   const ids = libraries.map((l) => l.id), looks = aesthetics.map((a) => a.id);
-  // Hearts from one end of the registry, hides from the other: what agents are asked for most stays offered.
   const hearts = ids.slice(0, 90), hidden = ids.slice(-25).filter((id) => id !== "visx" && id !== "cmdk");
   const review = (item: string, look: string, verdict: string, reason: string, i: number) => [`insert into review (userId, item, look, verdict, reason, createdAt) values (?, ?, ?, ?, ?, ?)`, user, item, look, verdict, reason, now - i * 36e5];
   const sql: (string | number | null)[][] = [

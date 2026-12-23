@@ -1,4 +1,3 @@
-// A design's palette on its detail page: one chip per colour; clicking one copies its hex.
 import { toast } from "sonner";
 import { haptic } from "../lib/haptics.ts";
 

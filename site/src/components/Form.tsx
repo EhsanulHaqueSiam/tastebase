@@ -1,7 +1,3 @@
-// One public form (submit a tool, feedback, sponsor): its fields, a Turnstile check, and POST /api/forms. The sitekey
-// comes from GET /api/forms because pages are prerendered. Field errors from the server land under their field.
-// The loading shimmer runs only until Turnstile renders. Signed in, "submit a tool" files a request in the account
-// instead (POST /api/requests: no email field, no check), so it shows in the user's Requests with its status.
 import { ArrowRight, Check } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { categories } from "../lib/categories.ts";
@@ -42,7 +38,6 @@ declare global {
   interface Window { turnstile?: Turnstile }
 }
 
-/** Loads the Turnstile script once per page session. */
 let script: Promise<void> | undefined;
 const loadTurnstile = () =>
   (script ??= new Promise((ok, fail) => {
@@ -63,7 +58,7 @@ export default function Form({ form }: { form: FormId }) {
   const viaAccount = form === "submit" && !!user;
 
   useEffect(() => {
-    if (viaAccount || loading) return; // signed in, the account form needs no human check; wait until we know
+    if (viaAccount || loading) return;
     let gone = false;
     fetch("/api/forms")
       .then((r) => r.json() as Promise<{ sitekey: string; ready: boolean }>)

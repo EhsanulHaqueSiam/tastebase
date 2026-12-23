@@ -1,7 +1,7 @@
 {
   "name": "tastebase",
   "version": "0.2.0",
-  "description": "Curated UI libraries with the metadata coding agents need to pick the right one. CLI and MCP server.",
+  "description": "Choose UI libraries by task, framework and design style through the tastebase CLI and MCP server.",
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -16,13 +16,16 @@
     "dist"
   ],
   "scripts": {
-    "dev": "sh scripts/with-env.sh sh -c 'cd site && alchemy dev -c ../alchemy.run.ts'",
+    "dev": "sh scripts/with-env.sh sh scripts/dev-stage.sh dev",
+    "verify": "bash scripts/verify.sh",
     "check": "pnpm typecheck && pnpm typecheck:site && pnpm test && pnpm eval mcp-tool-use skill usage --check && pnpm eval design --warn && pnpm build",
     "test": "node --test --experimental-strip-types --no-warnings \"src/**/*.test.ts\" \"site/src/**/*.test.ts\" \"evals/**/*.test.ts\"",
     "test:update": "node --test --test-update-snapshots --experimental-strip-types --no-warnings src/engine.test.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:site": "pnpm --filter site run typecheck",
     "build": "tsdown",
+    "eval:setup": "node --experimental-strip-types --no-warnings evals/setup.ts",
+    "eval:page": "node --experimental-strip-types --no-warnings evals/design/local.ts",
     "eval": "node --experimental-strip-types --no-warnings evals/run.ts",
     "probe": "node --experimental-strip-types --no-warnings scripts/probe.ts",
     "serve": "node --experimental-strip-types --no-warnings scripts/serve.ts",
@@ -35,7 +38,7 @@
     "plan": "sh scripts/with-env.sh alchemy plan --stage prod",
     "deploy": "sh scripts/with-env.sh alchemy deploy --stage prod",
     "logs": "sh scripts/with-env.sh alchemy logs --stage prod --tail",
-    "destroy:dev": "sh scripts/with-env.sh alchemy destroy",
+    "destroy:dev": "sh scripts/with-env.sh sh scripts/dev-stage.sh destroy",
     "capture": "node --experimental-strip-types --no-warnings scripts/capture.ts",
     "sync:repos": "node --experimental-strip-types --no-warnings scripts/sync-repos.ts",
     "setup:worktree": "node --experimental-strip-types --no-warnings scripts/setup-worktree.ts"
@@ -60,6 +63,7 @@
     "@types/node": "^26.6.6",
     "alchemy": "2.0.0-beta.85",
     "effect": "4.1.2",
+    "ts-compiler": "npm:typescript@6.0.3",
     "tsdown": "^0.23.7",
     "typescript": "^7.0.2"
   },

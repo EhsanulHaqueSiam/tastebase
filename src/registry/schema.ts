@@ -1,39 +1,36 @@
-// The registry contract. Every field exists to help an agent decide *whether* and *where* to use a library,
-// not just what it is. Data files: src/registry/data/*.ts export `Library[]`; aesthetics: src/registry/aesthetics.ts.
-
 export const kinds = [
-  "component-kit", // styled, copy-in or installable component sets (shadcn/ui, Magic UI)
-  "primitives", // unstyled, accessible building blocks (Base UI, Radix, React Aria)
-  "motion", // animation engines and animated component sets (Motion, GSAP)
-  "text-effects", // morphing, scrambling, number rolling (Torph, NumberFlow)
-  "interaction", // drawers, carousels, gestures, drag (Vaul, Embla)
-  "feedback", // toasts, progress, skeletons (Sonner)
-  "command", // command palettes, search menus (cmdk)
-  "icons", // static and animated icon sets
-  "background", // shaders, gradients, patterns, particles
-  "3d", // WebGL scenes and 3D helpers
-  "charts", // data visualization
-  "glass", // translucent material implementations (Glisse)
-  "agent-ui", // chat, streaming, reasoning, tool-call UI
-  "scroll", // smooth scroll, scroll-linked animation
-  "tables", // data tables and grids: sorting, filtering, virtual rows (TanStack Table)
-  "editor", // rich text, block and code editors (Tiptap)
-  "code", // syntax-highlighted code to read, not edit: samples, docs, snippets (Shiki)
+  "component-kit",
+  "primitives",
+  "motion",
+  "text-effects",
+  "interaction",
+  "feedback",
+  "command",
+  "icons",
+  "background",
+  "3d",
+  "charts",
+  "glass",
+  "agent-ui",
+  "scroll",
+  "tables",
+  "editor",
+  "code",
 ] as const;
 
 export const aestheticIds = [
-  "minimal", // quiet, black or white, small type, few accents (Linear, Vercel)
-  "apple", // springs, sheets, materials, SF-like type, physicality
-  "glass", // translucency, refraction, layered depth
-  "playful", // bouncy, colourful, rounded, stickers
-  "brutalist", // raw, heavy type, hard edges, no polish on purpose
-  "editorial", // magazine layouts, serif display, generous whitespace
-  "retro", // pixel, terminal, dither, CRT, early web
-  "neon", // dark with glowing saturated accents, cyber
-  "corporate", // dense, trustworthy, enterprise dashboards
-  "technical", // dev-tool, mono details, grids, data
-  "luxury", // restrained, high contrast, slow elegant motion
-  "organic", // soft shapes, natural colour, gentle motion
+  "minimal",
+  "apple",
+  "glass",
+  "playful",
+  "brutalist",
+  "editorial",
+  "retro",
+  "neon",
+  "corporate",
+  "technical",
+  "luxury",
+  "organic",
 ] as const;
 
 export const frameworks = ["react", "vue", "svelte", "solid", "angular", "vanilla", "react-native"] as const;
@@ -105,7 +102,19 @@ export type Library = {
   addedAt?: string;
   /** Filled by the Worker's cron (src/trending.ts); leave out in data files. */
   /** `agentUses` counts MCP `get` calls and picks offered in the last 7 days (src/trending.ts `fetchUsage`). */
-  stats?: { stars?: number; starsWeek?: number; downloadsWeek?: number; agentUses?: number; updatedAt?: string };
+  stats?: {
+    stars?: number;
+    /** UTC day of the last successful GitHub observation. updatedAt tracks refresh attempts. */
+    starsAsOf?: string;
+    /** Nonnegative gain for ranking. netWeek and previousWeek are signed, measured seven-day changes. */
+    starsWeek?: number;
+    netWeek?: number;
+    previousWeek?: number;
+    trend?: "rising" | "steady" | "fading";
+    downloadsWeek?: number;
+    agentUses?: number;
+    updatedAt?: string;
+  };
 };
 
 /** How a look's specimen card renders on the site. Approximate on purpose: enough to taste the difference. */
@@ -120,16 +129,16 @@ export type Swatch = {
   card?: string;
   /** Which specimen composition the site draws for this look; unset = "cards". */
   layout?:
-    | "bento" | "columns" | "poster" | "steps" | "window" | "document" // composition
-    | "diff" | "ticker" | "drawing" | "ascii" | "hud" | "prompt" | "table" | "ledger" | "mac" // look-alike data and windows
-    | "frost" | "lens" | "extrude" | "clay" | "quiet" | "layers" | "inverse" | "blob" | "pigment" | "space" | "rough" // material and restraint
-    | "confetti" | "cute" | "tonal" | "render" | "toon" | "warp" | "clash" | "sketch" // playful signatures
-    | "float" | "veil" | "beam" | "horizon" | "glitch" | "foil" | "metal" | "hero" // light, depth and marketing
+    | "bento" | "columns" | "poster" | "steps" | "window" | "document"
+    | "diff" | "ticker" | "drawing" | "ascii" | "hud" | "prompt" | "table" | "ledger" | "mac"
+    | "frost" | "lens" | "extrude" | "clay" | "quiet" | "layers" | "inverse" | "blob" | "pigment" | "space" | "rough"
+    | "confetti" | "cute" | "tonal" | "render" | "toon" | "warp" | "clash" | "sketch"
+    | "float" | "veil" | "beam" | "horizon" | "glitch" | "foil" | "metal" | "hero"
     | "panes" | "sheet" | "grouped" | "chunky" | "tube" | "maison" | "boutique" | "mesh" | "grain" | "tints" | "finish"
     | "night" | "gingham" | "flyout" | "paper" | "vitals" | "tiles" | "gel" | "sprite" | "bayer" | "rainbow" | "cutout"
-    | "tape" | "flyer" | "loadout" // family roots and the rest
+    | "tape" | "flyer" | "loadout"
     | "raw" | "deco" | "kinetic" | "shapes" | "wedge" | "atomic" | "broken" | "overprint" | "comic" | "distressed" | "xerox"
-    | "page" | "service" | "reference" | "homepage"; // poster and document looks, one each
+    | "page" | "service" | "reference" | "homepage";
 };
 
 type LookBase = {
@@ -144,9 +153,9 @@ type LookBase = {
   picks: Partial<Record<Kind, string[]>>;
   /** Kinds every plan in this look gets unasked (springs and sheets for apple). A style's list replaces its family's. */
   needs?: Kind[];
-  type: string; // typefaces and how to set them
-  colour: string; // palette rules
-  motion: string; // easing, durations, what moves
+  type: string;
+  colour: string;
+  motion: string;
   avoid: string[];
   references: { name: string; url: string }[];
 };

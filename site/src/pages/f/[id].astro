@@ -1,6 +1,4 @@
 ---
-// /f/<id>: a shared folder. Rendered per request: a public folder for anyone, a private one only for its owner.
-// The cards render in the browser (client:only), which keeps this route's server CPU to two small D1 reads.
 import { env } from "cloudflare:workers";
 import FolderView from "../../components/FolderView.tsx";
 import Base from "../../layouts/Base.astro";
@@ -11,7 +9,6 @@ import { libraries, shelfLib } from "../../lib/server.ts";
 export const prerender = false;
 
 const id = Astro.params.id!;
-// Most visits are share links to public folders, which need no session lookup.
 const folder = (await readFolder(env.DB, id, undefined)) ?? (await readFolder(env.DB, id, (await sessionUser(Astro.request))?.id));
 const byId = new Map(libraries.map((l) => [l.id, l]));
 const libs = folder?.libs.flatMap((l) => (byId.has(l) ? [shelfLib(byId.get(l)!)] : [])) ?? [];

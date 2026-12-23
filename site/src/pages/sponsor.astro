@@ -1,6 +1,4 @@
 ---
-// /sponsor: what tastebase is, who sees a sponsor, where the card runs (drawn, after Going's ad page), questions, and
-// the inquiry form (/api/forms). Prerendered.
 import Form from "../components/Form.tsx";
 import FormPage from "../components/FormPage.astro";
 import Reach from "../components/Reach.tsx";
@@ -14,12 +12,12 @@ export const prerender = true;
 
 const clients = new Intl.ListFormat("en").format(mcpClients);
 const what = [
-  ["A registry", `${libraries.length} hand-picked UI libraries, each with when to use it, when not to, and what goes with it.`],
-  ["An MCP server", `${clients} ask it which library to install, and read the same notes.`],
+  ["A registry", `${libraries.length} UI libraries with notes on when to use them, what to avoid and which ones work together.`],
+  ["An MCP server", `${clients} use the same notes to recommend libraries.`],
   ["A place to compare", `${aesthetics.length} looks, from glass to neo-brutalism, with a screenshot of every library.`],
 ];
 const faq = [
-  ["How long does it run?", "You pick the dates. Your card drops out on the end date by itself."],
+  ["How long does it run?", "You choose the dates. Your card disappears automatically on the end date."],
   ["What do you need from me?", "A name, one line, a link, and a 16:9 image like a library screenshot."],
   ["How much?", "Tell us what you have in mind below. We reply with dates and a price."],
 ];
@@ -31,7 +29,7 @@ const hl = "rounded-[3px] bg-blue/20 shadow-[inset_0_0_0_1px_var(--color-blue)]"
 ---
 
 <Base title="Sponsor · tastebase" description="Put your product in front of people while they choose UI libraries.">
-  <FormPage title="Become a sponsor" lede="tastebase is free and open source. Sponsors keep it that way, and get seen by people choosing what to build with.">
+  <FormPage title="Become a sponsor" lede="Your card appears where people compare UI libraries. Sponsorship helps keep tastebase free and open source.">
     <Fragment slot="before">
       <h2 class={k}>What tastebase is</h2>
       <dl class="mt-3 grid border-y border-line sm:grid-cols-3">
@@ -90,7 +88,7 @@ const hl = "rounded-[3px] bg-blue/20 shadow-[inset_0_0_0_1px_var(--color-blue)]"
             <span class={`${bar} w-1/2`}></span>
             <span class="mt-auto grid grid-cols-2 gap-1 [&>*]:aspect-[16/10]"><span class={hl}></span><span class={box}></span></span>
           </div>
-          <p class="mt-2 text-[13px]">“Try these”</p>
+          <p class="mt-2 text-[13px]">"Try these"</p>
           <p class="text-[12px] text-fg3">On every library and resource page</p>
         </li>
       </ul>

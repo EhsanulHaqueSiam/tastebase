@@ -1,24 +1,13 @@
-// Pages asked for the way a person would. A few name their look; most only imply it through the product, so the
-// build without tastebase has to guess it too. Two name none and are about using the right libraries. A brief is data: what was asked, and how to tell it was built.
 import type { AestheticId, Kind } from "../../src/registry/schema.ts";
 
 export type Brief = {
   id: string;
   brief: string;
-  /** The look the page must read as, judged from the screenshots alone. */
   look?: AestheticId;
-  /** The engine does not read this look from the brief, so the agent has to infer it and pass it. */
   implied?: true;
-  /** Kinds of library the brief's features call for: every job it asks for that a library does clearly better than
-   * hand-written code (a gallery, highlighted code, a celebration), not one CSS does as well (a breathing circle, a
-   * small static table), and the look's own showpiece (a shader hero for cyberpunk). The page must use one tastebase
-   * offered for each; a kind named twice is two jobs ("a gallery and a drawer"), met by two different libraries. */
   needs?: Kind[];
-  /** What the page must contain to be what was asked for: a pattern in its text, or a CSS selector. */
   has?: Record<string, RegExp | string>;
-  /** Text of a control that must open something when pressed. */
   click?: string;
-  /** The look's rules in src/registry/aesthetics.ts that state a number the page probe can count. */
   limits?: { accents?: number; loops?: number };
 };
 
@@ -37,7 +26,6 @@ export const briefs: Brief[] = [
   { id: "technical", look: "technical", brief: "Landing page for Relay, an email API for developers, with a code sample.", needs: ["code"], has: { "a code sample": "pre, code" } },
   { id: "luxury", look: "luxury", brief: "Product page for a fine jewellery house's new ring collection, with a size guide that opens in a drawer.", needs: ["interaction", "interaction"], limits: { accents: 1 } },
   { id: "organic", look: "organic", brief: "Home screen for a meditation app with a breathing exercise." },
-  // No look asked for: these are about reaching for the right library for each job.
   { id: "podcast-analytics", brief: "Stats page for a podcast host: downloads over time as a chart, the top episodes, a command menu on cmd+k to jump between shows, and a toast when a report is exported.", needs: ["charts", "command", "feedback"], has: { "a chart": chart }, click: "export" },
   { id: "support-chat", brief: "Support chat for a bank's app: an assistant that streams its answers, suggested first questions, and a thumbs up or down on each answer.", needs: ["agent-ui"], has: { "a message box": "textarea, input" } },
 ];

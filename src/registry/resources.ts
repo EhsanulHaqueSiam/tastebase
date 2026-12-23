@@ -1,15 +1,6 @@
-// Design resources: not installed, but they help an agent or a person design. tastebase only links to them and never
-// calls them with anyone's account. `mcp` is a server the user can connect under their own account; when the agent
-// has it, plan answers say what to search for. Verified on 2026-11-08; the second batch (from @siamships bookmarks)
-// on 2026-11-10; Cue and Emil Kowalski Skills on 2026-11-11; the third batch and the
-// "reviewed" list (every bookmarked design site tastebase looked at and does not recommend, with why) on 2026-11-12;
-// everything the Col, designeer and Design Index directories list on 2026-11-21 (each with `addedAt`); everything
-// designeer added since, with its galleries, reading list, portfolios (portfolios.ts) and X finds (finds.ts), on 2026-11-28.
-
 import { finds } from "./finds.ts";
 import { portfolios } from "./portfolios.ts";
 
-/** Resource categories, in the order the site and agents list them. */
 export const resourceKinds = {
   references: "References",
   inspiration: "Inspiration",
@@ -30,10 +21,6 @@ export const resourceKinds = {
 } as const;
 export type ResourceKind = keyof typeof resourceKinds;
 export const isResourceKind = (id: string): id is ResourceKind => Object.hasOwn(resourceKinds, id);
-/** Categories agents are pointed at. The rest are on the site and answer `get <category>`, never advertised: "reviewed"
- *  lists what tastebase looked at and does not recommend; galleries to browse, mockups, icon finders (agents install
- *  an icon library), tools (editors, hosts, recorders) and reading (essays) do not help an agent build a UI. A `get`
- *  answer shows a category's first ten, so put the best first. */
 const siteOnly: ResourceKind[] = ["inspiration", "icons", "mockups", "tools", "reading", "reviewed"];
 export const agentResourceKinds = (Object.keys(resourceKinds) as ResourceKind[]).filter((k) => !siteOnly.includes(k));
 
@@ -44,14 +31,11 @@ export type Resource = {
   kind: ResourceKind;
   goodFor: string;
   cost: string;
-  /** Usable for real without paying. */
   free: boolean;
-  /** ISO date it joined tastebase, so the site can show what is new. Entries from before 2026-11-21 have none. */
   addedAt?: string;
   /** What the site's screenshot is made from when `url` cannot be shot (an X post behind a login): a page, or an
    *  image (.webp, .jpg, .png) fitted to the card. */
   shotFrom?: string;
-  /** What to know before relying on it (young, overlaps a better pick, paid-first, off-topic): shown with the entry. */
   caveat?: string;
   /** ISO date the site was found down; it stays listed, greyed out on the site and left out of agent answers. */
   down?: string;
@@ -2151,7 +2135,7 @@ export const resources: Resource[] = [
     name: "Pigment",
     url: "https://pigment.shapefactory.co",
     kind: "colour",
-    goodFor: "Vibrant palettes from pigment and lighting, not maths",
+    goodFor: "Build palettes by adjusting pigments and lighting",
     cost: "Free",
     free: true,
     addedAt: "2026-11-21",
@@ -5036,7 +5020,7 @@ export const resources: Resource[] = [
     name: "Shotreel",
     url: "https://shotreel.app",
     kind: "mockups",
-    goodFor: "Looping showcase videos (orbit, cover flow, marquee, bento) from your screenshots or clips for launch posts and portfolio heroes, rendered in the browser",
+    goodFor: "Turn screenshots or clips into looping videos for launches and portfolios. Render orbit, cover flow, marquee or bento layouts in the browser",
     cost: "Free: 20 templates, 720p, no watermark; Pro $9/mo or $84/yr for all 163 templates and up to 4K",
     free: true,
     addedAt: "2026-12-07",
@@ -7580,7 +7564,7 @@ export const resources: Resource[] = [
     name: "FeralUI",
     url: "https://feralui.dev",
     kind: "reviewed",
-    goodFor: "Backgrounds and shaders: Showcase of playful physics-driven React pieces and art, plus a free mesh, grain and animated gradient builder. Not picked: image gradient builder; paper-shaders and haikei already cover gradients; the components have no package.",
+    goodFor: "Backgrounds and shaders: React physics demos and artwork include a free editor for mesh, grain and animated gradients. The components have no package. For gradients, see paper-shaders and haikei.",
     cost: "Free with ads; Premium £9 one-time for Pro presets, premium pieces, Figma",
     free: true,
   },
@@ -8383,7 +8367,7 @@ export const resources: Resource[] = [
     name: "Inclusive Components",
     url: "https://inclusive-components.design",
     kind: "reading",
-    goodFor: "Heydon Pickering’s walkthroughs for developers building accessible tabs, toggles, menus, tooltips and data tables",
+    goodFor: "Heydon Pickering's walkthroughs for developers building accessible tabs, toggles, menus, tooltips and data tables",
     cost: "Free",
     free: true,
     addedAt: "2026-11-28",
@@ -8443,7 +8427,7 @@ export const resources: Resource[] = [
     name: "Practical Typography",
     url: "https://practicaltypography.com",
     kind: "reading",
-    goodFor: "Matthew Butterick’s online handbook for choosing fonts, setting line length and spacing, and composing readable text",
+    goodFor: "Matthew Butterick's online handbook for choosing fonts, setting line length and spacing, and composing readable text",
     cost: "Free to read; optional payment",
     free: true,
     addedAt: "2026-11-28",
@@ -8483,7 +8467,7 @@ export const resources: Resource[] = [
     name: "Laws of UX",
     url: "https://lawsofux.com",
     kind: "reading",
-    goodFor: "Short explanations of Fitts’s law, choice overload and other psychology concepts designers can apply to interaction decisions",
+    goodFor: "Short explanations of Fitts's law, choice overload and other psychology concepts designers can apply to interaction decisions",
     cost: "Free",
     free: true,
     addedAt: "2026-11-28",
@@ -8493,7 +8477,7 @@ export const resources: Resource[] = [
     name: "Animations.dev",
     url: "https://animations.dev",
     kind: "reading",
-    goodFor: "Emil Kowalski’s course for designers and engineers practicing easing, springs, CSS transitions and Motion for React",
+    goodFor: "Emil Kowalski's course for designers and engineers practicing easing, springs, CSS transitions and Motion for React",
     cost: "Paid course; two free lessons via waitlist",
     free: false,
     addedAt: "2026-11-28",
@@ -8503,7 +8487,7 @@ export const resources: Resource[] = [
     name: "Interface Craft",
     url: "https://www.interfacecraft.dev",
     kind: "reading",
-    goodFor: "Josh Puckett’s walkthroughs for refining product interfaces and generative graphics, with examples for designers and engineers",
+    goodFor: "Josh Puckett's walkthroughs for refining product interfaces and generative graphics, with examples for designers and engineers",
     cost: "Paid: $259 lifetime membership before regional discounts; three free lessons",
     free: false,
     addedAt: "2026-11-28",
@@ -8523,7 +8507,7 @@ export const resources: Resource[] = [
     name: "SVG Guide",
     url: "https://www.svg.guide",
     kind: "reading",
-    goodFor: "Nanda Syahrasyad’s interactive course on SVG markup, path animation and effects beyond basic CSS transitions",
+    goodFor: "Nanda Syahrasyad's interactive course on SVG markup, path animation and effects beyond basic CSS transitions",
     cost: "Paid: $199; free foundations chapter",
     free: false,
     addedAt: "2026-11-28",
@@ -8533,7 +8517,7 @@ export const resources: Resource[] = [
     name: "AI for UI",
     url: "https://aiforui.dev",
     kind: "reading",
-    goodFor: "Emil Kowalski’s course on turning design decisions into reusable agent skills and reviewing interfaces built with them",
+    goodFor: "Emil Kowalski's course on turning design decisions into reusable agent skills and reviewing interfaces built with them",
     cost: "Paid course; two free lessons via waitlist",
     free: false,
     addedAt: "2026-11-28",
@@ -8543,7 +8527,7 @@ export const resources: Resource[] = [
     name: "Making Software",
     url: "https://www.makingsoftware.com",
     kind: "reading",
-    goodFor: "Dan Hollick’s illustrated book for curious builders on how software works, including image compression and font formats",
+    goodFor: "Dan Hollick's illustrated book for curious builders on how software works, including image compression and font formats",
     cost: "Paid book; selected chapters free",
     free: false,
     addedAt: "2026-11-28",

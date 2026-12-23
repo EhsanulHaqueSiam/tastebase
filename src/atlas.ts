@@ -1,11 +1,7 @@
-// The Atlas: libraries grouped by look, groups placed so similar looks sit together, and parts lined up across a
-// category. Pure and deterministic; the site runs it at build time. Why it works this way: docs/internals/atlas.md.
 import type { Aesthetic, AestheticId, Library } from "./registry/schema.ts";
 
-/** A library's first look counts most; later ones less, never nothing. */
 const weight = (i: number) => Math.max(0.3, 1 - 0.18 * i);
 
-/** How strongly two looks go together, 0..1: how often the registry tags them on the same library. */
 export function lookAffinity(libs: Library[]) {
   const co = new Map<string, number>();
   const top = new Map<AestheticId, number>();
@@ -22,15 +18,10 @@ export function lookAffinity(libs: Library[]) {
   return (a: AestheticId, b: AestheticId) => (one(a, b) + one(b, a)) / 2;
 }
 
-/** Mostly paid: more parts behind the paywall than free. A few paid extras on a large free core do not count. */
 export const paywalled = (l: Library) => (l.parts?.paid?.length ?? 0) > (l.parts?.free.length ?? 0);
 
 export type Group = { key: string; looks: AestheticId[]; libs: Library[]; bestFree?: Library };
 
-/**
- * A library sits in a group for every look it is tagged with. A crowded look (more than `max`) splits by the library's
- * next look so every group stays visually tight; a pair is one group from either side, the more common look first.
- */
 export function groupByLook(libs: Library[], looks: Aesthetic[], max = 6): Group[] {
   const size = new Map<AestheticId, number>();
   for (const l of libs) for (const a of l.aesthetic) size.set(a, (size.get(a) ?? 0) + 1);
@@ -44,7 +35,6 @@ export function groupByLook(libs: Library[], looks: Aesthetic[], max = 6): Group
   return [...byKey].map(([key, set]) => {
     const members = [...set];
     const keyLooks = key.split("/") as AestheticId[];
-    // The look's own curated picks win; otherwise registry order, which is best first.
     const picked = new Set(Object.values(looks.find((a) => a.id === keyLooks[0])?.picks ?? {}).flat());
     const free = members.filter((l) => !paywalled(l));
     return { key, looks: keyLooks, libs: members, bestFree: free.find((l) => picked.has(l.id)) ?? free[0] };
@@ -54,7 +44,6 @@ export function groupByLook(libs: Library[], looks: Aesthetic[], max = 6): Group
 const groupSim = (aff: ReturnType<typeof lookAffinity>) => (a: Group, b: Group) =>
   a.looks[0] === b.looks[0] ? 0.95 : (aff(a.looks[0]!, b.looks[0]!) + aff(a.looks.at(-1)!, b.looks.at(-1)!)) / 2;
 
-/** Groups in a line where each sits next to the one it looks most like (moodboard order, narrow screens). */
 export function chain(groups: Group[], aff: ReturnType<typeof lookAffinity>): Group[] {
   const sim = groupSim(aff);
   const left = [...groups];
@@ -69,15 +58,12 @@ export function chain(groups: Group[], aff: ReturnType<typeof lookAffinity>): Gr
   return out;
 }
 
-// Island box sizes in CSS px. site/src/pages/atlas.astro uses the same numbers, so boxes never overlap.
 export const ISLAND = { chip: 150, row: 26, head: 46, padX: 10, padY: 8, gap: 16 };
+
+export const islandStyle = Object.entries(ISLAND).filter(([key]) => key !== "gap").map(([key, px]) => `--${key.toLowerCase()}:${px}px`).join(";");
 
 export type Island = Group & { x: number; y: number; w: number; h: number; cols: number; order: number };
 
-/**
- * Places one box per group: similar groups start close (classical MDS on group similarity), a pull toward the
- * centre packs them, and overlap is pushed apart until none is left. Same input, same layout.
- */
 export function islands(groups: Group[], aff: ReturnType<typeof lookAffinity>, width = 1184): { islands: Island[]; width: number; height: number } {
   if (!groups.length) return { islands: [], width, height: 0 };
   const sim = groupSim(aff);
@@ -90,7 +76,6 @@ export function islands(groups: Group[], aff: ReturnType<typeof lookAffinity>, w
   const xs = seed.map((p) => p[0]), ys = seed.map((p) => p[1]);
   const span = (v: number[]) => Math.max(...v) - Math.min(...v) || 1;
   const pos = seed.map(([x, y]) => [width * (0.15 + 0.7 * (x - Math.min(...xs)) / span(xs)), 140 + 380 * (y - Math.min(...ys)) / span(ys)]);
-  // Side walls: a box's centre stays where the whole box fits inside `width`, so the map grows down, never sideways.
   const lo = (i: number) => boxes[i]!.w / 2 + 12, hi = (i: number) => width - boxes[i]!.w / 2 - 12;
   const clamp = (i: number, x: number) => Math.min(hi(i), Math.max(lo(i), x));
   pos.forEach((p, i) => (p[0] = clamp(i, p[0]!)));
@@ -104,9 +89,7 @@ export function islands(groups: Group[], aff: ReturnType<typeof lookAffinity>, w
         const ox = (a.w + b.w) / 2 + ISLAND.gap - Math.abs(dx), oy = (a.h + b.h) / 2 + ISLAND.gap - Math.abs(dy);
         if (ox <= 0 || oy <= 0) continue;
         moved = true;
-        // Push apart along the axis that needs the smaller move; ties go by index so the result is stable.
         const mx = (ox / 2) * (dx > 0 || (dx === 0 && i < j) ? 1 : -1);
-        // A sideways push that would cross a wall goes vertical instead.
         const blocked = clamp(i, p[0]! - mx) !== p[0]! - mx || clamp(j, q[0]! + mx) !== q[0]! + mx;
         if (oy < ox || blocked) { const m = (oy / 2) * (dy > 0 || (dy === 0 && i < j) ? 1 : -1); p[1]! -= m; q[1]! += m; }
         else { p[0]! -= mx; q[0]! += mx; }
@@ -123,7 +106,6 @@ export function islands(groups: Group[], aff: ReturnType<typeof lookAffinity>, w
   };
 }
 
-/** Classical MDS to 2D: points whose distances best match the matrix. Power iteration keeps it dependency-free. */
 function mds(D: number[][]): [number, number][] {
   const n = D.length;
   if (n < 3) return D.map((_, i) => [i, 0]);
@@ -145,22 +127,12 @@ function mds(D: number[][]): [number, number][] {
   return e1.map((v, i) => [v * Math.sqrt(l1), e2[i]! * Math.sqrt(Math.max(l2, 0))]);
 }
 
-// Same component, different names across kits.
-// Icon styles too: a "Fill" set is a solid set and Phosphor's "Regular" is an outline set. ("Line" stays: it is a chart type.)
 const ALIAS: Record<string, string> = { modal: "dialog", dropdownmenu: "menu", sonner: "toast", inputotp: "otp", otpfield: "otp", pininput: "otp", otpinput: "otp", toaster: "toast", notification: "toast", fill: "solid", filled: "solid", regular: "outline", outlined: "outline" };
-// "Area Chart" and "Area" are one chart type.
 const key = (name: string) => { const k = name.toLowerCase().replace(/[^a-z0-9]/g, "").replace(/(.{3,})chart$/, "$1"); return ALIAS[k] ?? k; };
-// Merged columns get the plain name, not whichever library's spelling came first ("Sonner" is a toast).
 const LABEL: Record<string, string> = { dialog: "Dialog", menu: "Menu", toast: "Toast", otp: "OTP Input", solid: "Solid", outline: "Outline" };
 
 export type Matrix = { columns: string[]; rows: { lib: Library; cells: ("free" | "paid" | undefined)[] }[] };
 
-/**
- * Parts shared by at least two libraries, as columns; undefined when a category has too little overlap to compare.
- * Every library gets its most widely shared parts in first, so an effects kit (Marquee, Globe) is not an empty row
- * beside base kits (Button, Dialog); the rest of the columns go by how many libraries ship the part. A library that
- * shares no part with any other has nothing to compare and is left out; its own list is on /browse/<id>.
- */
 export function partsMatrix(libs: Library[], maxColumns = 24, perLibrary = 3): Matrix | undefined {
   const withParts = libs.filter((l) => l.parts?.free.length || l.parts?.paid?.length);
   const count = new Map<string, number>(), label = new Map<string, string>();
@@ -175,7 +147,6 @@ export function partsMatrix(libs: Library[], maxColumns = 24, perLibrary = 3): M
     const free = new Set(lib.parts!.free.map(key)), paid = new Set((lib.parts!.paid ?? []).map(key));
     return { lib, cells: columns.map((c) => (free.has(c) ? ("free" as const) : paid.has(c) ? ("paid" as const) : undefined)) };
   }).filter((r) => r.cells.some(Boolean));
-  // Too little overlap to be worth a table: the category's libraries show their own lists instead.
   if (columns.length < 2 || rows.length < 4) return undefined;
   rows.sort((a, b) => b.cells.filter(Boolean).length - a.cells.filter(Boolean).length);
   return { columns: columns.map((c) => LABEL[c] ?? label.get(c)!), rows };

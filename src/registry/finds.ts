@@ -1,6 +1,3 @@
-// Finds: single pieces of motion and interface work posted on X, picked by designeer.xyz (its "finds") and described
-// here in our own words from each post's video still. `url` is the original post; `shotFrom` the still the site's card
-// shows, since X pages cannot be screenshotted signed out. Credit goes to the creator by handle. Checked 2026-11-28.
 import type { Resource } from "./resources.ts";
 
 export const finds: Resource[] = [
@@ -1340,7 +1337,7 @@ export const finds: Resource[] = [
     name: "Desktop folder portfolio by Dan | D33",
     url: "https://x.com/designerdaniyel/status/2108100551892414535",
     kind: "finds",
-    goodFor: "Landing page: Colored folder icons serve as navigation around a short centered introduction, using the desktop metaphor to distinguish projects, experiments and contact details. By @designerdaniyel. Palette #F4F6FA #C5CBD8 #E8DA84 #79AADA",
+    goodFor: "Landing page: Colored folders surround a short centered introduction. Each folder opens projects, experiments or contact details. By @designerdaniyel. Palette #F4F6FA #C5CBD8 #E8DA84 #79AADA",
     cost: "Free",
     free: true,
     addedAt: "2026-11-28",
@@ -1802,7 +1799,7 @@ export const finds: Resource[] = [
     name: "Digital watercolor water study by Lagan Bansal",
     url: "https://x.com/lifeoflagan/status/2111120481801662675",
     kind: "finds",
-    goodFor: "Motion: A blue pigment wash serves as the water surface, keeping irregular pools of color and feathered paper edges visible in the digital scene. By @lifeoflagan. Palette #F9F8F4 #B8C7EB #6B85DA #3B53C7",
+    goodFor: "Motion: A blue wash depicts water. Irregular pools of color and feathered edges retain the texture of the paper. By @lifeoflagan. Palette #F9F8F4 #B8C7EB #6B85DA #3B53C7",
     cost: "Free",
     free: true,
     addedAt: "2026-11-28",

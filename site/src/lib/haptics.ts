@@ -1,5 +1,3 @@
-// Client-side: haptic taps on phones through web-haptics (Android's vibrate, iOS through a hidden switch it clicks).
-// Touch screens only: on a mouse there is nothing to feel, and the iOS path would spin a frame loop for nothing.
 import { WebHaptics } from "web-haptics";
 
 type Preset = "selection" | "light" | "success";

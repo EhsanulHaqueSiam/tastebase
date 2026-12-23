@@ -1,5 +1,3 @@
-// A look's page (/looks/<id>): make it the user's look, and mark one of its picks wrong for it. Both write through the
-// account store; signed out, the look stays in this browser and marking asks to sign in.
 import { Check, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { haptic } from "../lib/haptics.ts";
@@ -13,7 +11,6 @@ export function UseLook({ id, name }: { id: string; name: string }) {
     setPrefs({ look: mine ? null : id });
     if (!mine) toast(`${name} is your look`, { description: user ? "Your agent builds in it when a brief names no look." : "Saved in this browser. Sign in so your agent uses it." });
   };
-  // Disabled while the account loads: a choice made then would be overwritten by the account's own.
   return (
     <button type="button" aria-pressed={mine} disabled={loading} onClick={use} className={`press inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3.5 text-[13px] font-semibold disabled:opacity-60 ${mine ? "bg-s3 text-fg shadow-[inset_0_0_0_1px_var(--color-line2)]" : "bg-fg text-bg"}`}>
       {mine && <Check size={14} aria-hidden />}
@@ -22,7 +19,6 @@ export function UseLook({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** `compact`: the eye alone, beside an alternative's name. */
 export function OffLookToggle({ item, compact }: { item: OffLook; compact?: boolean }) {
   const { reviews } = useAccount();
   const on = !!reviewOf(reviews, item.id, item.look);

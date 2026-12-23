@@ -1,4 +1,3 @@
-// Shared motion pieces. Each one animates only in response to something (visibility, hover, a state change).
 import { MeshGradient } from "@paper-design/shaders-react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { ArrowRight, Check, Copy } from "lucide-react";
@@ -17,11 +16,9 @@ export function ShaderBg({ colors, className, speed = 0.25 }: { colors: string[]
   );
 }
 
-/** Crossfades between icons with blur and a small spring scale, so a state change reads as one object changing. */
 export function IconMorph({ k, children }: { k: string; children: ReactNode }) {
   return (
     <span className="relative inline-grid size-4 place-items-center">
-      {/* Both icons share one grid cell, so they overlap without popLayout's measuring (a forced page layout per swap). */}
       <AnimatePresence initial={false}>
         <motion.span
           key={k}
@@ -38,8 +35,7 @@ export function IconMorph({ k, children }: { k: string; children: ReactNode }) {
   );
 }
 
-/** Copy to clipboard: icon morphs copy to check, label morphs letter by letter, a toast confirms. */
-export function CopyButton({ value, label = "Copy", className = "", quiet }: { value: string; label?: string; className?: string; quiet?: boolean }) {
+export function CopyButton({ value, label = "Copy", className = "", quiet, solid }: { value: string; label?: string; className?: string; quiet?: boolean; solid?: boolean }) {
   const [done, setDone] = useState(false);
   const t = useRef<number>(undefined);
   const onClick = async () => {
@@ -53,7 +49,7 @@ export function CopyButton({ value, label = "Copy", className = "", quiet }: { v
   return (
     <button
       onClick={onClick}
-      className={`press inline-flex h-8 items-center gap-1.5 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg ${className}`}
+      className={`press inline-flex items-center gap-1.5 ${solid ? "bg-fg font-semibold text-bg hover:opacity-90" : "h-8 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg"} ${className}`}
     >
       <IconMorph k={done ? "y" : "n"}>{done ? <Check size={14} /> : <Copy size={14} />}</IconMorph>
       <TextMorph>{done ? "Copied" : label}</TextMorph>
@@ -61,7 +57,6 @@ export function CopyButton({ value, label = "Copy", className = "", quiet }: { v
   );
 }
 
-/** Element drifts toward the pointer on a spring while hovered. Decorative only; disabled under reduced motion. */
 export function Magnetic({ children, strength = 0.3 }: { children: ReactNode; strength?: number }) {
   const reduce = useReducedMotion();
   const x = useSpring(useMotionValue(0), { stiffness: 220, damping: 18, mass: 0.5 });
@@ -79,7 +74,6 @@ export function Magnetic({ children, strength = 0.3 }: { children: ReactNode; st
   );
 }
 
-/** Card with a pointer-following spotlight (.spot in styles.css). */
 export function SpotCard({ className = "", children, ...rest }: ComponentProps<"div">) {
   const move = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -93,7 +87,6 @@ export function SpotCard({ className = "", children, ...rest }: ComponentProps<"
   );
 }
 
-/** Children rise and fade in once, staggered, when scrolled into view. */
 export function Rise({ children, delay = 0, className }: { children: ReactNode; delay?: number; className?: string }) {
   return (
     <motion.div
@@ -108,7 +101,6 @@ export function Rise({ children, delay = 0, className }: { children: ReactNode; 
   );
 }
 
-/** Pill link whose arrow swaps on hover (.cta in styles.css). `solid` is white on black; otherwise a dark fill. */
 export function ArrowLink({ solid, className = "", children, ...rest }: { solid?: boolean } & ComponentProps<"a">) {
   const fill = solid ? "text-bg [--cta-bg:var(--color-fg)] [--cta-hover:color-mix(in_srgb,var(--color-fg)_85%,var(--color-bg))]" : "text-fg [--cta-bg:var(--color-s3)] [--cta-hover:color-mix(in_srgb,var(--color-s3)_85%,var(--color-fg))]";
   return (

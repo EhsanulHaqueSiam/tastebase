@@ -1,20 +1,12 @@
-// A detail page's right panel: the real site in a browser window, laid out at the panel's width but never under 1024px
-// (then scaled down to fit), so it reads as the desktop site at a legible size and stays fully usable (scroll, click,
-// browse). Sites that refuse framing (checked by `pnpm capture`, site/src/lib/unframeable.json) show a full-page
-// screenshot the panel scrolls through (`pnpm capture --full`); sites without one, or that never finish loading, show
-// their card screenshot centred over a blurred copy of itself; a site with a preview clip (from designeer) plays that
-// instead, muted and looping while on screen, never under reduced motion. A site found down says so. Always with a way out.
-// A library with a hand-made demo (Demos.tsx) gets a second tab for it.
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { withUtm } from "../lib/utm.ts";
 import { demos } from "./Demos.tsx";
 
-const DESKTOP = 1024; // narrowest layout most sites still treat as desktop; wider panels lay out at their own width
-const BLEED = 24; // extra width pushes the framed page's scrollbar past the clipped edge
+const DESKTOP = 1024;
+const BLEED = 24;
 const GIVE_UP_MS = 12_000;
 
-/** fullHeight: height of /shots/full/<id>.webp at 1200px wide, when it was captured. */
 type Props = { id: string; name: string; url: string; image: string; frameable: boolean; fullHeight?: number; video?: string; down?: string };
 
 export default function LiveSite({ id, name, url, image, frameable, fullHeight, video, down }: Props) {
@@ -113,7 +105,6 @@ function Fallback({ url, name, image, video, full, reason }: { url: string; name
   );
 }
 
-/** A preview clip that plays only while it is on screen, and never under reduced motion (the poster stays). */
 function Clip({ src, poster, name }: { src: string; poster: string; name: string }) {
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {

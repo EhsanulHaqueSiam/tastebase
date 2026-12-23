@@ -1,5 +1,3 @@
-// "Try these" on a detail page: related listings in two columns, a running sponsor first (checked at view time). Their
-// screenshots wait for the page to load: on a phone they sit just under the page's own screenshot, its largest paint.
 import type { Listing } from "../lib/categories.ts";
 import { useSponsors } from "../lib/sponsors.ts";
 import { useLoaded } from "../lib/loaded.ts";

@@ -1,7 +1,3 @@
-// Clones read-only reference sources into .repos/ (gitignored), pinned to the versions this repo uses.
-// Agents read them instead of guessing APIs that are newer than their training data:
-//   .repos/alchemy   Alchemy v2 (beta): AGENTS.md, .agents/skills, examples, provider sources
-// Run `pnpm sync:repos` after bumping the matching dependency.
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";

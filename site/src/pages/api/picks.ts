@@ -7,7 +7,6 @@ import { itemId, json, signedIn } from "../../lib/auth.ts";
 // Worker cannot cache at the edge on workers.dev). Islands read it through lib/picks.ts.
 export const GET: APIRoute = async () => Response.json({ picks: await listPicks(env.DB) }, { headers: { "cache-control": "public, max-age=120" } });
 
-/** A one-line reason from untrusted input: whitespace folded, 1 to 160 characters. */
 const reason = (v: unknown) => {
   const s = typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "";
   return s && s.length <= 160 ? s : undefined;

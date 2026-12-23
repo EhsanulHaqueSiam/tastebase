@@ -1,7 +1,3 @@
-// Phone navigation: a bottom tab bar (the `tab` sections, Search, More). More opens a floating sheet, styled after
-// Rare UI's family drawer, with every other section, so nothing the desktop rail reaches is out of reach on a phone.
-// Icons play on tap and each tap gives a light haptic. A swipe in from the left edge also opens More, as Design Index's
-// phone sidebar does. Hidden from lg up, where the rail takes over.
 import { MotionConfig } from "motion/react";
 import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Drawer } from "vaul";
@@ -13,14 +9,13 @@ import { SearchIcon } from "./icons/search.tsx";
 
 const tabs = sections.filter((s) => s.tab);
 const more = sections.filter((s) => !s.tab);
-const EDGE = 32; // px from the left edge a swipe must start within
-const SWIPE = 56; // px it must travel right
+const EDGE = 32;
+const SWIPE = 56;
 
 export default function TabBar() {
   const path = usePath();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
-  // The detail pill's sidebar button (DetailActions.tsx) opens this sheet on phones.
   useEffect(() => {
     const open = () => setOpen(true);
     window.addEventListener("tb:more", open);
@@ -36,7 +31,7 @@ export default function TabBar() {
       const t = e.touches[0];
       if (!from || !t) return;
       const dx = t.clientX - from.x;
-      if (Math.abs(t.clientY - from.y) > dx) from = undefined; // a scroll, not a swipe
+      if (Math.abs(t.clientY - from.y) > dx) from = undefined;
       else if (dx > SWIPE) {
         from = undefined;
         setOpen(true);
@@ -83,10 +78,8 @@ export default function TabBar() {
   );
 }
 
-/** One tab: a link when it has an href, else a button (Search, and More, which Drawer.Trigger asChild hands its props). */
 function Tab({ href, icon: Icon, on, onTap, children, ...rest }: { href?: string; icon: AnimatedIcon; on: boolean; onTap?: () => void } & ComponentProps<"button">) {
   const { ref } = useIconHover();
-  // Touch has no hover-out, so a tap plays the icon and then returns it (the menu icon would otherwise stay an X).
   const tap = () => (ref.current?.startAnimation(), setTimeout(() => ref.current?.stopAnimation(), 700), haptic("selection"), onTap?.());
   const cls = `press flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium ${on ? "text-fg" : "text-fg3"}`;
   const body = (

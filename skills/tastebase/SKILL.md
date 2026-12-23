@@ -1,108 +1,69 @@
 ---
 name: tastebase
-description: Use before writing any UI (pages, components, animations, icons, backgrounds, charts, sheets, toasts, glass, text effects). Reads the look the user wants, finds proven components for it, installs them and adapts them, instead of building UI from scratch. Also when the user rejects a UI library or component ("never recommend X", "X clashes with this look"): saves it to their tastebase account.
+description: Use for UI design, components, animation, typography and font choices. Skip copy-only edits, spelling fixes and backend work. Read the project's design and choose what to reuse, install or build. Save explicit library preferences with reasons when the user asks.
 ---
 
 # tastebase
 
-Skill version 9c21108.
+Skill version 86b1a97.
 
-Do not build a UI part from scratch when a proven library already has it. tastebase (MCP server `tastebase`)
-knows which library fits which job and which look.
+List what people need to do on the screen. Use the `tastebase` MCP server to find libraries that fit those tasks and the project's look. For wording changes, edit the text directly and skip the tools.
 
-## Every UI task
+## Design a screen
 
-1. **Reference first.** Before building any screen, have a real reference: one the user gave (a URL, a
-   screenshot, an app name) or one you fetched. Fetch in this order: Mobbin MCP if connected (follow the official
-   Mobbin skills: `best-practices` first, then `search` before every search call); else Refero MCP (with the Refero
-   Skill); else Inspo MCP (free). With none connected, use the look's `references` and the free galleries from
-   `get references` (Refero Styles and Devault give a real site's DESIGN.md), and tell the user in one line how to
-   connect one: Mobbin (Pro plan): `claude plugin marketplace add mobbin/skills && claude plugin install mobbin@mobbin`;
-   Refero (paid MCP; the free Refero Skill: `npx skills add https://github.com/referodesign/refero_skill --skill refero-design`);
-   Inspo (free): `npx -y inspo-mcp install`. For motion in a site, app or video (an animated hero, kinetic
-   type, product UI, a chart that builds), also take a piece from Prompt Motion (https://prompt-motion.com): each
-   comes with the prompt or skill that made it; start from that prompt, build it in the project's motion library
-   and hold it to the look. When a reference is a live site and you have `capture` (`npx tastebase` runs it in the
-   user's Chrome), capture its URL: you get its real colours, fonts, sizes, radius, shadows, spacing and CSS
-   variables plus a screenshot; match those, with your own content. Name the references you used and keep their images (videos for motion) for step 8.
-2. **Read the look.** Take it from the user's words ("like Linear", "liquid glass", "neo-brutalism") and from the
-   project: its component kit, fonts, colours, DESIGN.md. `get looks` lists every look id by family; `get <look>`
-   gives its rules, how it differs from look-alikes (`vs`) and its references. If neither says, `plan` picks one;
-   tell the user which.
-3. **Find components.** Whole app or page: call `plan` once with the brief, the user's look words included
-   ("like Resend", "3D", "scroll animations"); it detects the look. Pass `look` only to override it. Name the project's kit
-   in the brief ("we use mantine") so the rest fits it; a kit tastebase does not curate ("we use chakra") is kept
-   and the plan only fills gaps. Say what you do not want ("no animation"). One part inside existing UI: call
-   `pick` with the job ("copy button that confirms", "bottom sheet", "animated price") and the look; if no library
-   fits, it says so and names the kit part to use, if any. Pass `framework` if the project is not React.
-4. **Use every pick.** Each plan line is a part the brief or the look needs, with its usage under it: install that
-   library and build the part with it, rather than writing your own. Call `get` for a library's note and parts.
-5. **Install, then adapt.** Install with the project's package manager (`pnpm add` / `bun add` when the
-   lockfile says so; run `npx shadcn@latest add ...` as given, after a non-interactive
-   `npx shadcn@latest init -b base -p nova` in a fresh app). Add every kit part the screen needs (card, input,
-   chart...), not only the example ones in the install line. Then edit the installed component to the look's
-   `type`, `colour` and `motion` lines and the project's tokens: props, classes, content. Keep its behaviour,
-   accessibility and motion. A kit's defaults are a look of their own (stock shadcn/ui reads as AI-made): set
-   radius, fonts and neutrals first, they carry most of the personality.
-6. **Build only the gaps.** Write from scratch only what no library covers, and say which parts those are.
-7. **Check before you call it done.** Render every screen and look at a screenshot at desktop width and at
-   ~390px, next to your references. Run the craft check below on what you see and fix each "no". Where the
-   look's rules differ (a gradient look, a maximal look), the look wins, except on item 1.
-8. **Review until 9.5.** Reviewers: the `council` skill if you have it (three reviewers on different models), else
-   one fresh subagent that did not build it; with neither, review it yourself, strictly. Each scores out of 10 and
-   names the fixes that would raise the score. Fix what holds up, capture again and review again, until every score
-   is 9.5 or more. Fixes serve the brief: do not add scope to raise a score.
-   - **Screens:** one PNG with every screen at desktop and ~390px, given with the reference images from step 1 and
-     the craft check.
-   - **Motion:** record each interaction and give frames from it (6 to 8 per transition, with their times) or a
-     breakdown (what moves, from where, how long, which easing, how it exits), with the references' videos and the
-     `emil-design-eng` skill if you have it, else the craft check's motion item.
+1. **Choose a reference.** Start with the user's screenshot, app or URL. If they gave none, use the first connected service below.
+   - For Mobbin MCP, follow the official `best-practices` skill first and `search` before every search call.
+   - For Refero MCP, follow the Refero Skill.
+   - Inspo MCP is free.
 
-## Craft check
+   If none is connected, use the look's `references` and the free galleries in `get references`. Refero Styles and Devault include real sites' DESIGN.md files. Give the user one line on how to connect a service. Mobbin Pro uses `claude plugin marketplace add mobbin/skills && claude plugin install mobbin@mobbin`. Refero charges for MCP access but offers a free skill via `npx skills add https://github.com/referodesign/refero_skill --skill refero-design`. Install Inspo with `npx -y inspo-mcp install`.
 
-1. **The brief, unbroken.** Every part the brief names is there and works, and the first screen shows the main
-   one, not an empty hero. No look excuses text under 4.5:1 contrast, a headline clipped or split mid-word at
-   390px, or a font you named that never loaded.
-2. **Focal point.** What is the screen for, and is that the biggest, highest-contrast thing on it? One primary
-   button; the others become secondary or text links. The fix is usually removing things.
-3. **Spacing.** Every gap sits on a 4 or 8px scale (8, 16, 24, 32). Related items sit closer together than groups
-   do, so spacing does the grouping, not boxes and lines.
-4. **Type.** Hierarchy comes from weight and colour before size. One or two fonts, slightly tighter tracking on
-   headings, short lines, few sizes per card.
-5. **Colour.** Tinted neutrals for most of the screen; one accent, only on the primary action, focus and links.
-6. **Content.** Real names, numbers, prices and copy for this product. No lorem ipsum or Jane Doe. Ask the user
-   for what you lack; never invent testimonials or stats.
-7. **Details.** One radius scale, with nested radius = outer radius minus padding. Thin, subtle 1px borders, soft
-   layered shadows, icons from one library at one size and stroke (set once with its provider, as the plan's usage
-   shows), aligned with their text.
-8. **Motion.** Motion starts where the user acted: a menu grows from its button, toasts slide in from the edge and
-   stack, a sheet follows the finger. Short ease-out, closing faster than opening.
-9. **Composition.** Each width is balanced: no dead half-screen or column ending far above its neighbour at desktop.
-   On mobile, every tap target is at least 44px (checkboxes and icon buttons included).
+   For motion in a site, app or video, also choose an example from [Prompt Motion](https://prompt-motion.com). Adapt its prompt or skill to the project's motion library and look. For a live reference, use `capture` if available. The local CLI runs it in Chrome. Match the site's colours, fonts, sizes, radii, shadows, spacing and CSS variables with your own content. Name your references and keep the images or videos for review.
 
-## Changing an existing screen
+2. **Identify the look.** Check the brief, DESIGN.md, package.json, components.json, imports and CSS. Hard edges, heavy type, black outlines and bright accents suggest neo-brutalism. If the user wants a playful confirmation, keep the form's kit and type. Use `get looks` to list look IDs by family and `get <look>` for rules, references and differences from similar looks. If the project and brief name no look, work out who the screen is for and pass `feel` to `plan` with two to four words, such as "gentle, hopeful" for bereaved parents. Tell the user which look it chose. Use the `palette` line it returns in place of the look's own colours, unless the project has some.
 
-Re-read the look with `get <look>` before changing anything; do not re-plan the app. New parts: `pick` the job
-with the project's kit named. A vague ask ("more premium", "more playful") moves within the look's own `type`,
-`colour` and `motion` lines (more space, quieter colour, finer details), or to a neighbouring look named in its
-`vs` line if the user wants a different direction; say which. Then run the check step again.
+3. **Choose the tool.** For a whole page or app, call `plan` once. Include the user's words, such as "like Resend", "3D" or "no animation". Pass `look` only to override detection. Name the existing kit in the brief, even if tastebase doesn't list it. For one part, call `pick` with the job and look. Try "copy button that confirms", "bottom sheet" or "animated price". If no library fits, check whether the answer names a part in the kit. Pass `framework` for projects outside React.
 
-For design help that is not installed, `get` a category: `references`, `finds` (single motion and interface pieces),
-`portfolios`, `fonts`, `colour`, `assets`, `agent-tools` or `directories`; add a `query` to search all of it. Ask `trending` when the user wants what is new.
+4. **Check coverage.** Compare the plan with every task in the brief. Reuse project controls and native HTML where they fit. Respect dependency limits. A static page may need no installs. For missing behaviour such as notifications, dates or gestures, use the recommended specialist. If the editor is offline, import the packages and give the build machine the install commands. Use the plan's references and examples. Fetch details only for an API you still need. If the plan missed a job, call `pick` once with that action and the project's kit. Explain any custom work.
 
-When the user rejects a library or one part of a kit ("never recommend Sonner", "that toast clashes with this
-look"), save it with `taste`, not a memory note: `hide`, or `off-look` with the look id when it only clashes with
-this look. It follows them to every project.
+5. **Verify the install.** Match the package manager to the lockfile. Use pnpm for pnpm-lock.yaml. Check that the command installs the exact part for the project's framework and preset. Initialise a fresh shadcn app once before adding parts. Never reinitialise an existing kit. Check components.json and local triggers before choosing Radix `asChild` or Base UI `render`. Preserve the component's behaviour and apply the project's radius, type, colour and spacing tokens.
+
+6. **Adapt the reference.** Apply one detail to a specific element, such as a perforated edge on a ticket receipt. Keep the rest legible. If the brief leaves the layout open, consider two compositions with different hierarchies or interactions. Choose the one that best supports the task. Draw custom shapes and artwork locally. Share a component when other screens need its states and keyboard behaviour. Start a library only when other teams or screens use it regularly and someone owns accessibility, tokens, releases and docs.
+
+7. **Check each screen.** Compare screenshots at desktop width and around 390px with the references. Fix each problem on the checklist below. The look's rules take precedence except for item 1.
+
+8. **Review the result.** Use the `council` skill with three reviewers on different models if available. Otherwise ask one fresh subagent who didn't build the screen. If neither option is available, review it yourself. Each reviewer scores the work out of 10 and names specific fixes. Apply fixes that serve the brief, capture again and repeat until every score reaches 9.5. Keep the scope unchanged.
+   - For screens, send one PNG showing every screen at both widths, the reference images and the checklist.
+   - For motion, record each interaction. Send six to eight timed frames per transition or describe what moves, its starting point, duration, easing and exit. Include the reference videos and the `emil-design-eng` skill if available. Otherwise use the motion check below.
+
+## Screen checklist
+
+1. Every requested action works. The first screen shows the main content. Text meets 4.5:1 contrast, headlines fit at 390px without splitting words and the specified fonts load.
+2. Give the main task the most space and contrast. Keep one primary button. Use secondary buttons or links for other actions.
+3. Space elements in steps of 4 or 8px. Leave more space between groups than between related items.
+4. Use one or two fonts and few sizes per card. Establish hierarchy with weight and colour before changing size. Keep lines short and tighten heading tracking slightly.
+5. Use tinted neutrals for most of the screen. Reserve one accent for the primary action, focus and links.
+6. Use real names, prices and figures. Ask for missing content. Never invent testimonials or statistics.
+7. Use one radius scale. Subtract the padding from the outer radius for nested corners. Use subtle 1px borders and soft layered shadows. Align icons with text. Set one size and stroke in the icon library's provider.
+8. Start motion where the user acted. Open a menu from its button, stack toasts as they slide in from the edge and let a sheet follow the finger. Use short ease-out transitions. Close faster than you open.
+9. Check for empty halves and uneven columns on desktop. On mobile, make every tap target at least 44px, including checkboxes and icon buttons.
+
+## Change an existing screen
+
+Read `get <look>` again. Keep the existing plan. For a new part, call `pick` with the job and the project's kit. Interpret requests like "more premium" or "more playful" within the look's type, colour and motion rules. If the user wants a different direction, name the neighbouring look you chose from `vs`. Repeat the screen checks.
+
+## Find resources and save preferences
+
+For a font question, call `get fonts`. Other categories include `references`, `finds` for individual motion and interface examples, `portfolios`, `colour`, `assets`, `agent-tools` and `directories`. Add a `query` to narrow the results. Call `trending` for recent changes in popularity.
+
+Use `taste` only for explicit preferences that apply across projects. Choose `use` for a favourite library, `depends` for a condition, `hide` for a rejection and `off-look` with a look ID for a clash. Include a short reason without private details. Keep one-off choices and project rules local. Never claim a save without an agent key.
 
 ## Rules
 
-- The project wins. If it already uses a kit, icon set or motion library, keep it and only fill gaps.
-- One component kit per app. Do not mix shadcn/ui with Mantine or HeroUI.
-- At most one showpiece per page: one shader hero, animated background or text effect. Many on one page is the
-  AI look.
-- The look's `type`, `colour`, `motion` and `avoid` lines are design decisions, not hints. So is the `site:` line
-  (a 3D, motion-led or media-led page), and it wins over the look on motion.
-- Respect `careful:` lines: they mean the library is a poor fit for that use.
-- Pause continuous animations (shaders, particles) offscreen and under `prefers-reduced-motion`.
+- Keep the project's kit, icon set and motion library. Fill only the gaps. Use one component kit per app. Never mix shadcn/ui with Mantine or HeroUI.
+- Limit each page to one prominent effect, such as a shader, animated background or text effect.
+- Follow the look's `type`, `colour`, `motion` and `avoid` rules. For 3D, motion-led and media-led pages, the `site:` rules take priority on motion.
+- Read each `careful:` note before choosing a library. It identifies a poor fit.
+- Pause continuous animations, including shaders and particles, offscreen and under `prefers-reduced-motion`.
 
-If the `tastebase` tools are missing, set them up from https://tastebase.design/llms.txt
+If the tools are missing, follow https://tastebase.design/llms.txt to set them up.

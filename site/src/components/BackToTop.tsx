@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useIconHover } from "../lib/nav.ts";
 import { ArrowUpIcon } from "./icons/arrow-up.tsx";
 
-/** Round button that sharpens in once the page is scrolled past one screen; its arrow plays on hover. On phones it sits above the tab bar. */
 export default function BackToTop() {
   const [on, setOn] = useState(false);
   const { ref, on: hover } = useIconHover();

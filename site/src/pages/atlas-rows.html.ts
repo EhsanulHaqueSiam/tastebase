@@ -1,5 +1,3 @@
-// The Atlas's resources table rows, as a static HTML fragment the Resources tab fetches the first time it opens: 700+
-// rows (~700 KB of HTML) no longer ride along with every visit to /atlas. Prerendered, so serving it costs no Worker.
 import type { APIRoute } from "astro";
 import { resourceKinds, resources } from "../../../src/registry/resources.ts";
 import { withUtm } from "../lib/utm.ts";
