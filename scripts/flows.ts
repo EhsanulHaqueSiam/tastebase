@@ -71,6 +71,11 @@ const SHEET = '[role=dialog][aria-label=Library]';
 const sheetReady = (p: P) => p.until(`document.querySelector('${SHEET} iframe')?.contentDocument?.querySelector("[data-detail]")`, "the sheet's page");
 const openSheet = async (p: P) => (await markCard(p), await p.click(ON_SCREEN), await sheetReady(p));
 const closed = (p: P, what: string) => p.until(`!document.querySelector('${SHEET}') && !document.documentElement.hasAttribute("data-sheet") && location.pathname === "/browse"`, what);
+// A page's suggested cards sit at its end and hydrate once seen, as a person scrolling to them would find.
+const reachCards = async (p: P) => {
+  await p.js(`[...document.querySelectorAll("[data-detail] h2")].find((h) => h.textContent === "Try these").scrollIntoView({ block: "start" })`);
+  await p.until(`!!document.querySelector('[data-detail] button[aria-label$=" to a folder"]')`, "the suggested cards to hydrate");
+};
 const noSideScroll = async (p: P) => expect(await p.js("document.documentElement.scrollWidth <= innerWidth"), "the page scrolls sideways");
 const scrollTo = async (p: P, y: number) => {
   for (let i = 0; i < 8 && (await p.js<number>("scrollY")) < y - 5; i++) await p.js(`scrollTo({ top: ${y}, behavior: "instant" })`), await sleep(400);
@@ -195,6 +200,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     await p.until(`JSON.parse(localStorage.getItem("tastebase:saved") || "[]").includes("${id}")`, "the heart to save");
     for (const button of ['button[aria-label$=" to a folder"]', 'button[aria-label^="Hide "]']) {
       await p.go("/browse/ark-ui");
+      await reachCards(p);
       await p.until(`!!document.querySelector('${button}')`, `${button} to hydrate`);
       await p.click(button);
       await p.until(`[...document.querySelectorAll("dialog[open] h2")].some((h) => h.textContent === "Sign in")`, `${button} to open sign in`);
@@ -272,6 +278,26 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     await p.key("Escape");
     await p.until(`document.activeElement?.getAttribute("aria-label") === "Sign in"`, "focus back on Sign in");
   }]],
+  // A brief typed on the home page ends in something an agent can use, for whichever look is chosen.
+  brief: [[DESKTOP, "/", async (p) => {
+    await p.click("#ask");
+    await p.type("a calm journaling app for grieving parents");
+    await p.until(`document.querySelectorAll("[data-direction]").length === 3`, "three looks");
+    await p.click('[data-direction="editorial-serif"]');
+    await p.until(`document.querySelector('[data-direction="editorial-serif"]').ariaPressed === "true" && !document.querySelector('[aria-label="Libraries for Editorial serif"][aria-busy=true]')`, "the chosen look's libraries");
+    await p.js(`Object.defineProperty(navigator, "clipboard", { value: { writeText: async (t) => { window.copied = t; } }, configurable: true })`);
+    await p.js(`[...document.querySelectorAll("button")].find((b) => b.textContent.includes("Copy for my agent")).setAttribute("data-flow", "")`);
+    await p.click("[data-flow]");
+    expect(await p.js(`/look id: editorial-serif/.test(window.copied) && /accent #[0-9a-f]{6}/.test(window.copied) && /npm i|npx/.test(window.copied)`), "the copied prompt lacks the look, its colours or an install");
+    await p.js(`[...document.querySelectorAll("button")].find((b) => b.textContent.startsWith("Search libraries for these")).click()`);
+    await p.until(`!document.querySelector("[data-direction]") && !!document.querySelector('[aria-live=polite]')?.textContent`, "libraries instead of looks");
+    await noSideScroll(p);
+  }], [PHONE, "/?q=landing+page+for+a+bakery", async (p) => {
+    await p.until(`document.querySelectorAll("[data-direction]").length === 3`, "three looks from a link");
+    await p.js(`document.querySelector("[data-direction]").closest("ul").scrollTo({ left: 9999, behavior: "instant" })`);
+    await p.until(`[...document.querySelectorAll("[data-direction]")].at(-1).ariaPressed === "true"`, "swiping to the last look to choose it");
+    await noSideScroll(p);
+  }]],
   "sign-in-failed": [[DESKTOP, "/looks?q=clay", async (p) => {
     if (!(await p.js<number>(`fetch("/api/me").then((r) => r.json()).then((m) => m.providers.length)`))) return "No sign-in provider configured";
     const recovered = async (path: string, message: string) => {
@@ -341,8 +367,18 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
         await p.js(`localStorage.setItem("tastebase:account", "1")`);
       }
       const before = await keyCount();
+      if (!before) {
+        await p.js(`sessionStorage.setItem("tastebase:signing-in", "1")`);
+        await p.go("/browse/ark-ui");
+        await p.until(`document.querySelector("dialog[open] h2")?.textContent === "Connect your agent"`, "the connect step after a first sign-in");
+        await p.js(`fetch("/api/agent-key", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })`);
+        await p.until(`document.querySelector("dialog[open] h2")?.textContent.endsWith("is connected")`, "the dialog to notice the agent", 12000);
+        await p.js(`[...document.querySelectorAll("dialog[open] button")].find((b) => b.textContent === "Done").click()`);
+      }
+      const connected = await keyCount();
       await p.go("/browse/ark-ui");
       await p.until(`!!document.querySelector('[aria-label^="Account: "]')`, "the account button");
+      await reachCards(p);
       const saved = 'fetch("/api/me").then(r => r.json()).then(m => m.saved.includes("base-ui"))';
       if (await p.js(saved)) {
         await p.click('button[aria-label="Unsave Base UI"]');
@@ -364,7 +400,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       await p.until(`[...document.querySelectorAll("main code")].some((c) => c.textContent.startsWith("tb_sk_"))`, "the new key");
       const mcp = await p.js<number>(`fetch("/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + [...document.querySelectorAll("main code")].find((c) => c.textContent.startsWith("tb_sk_")).textContent }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }).then((r) => r.status)`);
       expect(mcp === 200, `/mcp answered the new key with ${mcp}`);
-      expect(await keyCount() === before + 1, "the account does not list its key");
+      expect(await keyCount() === connected + 1, "the account does not list its key");
     }]],
   }),
 };

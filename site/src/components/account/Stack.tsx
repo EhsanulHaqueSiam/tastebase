@@ -2,7 +2,7 @@ import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { haptic } from "../../lib/haptics.ts";
-import { loadStack, useAccount, type StackRow } from "../../lib/saved.ts";
+import { askConnect, loadStack, useAccount, type StackRow } from "../../lib/saved.ts";
 import { FW } from "../../lib/kinds.ts";
 import { btn, Choice, Lib, Panel, quiet, VERDICTS, type LibNames, type LookNames } from "./ui.tsx";
 
@@ -28,7 +28,7 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
       {!a.keys.length && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-s1 px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--color-line2)]">
           <p className="text-[13.5px]">Connect an agent to use this stack in your projects.</p>
-          <a href="#agents" className={`${btn} bg-fg text-bg shadow-none`}>Connect an agent</a>
+          <button type="button" onClick={askConnect} className={`${btn} bg-fg text-bg shadow-none`}>Connect an agent</button>
         </div>
       )}
       <div aria-hidden className={`${grid} hidden pb-2 text-[12px] text-fg3 sm:grid`}>

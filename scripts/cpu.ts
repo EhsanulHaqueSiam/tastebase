@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { directions } from "../src/directions.ts";
 import { jobFramework, pick, plan } from "../src/engine.ts";
 import { createServer, planAnswer, tastedPick, type Taste } from "../src/mcp.ts";
 import { aesthetics, libraries } from "../src/registry/index.ts";
@@ -82,6 +83,7 @@ for (const name of Object.keys(coldCalls)) {
 }
 ok.push(
   await time("GET /api/search", (i) => pick(libs, q(i), { limit: 30, framework: jobFramework(q(i)) })),
+  await time("GET /api/search (a brief)", (i) => directions(aesthetics, brief(i), plan(libs, aesthetics, brief(i)))),
   await time("GET /api/pick", (i) => tastedPick(libs, aesthetics, q(i), { limit: 5 })),
   await time("GET /api/pick (taste)", (i) => tastedPick(libs, aesthetics, q(i), { limit: 5 }, TASTE)),
   await time("GET /api/plan", (i) => plan(libs, aesthetics, brief(i))),

@@ -31,7 +31,7 @@ export const sections: Section[] = [
   { href: "/looks", label: "Looks", icon: PaletteIcon },
   { href: "/atlas", label: "Atlas", icon: CompassIcon },
   { href: "/integrations", label: "Integrations", icon: PlugZapIcon },
-  { href: "/#plan", label: "Plan", icon: SparklesIcon },
+  { href: "/#ask", label: "Plan", icon: SparklesIcon },
   { href: "/#mcp", label: "Set up MCP", icon: TerminalIcon },
   { href: "/contribute", label: "Contribute", icon: GitPullRequestIcon, also: ["/submit", "/feedback", "/sponsor", "/about", "/terms"] },
 ];

@@ -2,30 +2,36 @@ import { ChevronRight, Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
-import { signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
+import { justSignedIn, signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
 import { Sheet } from "./AccountSheet.tsx";
 import { Avatar } from "./Avatar.tsx";
+import ConnectAgent from "./ConnectAgent.tsx";
 import { GithubMark } from "./GithubMark.tsx";
 import { UserIcon } from "./icons/user.tsx";
 
 const Survey = lazy(() => import("./Survey.tsx"));
 
 export default function AccountButton() {
-  const { user, loading } = useAccount();
+  const { user, loading, keys } = useAccount();
   const [dialog, setDialog] = useState(false);
   const [survey, setSurvey] = useState(false);
   const [problem, setProblem] = useState<string>();
   useEffect(() => {
     const p = signInProblem();
-    if (p) setProblem(p), setDialog(true);
+    if (p) justSignedIn(), setProblem(p), setDialog(true);
   }, []);
+  // A first sign-in has one next step. /connect is that step already, opened by the agent itself.
+  useEffect(() => {
+    if (user && !loading && justSignedIn() && !keys.length && location.pathname !== "/connect") setDialog(true);
+  }, [user, loading]);
   const { ref, on: hover } = useIconHover();
   useEffect(() => {
     const show = () => (survey ? signInAfterSurvey() : setDialog(true));
     const quiz = () => (setDialog(false), setSurvey(true));
     addEventListener("tb:signin", show);
     addEventListener("tb:survey", quiz);
-    return () => (removeEventListener("tb:signin", show), removeEventListener("tb:survey", quiz));
+    addEventListener("tb:connect", show);
+    return () => (removeEventListener("tb:signin", show), removeEventListener("tb:connect", show), removeEventListener("tb:survey", quiz));
   }, [survey]);
 
   // vaul blocks clicks on the page until its sheet has finished closing (0.5s), and tells nobody when a close it was
@@ -85,11 +91,11 @@ function SignInDialog({ open, problem, onClose, onSurvey }: { open: boolean; pro
     >
       <div className="relative p-5">
         <p className="text-[13px] font-semibold text-fg3">tastebase</p>
-        <h2 id="signin-title" className="mt-2 text-[19px] font-semibold tracking-[-0.02em]">{user ? user.name : "Sign in"}</h2>
         {user ? (
-          <a href="/account" onClick={() => ref.current?.close()} className="press mt-5 flex h-11 items-center justify-center rounded-xl bg-fg text-[15px] font-semibold text-bg">Open your account</a>
+          open && <ConnectAgent onClose={() => ref.current?.close()} />
         ) : (
           <>
+            <h2 id="signin-title" className="mt-2 text-[19px] font-semibold tracking-[-0.02em]">Sign in</h2>
             {problem && <p role="alert" className="mt-2 pr-8 text-[13.5px] text-amber">{problem}</p>}
             <p className="mt-1 pr-8 text-[13.5px] text-fg2">Your agent gets your look, hearts and dislikes in every project. Folders follow you to every device.</p>
             <div className="mt-5 grid min-h-11 gap-2">

@@ -50,7 +50,23 @@ const SHOWN_LOOKS = 12;
 
 <Base title={`${lib.name} · tastebase`} description={lib.tagline} shot={item.image} crumbs={[["Libraries", "/browse"], [lib.name, item.href]]}>
   <Detail item={item} related={relatedTo(item, [...(lib.alternatives ?? []), ...(lib.pairsWith ?? [])])}>
-    <div slot="meta" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fg2">
+    <div slot="start" class="mt-5 max-w-[640px]">
+      <div class="flex items-center gap-2 rounded-xl bg-s1 py-1.5 pr-1.5 pl-3.5 shadow-[inset_0_0_0_1px_var(--color-line2)]">
+        <code class="min-w-0 flex-1 overflow-x-auto font-mono text-[12.5px] whitespace-nowrap text-fg [scrollbar-width:none]" tabindex="0">{lib.install}</code>
+        <CopyButton client:load value={lib.install} label="Copy install" quiet solid className="h-9 shrink-0 rounded-lg px-3 text-[13px] max-sm:h-11" />
+      </div>
+      <div class="mt-5 grid gap-5 sm:grid-cols-2">
+        <div>
+          <h2 class="mb-2 text-[13px] font-semibold">Use it for</h2>
+          <ul class="grid gap-1.5">{lib.useFor.map((u) => <li class="flex gap-2 text-[13.5px] leading-snug text-fg2"><Check size={14} className="mt-[2px] shrink-0 text-green" aria-hidden="true" />{u}</li>)}</ul>
+        </div>
+        <div>
+          <h2 class="mb-2 text-[13px] font-semibold">Skip it when</h2>
+          <ul class="grid gap-1.5">{lib.avoidWhen.map((u) => <li class="flex gap-2 text-[13.5px] leading-snug text-fg2"><X size={14} className="mt-[2px] shrink-0 text-amber" aria-hidden="true" />{u}</li>)}</ul>
+        </div>
+      </div>
+    </div>
+    <div slot="meta" class="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fg2">
       <span class="inline-flex items-center gap-2"><LibMark lib={lib} size={20} />by {lib.author}</span>
       {lib.repo && <a href={lib.repo} target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 hover:text-fg"><GithubMark size={13} /> GitHub</a>}
       {lib.npm && <a href={`https://npmjs.com/package/${lib.npm}`} target="_blank" rel="noreferrer" class="inline-flex items-center gap-1 hover:text-fg"><Package size={13} /> npm</a>}
@@ -84,12 +100,7 @@ const SHOWN_LOOKS = 12;
           </>
         )
       }
-      <h2 class="mt-10 mb-2 font-mono text-[11px] font-medium tracking-[0.12em] text-fg3 uppercase">For your agent</h2>
-      <h5 class="mt-6 mb-2 text-[13px] font-semibold">Install</h5>
-      <div class="flex items-center gap-2 rounded-xl bg-s1 py-1 pr-1 pl-3 shadow-[inset_0_0_0_1px_var(--color-line)]">
-        <code class="min-w-0 flex-1 truncate font-mono text-[12px] text-fg/90">{lib.install}</code>
-        <CopyButton client:visible value={lib.install} />
-      </div>
+      <h2 class="mt-10 mb-2 font-mono text-[11px] font-medium tracking-[0.12em] text-fg3 uppercase">Details</h2>
       {
         lib.paid && (
           <p class="mt-2.5 flex gap-2.5 rounded-xl bg-s1 p-3 text-[13px] text-fg2 shadow-[inset_0_0_0_1px_var(--color-line)]">
@@ -116,11 +127,6 @@ const SHOWN_LOOKS = 12;
           </>
         )
       }
-
-      <h5 class="mt-6 mb-2 text-[13px] font-semibold">Use it for</h5>
-      <ul class="rise grid gap-1.5">{lib.useFor.map((u) => <li class="flex gap-2 text-[13px] text-fg2"><Check size={14} class="mt-[3px] shrink-0 text-green" />{u}</li>)}</ul>
-      <h5 class="mt-6 mb-2 text-[13px] font-semibold">Skip it when</h5>
-      <ul class="rise grid gap-1.5">{lib.avoidWhen.map((u) => <li class="flex gap-2 text-[13px] text-fg2"><X size={14} class="mt-[3px] shrink-0 text-amber" />{u}</li>)}</ul>
 
       {
         lib.parts && (
