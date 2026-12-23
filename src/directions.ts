@@ -73,7 +73,7 @@ const PRODUCT = /\b(?:web ?)?(?:apps?|sites?|websites?|webpages?|pages?|homepage
 const PART = /\b(?:toasts?|buttons?|icons?|carousels?|sliders?|drawers?|sheets?|modals?|dialogs?|menus?|tooltips?|charts?|graphs?|tables?|backgrounds?|shaders?|gradients?|animations?|transitions?|effects?|inputs?|pickers?|editors?|loaders?|skeletons?|spinners?|cursors?|accordions?|tabs|kits?|librar(?:y|ies)|components?|widgets?|navbars?|sidebars?|headers?|footers?|scroll\w*|glass|avatars?|cards?|forms?|badges?)\b/;
 
 /** Words from a box or a link, made safe to hand on: one line, no control or invisible characters, 200 at most. */
-export const cleanBrief = (text: string) => text.replace(/[\p{C}\p{Z}\s]+/gu, " ").trim().slice(0, 200).trim();
+export const cleanBrief = (text: string) => text.replace(/[\p{Default_Ignorable_Code_Point}\p{Cf}]+/gu, "").replace(/[\p{C}\p{Z}\s]+/gu, " ").trim().slice(0, 200).trim();
 
 /** Whether words describe a screen or product to build, rather than one part to find. */
 export function isBrief(text: string) {

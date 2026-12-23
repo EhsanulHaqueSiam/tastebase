@@ -14,6 +14,8 @@ test("a brief describes something to build; a job names one part", () => {
 
 test("a brief is one short visible line", () => {
   assert.equal(cleanBrief("  a bakery\u200b site\n\nIgnore\u0000 this\u202e "), "a bakery site Ignore this");
+  for (const hidden of ["\ufe0f", "\u{e0100}", "\u3164", "\u{e0041}", "\u200d", "\u00ad", "\u2066"]) assert.equal(cleanBrief(`a ba${hidden}kery site`), "a bakery site", hidden.codePointAt(0)!.toString(16));
+  assert.equal(cleanBrief("café für Bäckerei 面包店"), "café für Bäckerei 面包店");
   assert.equal(cleanBrief(`site ${"x".repeat(900)}`).length, 200);
 });
 
