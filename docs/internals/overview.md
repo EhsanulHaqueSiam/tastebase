@@ -15,6 +15,18 @@ Comparing several base kits across every job on the account page consumed the re
 budget. Choose the base before planning the full stack. Shared folders leave card rendering
 to the browser for the same reason.
 
+## Looks and palettes nobody named
+
+A look settles in this order: the `look` argument, the brief's own style words, the saved
+look, the agent's `feel`, then the subject and feeling words in
+[mood.ts](../../src/mood.ts). Keep `feel` below the user's own choices because the agent
+inferred it. If nothing matches, the plan uses Minimal and says so.
+
+A mood also sets the hue of a generated palette. A look someone chose keeps its designed
+colours unless the brief names a colour. Never invent a palette from words that match
+nothing. The plan tells the agent how to make one instead. Leave words out of `mood.ts` if
+they are also UI terms, such as "library", "memory" or "record".
+
 ## Static pages
 
 Link directly to static Markdown files. Choosing the format by `Accept` header or user

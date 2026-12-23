@@ -277,7 +277,7 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     const recovered = async (path: string, message: string) => {
       await p.until(`document.querySelector("dialog[open] [role=alert]")?.textContent.includes(${JSON.stringify(message)})`, `"${message}" in the sign-in dialog`);
       await p.until(`location.pathname + location.search === ${JSON.stringify(path)}`, `a clean ${path}`);
-      expect(await p.js(`localStorage.getItem("tastebase:account") === null`), "a failed sign-in still counts as signed in");
+      await p.until(`localStorage.getItem("tastebase:account") === null`, "a failed sign-in to stop counting as signed in");
     };
     await p.go("/api/auth/callback/github?error=access_denied&state=lost");
     await recovered("/account", "didn't finish");
@@ -285,8 +285,8 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     // Stops at the provider's address: only the state it was sent matters here.
     await p.js(`(() => { const real = fetch; window.fetch = async (...a) => { const r = await real(...a); if (String(a[0]).includes("sign-in/social")) { const { url } = await r.clone().json(); return Response.json({ url: "/api/auth/callback/github?error=access_denied&state=" + new URL(url).searchParams.get("state") }); } return r; }; })()`);
     await p.click('button[aria-label="Sign in"]');
-    await p.until(`!!document.querySelector("dialog[open] .grid button")`, "a provider");
-    await p.click("dialog[open] .grid button");
+    await p.until(`document.activeElement?.matches("dialog[open] [data-provider]")`, "the first provider to take focus");
+    await p.key("Enter");
     await recovered("/looks?q=clay", "You cancelled sign-in");
   }]],
   ...(cookie && agentKey && {

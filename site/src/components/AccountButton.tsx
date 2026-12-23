@@ -71,6 +71,8 @@ function SignInDialog({ open, problem, onClose, onSurvey }: { open: boolean; pro
     if (!open && d.open) d.close();
   }, [open]);
   useEffect(() => void (open && !user && signInProviders().then(setOffered)), [open, user]);
+  // The providers arrive after the dialog opens, by which time the browser has focused the survey row.
+  useEffect(() => void (open && offered?.length && ref.current?.querySelector<HTMLElement>("[data-provider]")?.focus()), [open, offered]);
 
   return (
     <dialog
@@ -96,6 +98,7 @@ function SignInDialog({ open, problem, onClose, onSurvey }: { open: boolean; pro
                 return (
                   <button
                     key={p}
+                    data-provider
                     type="button"
                     disabled={!!going}
                     onClick={() => (setGoing(p), haptic("light"), signIn(p).finally(() => setGoing(undefined)))}
