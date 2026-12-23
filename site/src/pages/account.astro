@@ -19,9 +19,15 @@ const libs = Object.fromEntries(libraries.map(({ id, name, kind }) => [id, { nam
         window.__early = { "/api/me": fetch("/api/me") };
         if (h && h !== "#stack") document.documentElement.dataset.member = "tab";
         else window.__early["/api/stack"] = fetch("/api/stack");
+        if (h === "#activity") window.__early["/api/activity"] = fetch("/api/activity");
         for (const k in window.__early) window.__early[k].catch(() => {});
       }
     } catch {}
+  </script>
+  <script>
+    import { panelOf, tabs } from "../components/account/panels.ts";
+    const first = panelOf(location.hash);
+    if (document.documentElement.hasAttribute("data-member") && first && first !== "stack") void tabs[first]();
   </script>
   <Account client:only="react" looks={looks} libs={libs}>
     <section slot="fallback" class="mx-auto min-h-svh max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">

@@ -130,13 +130,14 @@ async function click(tab: Tab, selector: string, index = 0, touch = false) {
     return { x, y, hit: !!top && (el === top || el.contains(top)) };
   })()`);
   if (!at) return null;
+  if (!at.hit) return `${box.label} (covered by another element)`;
   if (touch) {
     await tab.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: at.x, y: at.y }] });
     await tab.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   } else
     for (const type of ["mouseMoved", "mousePressed", "mouseReleased"] as const)
       await tab.send("Input.dispatchMouseEvent", { type, x: at.x, y: at.y, button: "left", clickCount: type === "mouseMoved" ? 0 : 1 });
-  return at.hit ? box.label : `${box.label} (covered by another element)`;
+  return box.label;
 }
 
 async function key(tab: Tab, k: string, modifiers = 0) {
@@ -233,12 +234,14 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
         const inp = await slowestSince(tab, before);
         const idle = !label.startsWith("(pressed)") && (await evaluate<number>(tab, MUTATIONS)) === mark;
         interactions.push({ name: `click "${label}"`, inp, note: covered(label) ?? (idle ? "the click changed nothing" : undefined) });
-        if (await evaluate<boolean>(tab, "!!document.querySelector('[role=dialog]')")) await key(tab, "Escape"), await sleep(600);
+        if (await evaluate<boolean>(tab, "!!document.querySelector('dialog[open], [role=dialog]')")) await key(tab, "Escape"), await sleep(600);
       }
     }
     if (await evaluate<boolean>(tab, `!!document.querySelector('main input[type=search], main input[type=text], main textarea')`)) {
       const before = await eventCount(tab);
-      if (await tap("main input[type=search], main input[type=text], main textarea")) {
+      const input = await tap("main input[type=search], main input[type=text], main textarea");
+      if (input && covered(input)) interactions.push({ name: input, inp: 0, note: covered(input) });
+      else if (input) {
         for (const ch of "toast") await key(tab, ch);
         interactions.push({ name: "type in search", inp: await slowestSince(tab, before) });
       }

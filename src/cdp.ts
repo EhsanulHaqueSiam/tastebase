@@ -18,6 +18,7 @@ export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promis
   // a page holds a busy cross-origin iframe (the live preview).
   const mode = process.env.TB_HEADED ? ["--window-size=1440,1000"] : ["--headless=new"];
   const proc = spawn(chromium, [...mode, ...gpu, ...extra, "--no-first-run", "--no-default-browser-check", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank"], { stdio: "ignore" });
+  const exited = new Promise<void>(resolve => proc.once("close", () => resolve()));
   try {
     const portFile = join(profile, "DevToolsActivePort");
     for (let i = 0; !existsSync(portFile) || readFileSync(portFile, "utf8").split("\n").length < 2; i++) {
@@ -26,22 +27,42 @@ export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promis
     }
     const [port, path] = readFileSync(portFile, "utf8").split("\n");
     const ws = new WebSocket(`ws://127.0.0.1:${port}${path}`);
-    await new Promise((ok, fail) => ((ws.onopen = ok), (ws.onerror = fail)));
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Chrome did not accept the DevTools connection")), 15_000);
+      ws.onopen = () => { clearTimeout(timer); resolve(); };
+      ws.onerror = () => { clearTimeout(timer); reject(new Error("Chrome DevTools connection failed")); };
+    });
     let id = 0;
-    const waiting = new Map<number, { ok: (v: Record<string, any>) => void; fail: (e: Error) => void }>();
+    const waiting = new Map<number, { ok: (v: Record<string, any>) => void; fail: (e: Error) => void; timer: NodeJS.Timeout }>();
     const listeners = new Map<string, ((p: Record<string, any>) => void)[]>();
+    ws.onclose = () => {
+      for (const pending of waiting.values()) {
+        clearTimeout(pending.timer);
+        pending.fail(new Error("Chrome closed the DevTools connection"));
+      }
+      waiting.clear();
+    };
     ws.onmessage = (m) => {
       const msg: Msg = JSON.parse(String(m.data));
       if (msg.id) {
         const w = waiting.get(msg.id);
+        if (!w) return;
+        clearTimeout(w.timer);
         waiting.delete(msg.id);
-        if (w) msg.error ? w.fail(new Error(msg.error.message)) : w.ok(msg.result ?? {});
+        msg.error ? w.fail(new Error(msg.error.message)) : w.ok(msg.result ?? {});
       } else if (msg.method) for (const fn of listeners.get(`${msg.sessionId}:${msg.method}`) ?? []) fn(msg.params ?? {});
     };
     const raw = (method: string, params: object = {}, sessionId?: string) =>
       new Promise<Record<string, any>>((ok, fail) => {
-        waiting.set(++id, { ok, fail });
-        ws.send(JSON.stringify({ id, method, params, sessionId }));
+        if (ws.readyState !== WebSocket.OPEN) return fail(new Error("Chrome DevTools disconnected"));
+        const call = ++id;
+        ws.send(JSON.stringify({ id: call, method, params, sessionId }));
+        const timer = setTimeout(() => {
+          waiting.delete(call);
+          fail(new Error(`Chrome did not answer ${method} within 60 seconds`));
+          ws.close();
+        }, 60_000);
+        waiting.set(call, { ok, fail, timer });
       });
     const openTab = async (): Promise<Tab> => {
       const { browserContextId } = await raw("Target.createBrowserContext", { disposeOnDetach: true });
@@ -51,6 +72,7 @@ export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promis
         send: (method, params = {}) => raw(method, params, sessionId),
         on: (method, fn) => listeners.set(`${sessionId}:${method}`, [...(listeners.get(`${sessionId}:${method}`) ?? []), fn]),
         close: async () => {
+          if (ws.readyState !== WebSocket.OPEN) return;
           await raw("Target.closeTarget", { targetId });
           await raw("Target.disposeBrowserContext", { browserContextId }).catch(() => {});
         },
@@ -60,9 +82,10 @@ export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promis
     ws.close();
     return out;
   } finally {
-    const exited = new Promise((r) => proc.once("exit", r));
     proc.kill();
+    const stop = setTimeout(() => proc.kill("SIGKILL"), 5_000);
     await exited;
+    clearTimeout(stop);
     // Chrome's helper processes can still be writing the profile for a moment after the main one exits.
     try { rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch {}
   }

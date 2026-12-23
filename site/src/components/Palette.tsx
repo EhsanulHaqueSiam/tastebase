@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { Drawer } from "vaul";
-import { resourceKinds, type ResourceKind } from "../../../src/registry/resources.ts";
+import { resourceKinds, type ResourceKind } from "../../../src/registry/resource-kinds.ts";
 import type { Kind } from "../../../src/registry/schema.ts";
 import { categories } from "../lib/categories.ts";
 import { kindMeta, thumb } from "../lib/kinds.ts";
@@ -19,7 +19,7 @@ type Row = { id: string; name: string; tagline: string; kind: Kind; search: stri
 type Res = { id: string; name: string; goodFor: string; kind: ResourceKind; href: string };
 type Look = { id: string; name: string; summary: string; accent: string; search: string };
 type Lists = { libs: Row[]; looks: Look[]; resources: Res[] };
-type Section = { id: string; heading: string; cap: number; weight?: number; rows: { id: string; name: string; text: string; sub: string; mark: ReactNode; href: string }[] };
+type Section = { id: string; heading: string; weight?: number; rows: { id: string; name: string; text: string; sub: string; mark: ReactNode; href: string }[] };
 
 const PHONE = "(max-width: 639px)";
 const onPhoneChange = (fn: () => void) => {
@@ -100,20 +100,21 @@ export default function Palette() {
   const ads = open ? liveSponsors(sponsors) : [];
   const go = (href: string) => (setOpen(false), href.startsWith("/") ? navigate(href) : window.open(href, "_blank", "noopener"));
   const tile = (icon: ReactNode) => <span className="grid size-[26px] flex-none place-items-center rounded-md bg-s2 text-fg3">{icon}</span>;
+  const visibleRows = <T,>(rows: T[], limit: number) => q.trim() ? rows : rows.slice(0, limit);
   const sections: Section[] = !lists ? [] : [
-    ...(q.trim() ? [] : [{ id: "browse", heading: "Browse", cap: Infinity, rows: [{ slug: "browse", label: "Libraries" }, ...categories].map((c) => ({ id: `browse:${c.slug}`, name: c.label, text: "", sub: "", mark: tile(<ArrowRight size={14} />), href: `/${c.slug}` })) }]),
-    ...(ads.length ? [{ id: "sponsored", heading: "Sponsored", cap: Infinity, rows: ads.map((s) => ({ id: `ad:${s.id}`, name: s.name, text: `${s.description} sponsored`, sub: s.description, mark: <img src={thumb(s.image)} alt="" className="h-[26px] w-[46px] flex-none rounded-md object-cover" />, href: s.url.startsWith("/") ? s.url : withUtm(s.url, "palette") })) }] : []),
-    ...Object.entries(kindMeta).map(([k, m]) => ({ id: k, heading: m.label, cap: 5, rows: lists.libs.filter((l) => l.kind === k).map((l) => ({ id: `lib:${l.id}`, name: l.name, text: `${l.tagline} ${l.search}`, sub: l.tagline, mark: <LibMark lib={l} size={26} />, href: `/browse/${l.id}` })) })),
-    { id: "looks", heading: "Looks", cap: 3, rows: lists.looks.map((a) => ({ id: `look:${a.id}`, name: a.name, text: `${a.summary} ${a.search} look`, sub: a.summary, mark: tile(<span className="size-2.5 rounded-full" style={{ background: a.accent }} />), href: `/looks/${a.id}` })) },
-    ...Object.entries(resourceKinds).map(([k, label]) => ({ id: `res:${k}`, heading: `Resources · ${label}`, cap: 3, weight: k === "reviewed" ? 0.5 : 1, rows: lists.resources.filter((r) => r.kind === k).map((r) => ({ id: `res:${r.id}`, name: r.name, text: `${r.goodFor} ${label} resource`, sub: r.goodFor, mark: tile(<ArrowUpRight size={14} />), href: r.href })) })),
+    ...(q.trim() ? [] : [{ id: "browse", heading: "Browse", rows: [{ slug: "browse", label: "Libraries" }, ...categories].map((c) => ({ id: `browse:${c.slug}`, name: c.label, text: "", sub: "", mark: tile(<ArrowRight size={14} />), href: `/${c.slug}` })) }]),
+    ...(ads.length ? [{ id: "sponsored", heading: "Sponsored", rows: ads.map((s) => ({ id: `ad:${s.id}`, name: s.name, text: `${s.description} sponsored`, sub: s.description, mark: <img src={thumb(s.image)} alt="" className="h-[26px] w-[46px] flex-none rounded-md object-cover" />, href: s.url.startsWith("/") ? s.url : withUtm(s.url, "palette") })) }] : []),
+    ...Object.entries(kindMeta).map(([k, m]) => ({ id: k, heading: m.label, rows: visibleRows(lists.libs.filter((l) => l.kind === k), 5).map((l) => ({ id: `lib:${l.id}`, name: l.name, text: `${l.tagline} ${l.search}`, sub: l.tagline, mark: <LibMark lib={l} size={26} />, href: `/browse/${l.id}` })) })),
+    { id: "looks", heading: "Looks", rows: visibleRows(lists.looks, 3).map((a) => ({ id: `look:${a.id}`, name: a.name, text: `${a.summary} ${a.search} look`, sub: a.summary, mark: tile(<span className="size-2.5 rounded-full" style={{ background: a.accent }} />), href: `/looks/${a.id}` })) },
+    ...Object.entries(resourceKinds).map(([k, label]) => ({ id: `res:${k}`, heading: `Resources · ${label}`, weight: k === "reviewed" ? 0.5 : 1, rows: visibleRows(lists.resources.filter((r) => r.kind === k), 3).map((r) => ({ id: `res:${r.id}`, name: r.name, text: `${r.goodFor} ${label} resource`, sub: r.goodFor, mark: tile(<ArrowUpRight size={14} />), href: r.href })) })),
   ];
   const rowsById = new Map(sections.flatMap((s) => s.rows.map((r) => [r.id, r] as const)));
   const fresh = best && q.trim().toLowerCase().startsWith(best.q.toLowerCase());
   const fit = fresh ? [...best.looks.map((id) => `look:${id}`), ...best.libs.map((id) => `lib:${id}`)].flatMap((id) => rowsById.get(id) ?? []) : [];
   const taken = new Set(fit.map((r) => r.id));
   const shown = [
-    ...(fit.length ? [{ id: "fit", heading: "Best fit", cap: Infinity, rows: fit }] : []),
-    ...ranked(sections.map((s) => ({ ...s, rows: s.rows.filter((r) => !taken.has(r.id)) })).filter((s) => s.rows.length), q).map((s) => (q.trim() ? s : { ...s, rows: s.rows.slice(0, s.cap) })),
+    ...(fit.length ? [{ id: "fit", heading: "Best fit", rows: fit }] : []),
+    ...ranked(sections.map((s) => ({ ...s, rows: s.rows.filter((r) => !taken.has(r.id)) })).filter((s) => s.rows.length), q),
   ];
   // cmdk selects the first row as the query changes; Best fit lands above it a moment later, so select its first.
   const [selected, setSelected] = useState("");

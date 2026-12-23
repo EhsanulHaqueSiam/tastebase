@@ -1,10 +1,7 @@
 import { MeshGradient } from "@paper-design/shaders-react";
-import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { ArrowRight, Check, Copy } from "lucide-react";
-import { useRef, useState, type ComponentProps, type PointerEvent, type ReactNode } from "react";
-import { TextMorph } from "torph/react";
-import { toast } from "sonner";
-import { haptic } from "../lib/haptics.ts";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { type ComponentProps, type PointerEvent, type ReactNode } from "react";
 
 /** Mesh gradient. Paper Shaders already pauses offscreen; we also stop it under reduced motion, which it ignores. */
 export function ShaderBg({ colors, className, speed = 0.25 }: { colors: string[]; className?: string; speed?: number }) {
@@ -13,47 +10,6 @@ export function ShaderBg({ colors, className, speed = 0.25 }: { colors: string[]
     <div className={className} aria-hidden>
       <MeshGradient colors={colors} distortion={0.8} swirl={0.35} grainOverlay={0.12} speed={reduce ? 0 : speed} maxPixelCount={1920 * 1080} style={{ width: "100%", height: "100%" }} />
     </div>
-  );
-}
-
-export function IconMorph({ k, children }: { k: string; children: ReactNode }) {
-  return (
-    <span className="relative inline-grid size-4 place-items-center">
-      <AnimatePresence initial={false}>
-        <motion.span
-          key={k}
-          className="col-start-1 row-start-1 grid place-items-center"
-          initial={{ opacity: 0, scale: 0.5, filter: "blur(4px)", rotate: -30 }}
-          animate={{ opacity: 1, scale: 1, filter: "blur(0px)", rotate: 0 }}
-          exit={{ opacity: 0, scale: 0.5, filter: "blur(4px)", rotate: 30 }}
-          transition={{ type: "spring", duration: 0.35, bounce: 0.25 }}
-        >
-          {children}
-        </motion.span>
-      </AnimatePresence>
-    </span>
-  );
-}
-
-export function CopyButton({ value, label = "Copy", className = "", quiet, solid }: { value: string; label?: string; className?: string; quiet?: boolean; solid?: boolean }) {
-  const [done, setDone] = useState(false);
-  const t = useRef<number>(undefined);
-  const onClick = async () => {
-    await navigator.clipboard?.writeText(value).catch(() => {});
-    setDone(true);
-    haptic("success");
-    if (!quiet) toast("Copied", { description: value });
-    clearTimeout(t.current);
-    t.current = window.setTimeout(() => setDone(false), 1600);
-  };
-  return (
-    <button
-      onClick={onClick}
-      className={`press inline-flex items-center gap-1.5 ${solid ? "bg-fg font-semibold text-bg hover:opacity-90" : "h-8 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg"} ${className}`}
-    >
-      <IconMorph k={done ? "y" : "n"}>{done ? <Check size={14} /> : <Copy size={14} />}</IconMorph>
-      <TextMorph>{done ? "Copied" : label}</TextMorph>
-    </button>
   );
 }
 

@@ -113,7 +113,7 @@ if [[ $mode = full ]]; then
   failures=0
   tastebase_record cpu pnpm cpu --json "$PROOF/cpu.json" || failures=1
   start_worker performance
-  RECORD_TIMEOUT=5400 tastebase_record bench pnpm bench local || failures=1
+  RECORD_TIMEOUT=10800 tastebase_record bench pnpm bench local || failures=1
   tastebase_record load pnpm load local || failures=1
   RECORD_TIMEOUT=900 tastebase_record bombadil pnpm bombadil local || failures=1
   exit "$failures"

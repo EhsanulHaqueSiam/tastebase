@@ -1,31 +1,27 @@
 import { navigate } from "astro:transitions/client";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { askSignIn, refreshAccount, signOut, useAccount } from "../lib/saved.ts";
 import { Avatar } from "./Avatar.tsx";
 import Stack from "./account/Stack.tsx";
 import type { LibNames } from "./account/ui.tsx";
+import { PANELS, panelOf, tabs, type Panel } from "./account/panels.ts";
 
-const tabs = {
-  activity: () => import("./account/Activity.tsx"),
-  reviews: () => import("./account/Reviews.tsx"),
-  look: () => import("./account/Look.tsx"),
-  folders: () => import("./account/Folders.tsx"),
-  settings: () => import("./account/Settings.tsx"),
-};
-const Activity = lazy(tabs.activity), Reviews = lazy(tabs.reviews), Look = lazy(tabs.look), Folders = lazy(tabs.folders), Settings = lazy(tabs.settings);
+type Tab = keyof typeof tabs;
+type View = Awaited<ReturnType<(typeof tabs)[Tab]>>["default"];
 
-const PANELS = [["stack", "Stack"], ["activity", "Activity"], ["reviews", "Reviews"], ["look", "Look"], ["folders", "Folders"], ["settings", "Settings"]] as const;
-type Panel = (typeof PANELS)[number][0];
-// Hashes that open a tab under another name. Old ones stay forever: the published CLI prints /account#key.
-const ALIAS = new Map<string, Panel>([
-  ["agents", "settings"], ["requests", "settings"], ["data", "settings"], ["key", "settings"], ["connect", "settings"],
-  ["dislikes", "reviews"], ["hidden", "reviews"], ["off-look", "reviews"], ["hearts", "folders"], ["try", "look"],
-]);
-const panelOf = (hash: string) => {
-  const h = hash.slice(1);
-  return PANELS.find(([id]) => id === h)?.[0] ?? ALIAS.get(h);
-};
+function useView(panel: Panel) {
+  const [loaded, setLoaded] = useState<{ panel: Tab; View: View }>();
+  useEffect(() => {
+    if (panel === "stack") return;
+    let current = true;
+    void tabs[panel]().then(module => {
+      if (current) setLoaded({ panel, View: module.default });
+    });
+    return () => { current = false; };
+  }, [panel]);
+  return panel === "stack" ? Stack : loaded?.panel === panel ? loaded.View : undefined;
+}
 
 /** The hash that picked the open tab (#requests opens Settings at its requests). Astro's router owns history: it
  *  handles every same-page hash link itself (pushState, no hashchange) and walks back through them without a reload, as
@@ -53,9 +49,13 @@ function usePanel() {
 export default function Account({ looks: lookNames, libs }: { looks: [string, string][]; libs: LibNames }) {
   const a = useAccount();
   const [panel, hash] = usePanel();
+  const View = useView(panel);
   const tab = useRef<HTMLAnchorElement>(null);
   const looks = useMemo(() => new Map(lookNames), [lookNames]);
-  useEffect(() => void refreshAccount(), []);
+  const alreadySignedIn = useRef(!!a.user);
+  useEffect(() => {
+    if (alreadySignedIn.current) void refreshAccount();
+  }, []);
   useEffect(() => void tab.current?.scrollIntoView({ block: "nearest", inline: "nearest" }), [panel, a.user]);
 
   if (!a.user && !a.loading)
@@ -99,19 +99,7 @@ export default function Account({ looks: lookNames, libs }: { looks: [string, st
           ))}
         </nav>
         <div className="min-w-0 max-w-[880px]">
-          {panel === "stack" ? (
-            a.user && <Stack libs={libs} looks={looks} />
-          ) : (
-            a.user && (
-              <Suspense fallback={null}>
-                {panel === "activity" && <Activity libs={libs} looks={looks} />}
-                {panel === "reviews" && <Reviews libs={libs} looks={looks} />}
-                {panel === "look" && <Look />}
-                {panel === "folders" && <Folders libs={libs} />}
-                {panel === "settings" && <Settings at={hash === "requests" || hash === "data" ? hash : "agents"} />}
-              </Suspense>
-            )
-          )}
+          {a.user && View && <View libs={libs} looks={looks} at={hash === "requests" || hash === "data" ? hash : "agents"} />}
         </div>
       </div>
     </Shell>

@@ -56,7 +56,7 @@ export function tasteNotes(all: Library[], taste: Taste | undefined, t: string, 
   const installs = (t.match(/(?:npm i|npm install|pnpm add|yarn add|bun add|pairs with:)[^|\n"]*/g) ?? []).join("\n");
   const named = (ids: Iterable<string>) =>
     [...ids].filter((id) => {
-      const l = all.find((x) => x.id === (partOf(all, id)?.lib.id ?? id));
+      const l = partOf(all, id)?.lib ?? all.find(x => x.id === id);
       const npm = l?.partOf && [l.partOf, all.find((x) => x.id === l.partOf)?.npm].includes(l.npm) ? undefined : l?.npm;
       return [l?.id ?? id, l?.name, npm].some((n) => n && new RegExp(`(?<![\\w.-])${esc(n)}(?![\\w-])`).test(kindIds.has(n) ? installs : t));
     });

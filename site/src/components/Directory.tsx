@@ -12,7 +12,7 @@ import { withUtm } from "../lib/utm.ts";
 import type { ShelfLib } from "../lib/server.ts";
 import { useStats } from "../lib/stats.ts";
 import DetailSheet from "./DetailSheet.tsx";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { KindIcon, LibCard, SaveButton, SponsorLibCard, SORTS, sortBy, statBadge, type Sort } from "./LibCard.tsx";
 import { LibMark } from "./LibMark.tsx";
 import { Seg } from "./Seg.tsx";

@@ -7,7 +7,8 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { TextMorph } from "torph/react";
 import { Drawer } from "vaul";
-import { IconMorph, ShaderBg } from "./fx.tsx";
+import { ShaderBg } from "./fx.tsx";
+import { IconMorph } from "./IconMorph.tsx";
 
 const btn = "press inline-flex h-10 items-center gap-2 rounded-xl px-4 font-medium";
 

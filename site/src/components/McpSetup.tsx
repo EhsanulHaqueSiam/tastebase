@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { mcpClients, mcpSetup, type Integration, type McpClient } from "../../../src/registry/integrations.ts";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { Seg } from "./Seg.tsx";
 
 export default function McpSetup({ integration }: { integration: Integration }) {

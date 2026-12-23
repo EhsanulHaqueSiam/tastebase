@@ -1,7 +1,7 @@
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
 import { setTheme, useTheme } from "../lib/theme.ts";
-import { IconMorph } from "./fx.tsx";
+import { IconMorph } from "./IconMorph.tsx";
 import { MoonIcon } from "./icons/moon.tsx";
 import { SunIcon } from "./icons/sun.tsx";
 
