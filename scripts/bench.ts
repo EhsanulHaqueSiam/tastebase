@@ -164,7 +164,9 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
   const consoleErrors: string[] = [], failed: string[] = [], uncached: string[] = [];
   let inflight = 0, transfer = 0, js = 0, requests = 0, ttfb = 0;
   const types = new Map<string, string>();
-  tab.on("Network.requestWillBeSent", () => (inflight++, requests++));
+  // The local copy names a sign-in host that does not exist, so opening the dialog there always fails to reach it.
+  const offline = new Set<string>();
+  tab.on("Network.requestWillBeSent", (p) => { inflight++, requests++; if (/^https:\/\/clerk\.local\.test\//.test(p.request.url)) offline.add(p.requestId); });
   tab.on("Network.responseReceived", (p) => {
     types.set(p.requestId, p.type);
     const r = p.response;
@@ -174,7 +176,7 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
     if (/\/_astro\//.test(r.url) && !/immutable|max-age=(3\d{6,}|[4-9]\d{6,}|\d{8,})/.test(cc)) uncached.push(r.url.replace(base, ""));
   });
   tab.on("Network.loadingFinished", (p) => { inflight = Math.max(0, inflight - 1); transfer += p.encodedDataLength; if (types.get(p.requestId) === "Script") js += p.encodedDataLength; });
-  tab.on("Network.loadingFailed", (p) => { inflight = Math.max(0, inflight - 1); if (!p.canceled && p.errorText !== "net::ERR_ABORTED") failed.push(`${p.errorText} ${p.requestId}`); });
+  tab.on("Network.loadingFailed", (p) => { inflight = Math.max(0, inflight - 1); if (!p.canceled && p.errorText !== "net::ERR_ABORTED" && !offline.has(p.requestId)) failed.push(`${p.errorText} ${p.requestId}`); });
   tab.on("Runtime.exceptionThrown", (p) => consoleErrors.push(String(p.exceptionDetails?.exception?.description ?? p.exceptionDetails?.text).split("\n")[0]!));
   tab.on("Runtime.consoleAPICalled", (p) => { if (p.type === "error") consoleErrors.push(p.args.map((a: { value?: unknown; description?: string }) => a.value ?? a.description).join(" ").slice(0, 200)); });
   try {
