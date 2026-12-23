@@ -1,0 +1,10 @@
+---
+import Base from "../layouts/Base.astro";
+import FinishSignIn from "../components/FinishSignIn.tsx";
+
+export const prerender = true;
+---
+
+<Base noindex title="Signing in · tastebase" description="Finishing your sign-in.">
+  <FinishSignIn client:only="react" />
+</Base>

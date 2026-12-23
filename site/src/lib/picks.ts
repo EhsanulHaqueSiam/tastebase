@@ -1,3 +1,4 @@
+import { send } from "./saved.ts";
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { EditorPick } from "./auth-data.ts";
@@ -26,7 +27,7 @@ export async function setEditorPick(id: string, reason: string | null) {
   if (reason === null) next.delete(id);
   else next.set(id, reason);
   set(next);
-  const r = await fetch("/api/picks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item: id, on: reason !== null, reason }) }).catch(() => null);
+  const r = await send("POST", "/api/picks", { item: id, on: reason !== null, reason }).catch(() => null);
   if (r?.ok) return;
   set(before);
   const out = (await r?.json().catch(() => null)) as { error?: string } | null;

@@ -68,12 +68,9 @@ for its config in the working directory. The Astro dev server skips the custom W
 entry, so use the [local cron route](../operations/development.md) to refresh stats.
 Share cards and Markdown require a build.
 
-For a [local GitHub OAuth app](../operations/deploy.md#sign-in-providers) on a variable
-port, use the loopback IP `127.0.0.1` for the callback and sign in on that host. GitHub
-allows port changes for a loopback IP.
-
-When upgrading better-auth, compare its SQLite `getMigrations` output with the current
-D1 schema. Add any missing columns in a new migration.
+Clerk's session cookie lasts one minute, and only its browser script can renew it. The site
+loads that script to sign in or after an expired session, never for signed-out visits. A
+request that answers 401 renews the cookie once and repeats.
 
 For a morphing heading, check the visible spans. Torph's `TextMorph` keeps a separate
 screen reader copy, so `textContent` can report the same word twice.

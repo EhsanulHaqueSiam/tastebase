@@ -22,8 +22,8 @@ pnpm probe http://localhost:1337
 pnpm flows http://localhost:1337
 ```
 
-Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. On the development server, the email sign-up flow requires a
-[sign-in provider](deploy.md#sign-in-providers) and `BETTER_AUTH_SECRET`.
+Check hero search, switching briefs, the command palette, a library demo and reduced motion after UI changes. See [verification](../../.cursor/skills/verify-tastebase/SKILL.md) for the seeded build. On the development server, the account flow needs the
+[development instance's Clerk keys](deploy.md#sign-in). It creates throwaway Clerk users and deletes old ones.
 
 To fill local stats, run `curl "localhost:1337/api/dev/cron?batch=80"`.
 The local cron job uses your token to fetch GitHub stats. It also requests npm download counts.

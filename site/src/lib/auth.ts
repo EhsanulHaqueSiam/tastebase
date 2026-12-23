@@ -1,40 +1,78 @@
+import { createClerkClient, type User as ClerkUser } from "@clerk/backend";
 import type { APIContext, APIRoute } from "astro";
-import { betterAuth } from "better-auth";
 import { env } from "cloudflare:workers";
 import { libraries } from "../../../src/registry/index.ts";
 import { resources } from "../../../src/registry/resources.ts";
 import { partOf } from "../../../src/taste.ts";
 import { tasteForKey } from "./auth-data.ts";
+import { linkUser, userOfClerk, type Identity } from "./clerk-user.ts";
 
-const socialProviders = () => ({
-  ...(env.AUTH_GITHUB_ID && env.AUTH_GITHUB_SECRET ? { github: { clientId: env.AUTH_GITHUB_ID, clientSecret: env.AUTH_GITHUB_SECRET } } : {}),
-  ...(env.AUTH_GOOGLE_ID && env.AUTH_GOOGLE_SECRET ? { google: { clientId: env.AUTH_GOOGLE_ID, clientSecret: env.AUTH_GOOGLE_SECRET } } : {}),
-  // better-auth calls X "twitter": its callback is /api/auth/callback/twitter. X may share no email; better-auth then
-  // stores a placeholder, which nothing here reads.
-  ...(env.AUTH_X_ID && env.AUTH_X_SECRET ? { twitter: { clientId: env.AUTH_X_ID, clientSecret: env.AUTH_X_SECRET } } : {}),
-});
-export type Provider = keyof ReturnType<typeof socialProviders>;
-export const providers = () => Object.keys(socialProviders()) as Provider[];
+const PROVIDERS = ["github", "google", "x"] as const;
+export type Provider = (typeof PROVIDERS)[number];
 
-const make = () =>
-  betterAuth({
-    database: env.DB,
-    baseURL: { allowedHosts: ["tastebase.design", "*.workers.dev", "localhost:*", "127.0.0.1:*"] },
-    secret: env.BETTER_AUTH_SECRET,
-    socialProviders: socialProviders(),
-    emailAndPassword: { enabled: import.meta.env.DEV },
-    // The dashboard's Delete account. Without a password, better-auth asks for a session made in the last day.
-    user: { deleteUser: { enabled: true } },
-    // When the state is lost (an old tab, cleared cookies), better-auth cannot tell which page the sign-in began on.
-    onAPIError: { errorURL: "/account?signin=failed" },
-    telemetry: { enabled: false },
-  });
-
+const make = () => createClerkClient({ secretKey: env.CLERK_SECRET_KEY, publishableKey: env.CLERK_PUBLISHABLE_KEY, jwtKey: env.CLERK_JWT_KEY });
 let instance: ReturnType<typeof make> | undefined;
-export const auth = () => (env.BETTER_AUTH_SECRET && providers().length ? (instance ??= make()) : undefined);
+const clerk = () => (env.CLERK_SECRET_KEY && env.CLERK_PUBLISHABLE_KEY ? (instance ??= make()) : undefined);
+
+/** What a browser needs to start a sign-in. Undefined when this stage has no Clerk keys. */
+export const signInWith = () =>
+  clerk() && { key: env.CLERK_PUBLISHABLE_KEY!, providers: PROVIDERS.filter((p) => (env.CLERK_PROVIDERS ?? "github").split(",").includes(p)) };
+export type SignInWith = NonNullable<ReturnType<typeof signInWith>>;
+
+/** Clerk's reading of a request's session cookie, checked with the public key and no call to Clerk. `party`: only a token
+ *  made for this origin counts. */
+const session = (request: Request) => clerk()?.authenticateRequest(request, { authorizedParties: [new URL(request.url).origin] });
+
+const verified = (v: { status: string } | null) => v?.status === "verified";
+const ACCOUNTS: Record<string, Identity["accounts"][number]["provider"]> = { github: "github", google: "google", x: "twitter", twitter: "twitter" };
+function identity(u: ClerkUser): Identity {
+  const emails = u.emailAddresses.filter((e) => verified(e.verification)).sort((a, b) => Number(b.id === u.primaryEmailAddressId) - Number(a.id === u.primaryEmailAddressId));
+  return {
+    clerkId: u.id,
+    name: u.fullName || u.username || "You",
+    image: u.hasImage ? u.imageUrl : null,
+    emails: emails.map((e) => e.emailAddress),
+    accounts: u.externalAccounts.flatMap((a) => {
+      const provider = ACCOUNTS[a.provider.replace(/^oauth_/, "")];
+      return provider && verified(a.verification) ? [{ provider, id: a.providerUserId }] : [];
+    }),
+  };
+}
 
 export async function sessionUser(request: Request) {
-  return (await auth()?.api.getSession({ headers: request.headers }))?.user;
+  const auth = (await session(request))?.toAuth();
+  if (!auth?.userId) return undefined;
+  // Clerk is asked once per person: the first time, to find or make their row.
+  return (await userOfClerk(env.DB, auth.userId)) ?? linkUser(env.DB, identity(await clerk()!.users.getUser(auth.userId)));
+}
+
+/** For a page only its owner may see: where to send a browser whose session cookie ran out, so it comes back with a fresh one. */
+export async function renewSession(request: Request) {
+  const state = await session(request);
+  return state?.headers.has("location") ? new Response(null, { status: 307, headers: state.headers }) : undefined;
+}
+
+/** For `pnpm flows` under `pnpm dev`: a throwaway Clerk user and a one-use ticket that signs in as them. Older ones go. */
+export async function testTicket() {
+  const c = import.meta.env.DEV && String(env.CLERK_SECRET_KEY).startsWith("sk_test_") ? clerk() : undefined;
+  if (!c) return undefined;
+  const old = (await c.users.getUserList({ query: "flows-", limit: 50 })).data.filter((u) => u.emailAddresses.every((e) => /^flows-.*@example\.com$/.test(e.emailAddress)) && Date.now() - u.createdAt > 10 * 60_000);
+  await Promise.all(old.map((u) => c.users.deleteUser(u.id)));
+  const user = await c.users.createUser({ emailAddress: [`flows-${crypto.randomUUID()}+clerk_test@example.com`], firstName: "Flows", skipPasswordRequirement: true });
+  return (await c.signInTokens.createSignInToken({ userId: user.id, expiresInSeconds: 300 })).token;
+}
+
+const FRESH_MS = 24 * 60 * 60_000;
+/** Deletes the signed-in account here and at Clerk. "stale": they signed in too long ago to do that without signing in again. */
+export async function deleteAccount(request: Request): Promise<"done" | "stale" | "signed-out"> {
+  const auth = (await session(request))?.toAuth();
+  const user = await sessionUser(request);
+  if (!auth?.userId || !user) return "signed-out";
+  if (Date.now() - (await clerk()!.sessions.getSession(auth.sessionId)).createdAt > FRESH_MS) return "stale";
+  // Their data first: if Clerk then fails, signing in and deleting again finishes it.
+  await env.DB.prepare(`delete from user where id = ?`).bind(user.id).run();
+  await clerk()!.users.deleteUser(auth.userId);
+  return "done";
 }
 
 const known = new Set(libraries.map((l) => l.id));

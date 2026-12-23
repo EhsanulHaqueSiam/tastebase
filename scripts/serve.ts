@@ -54,8 +54,7 @@ export default { ...worker, async fetch(req, env, ctx) {
   return new Response("ok");
 } };`;
 
-const secret = "local-only-secret-local-only-secret";
-const account = await busyAccount(secret);
+const account = await busyAccount(`http://127.0.0.1:${port}`);
 const migrations = readdirSync(join(root, "migrations")).sort().flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/^\s*--.*$/gm, "").split(/;\s*(?:\n|$)/).map((s) => s.trim()).filter(Boolean));
 
 function edge(origin: URL, http: string) {
@@ -110,7 +109,7 @@ await Effect.runPromise(
           Bindings.D1.local({ binding: "DB" }),
           Bindings.AnalyticsEngine.local("USAGE", "usage"),
           Bindings.AnalyticsEngine.local("VIEWS", "views"),
-          ...Object.entries({ BETTER_AUTH_SECRET: secret, AUTH_GITHUB_ID: "local", AUTH_GITHUB_SECRET: "local", FORMS_FROM: "", FORMS_TO: "" }).map(([k, v]) => Bindings.Text.local(k, v)),
+          ...Object.entries({ ...account.env, FORMS_FROM: "", FORMS_TO: "" }).map(([k, v]) => Bindings.Text.local(k, v)),
         ],
       });
       const seeded = yield* Effect.promise(() => fetch(`${url.origin}/__seed`, { method: "POST", body: JSON.stringify({ sql: [...migrations.map((m) => [m]), ...account.sql], kv: account.kv }) }));

@@ -236,7 +236,7 @@ export async function readFolder(db: D1Database, id: string, viewerId: string | 
 }
 
 /** Whether a signed-in user may set editor's picks: a verified email on the comma-separated ADMIN_EMAILS list. Unset
- *  list, nobody. Verified, because X may share no email and better-auth then stores a placeholder. */
+ *  list, nobody. Verified, because X may share no email and the row then holds a placeholder. */
 export const isAdmin = (user: { email: string; emailVerified: boolean }, list: string | undefined) =>
   user.emailVerified && !!list?.split(",").some((e) => e.trim().toLowerCase() === user.email.toLowerCase());
 

@@ -60,20 +60,21 @@ export const Website = Cloudflare.Website.Astro(
       FORMS_FROM: formsFrom ?? "",
       FORMS_TO: formsTo ?? "",
       DB: Db,
-      ...authEnv(),
+      ...authEnv(stage),
       ...(process.env.ADMIN_EMAILS && { ADMIN_EMAILS: process.env.ADMIN_EMAILS }),
     },
   };
   }),
 );
 
-function authEnv() {
-  const { BETTER_AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET, AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, AUTH_X_ID, AUTH_X_SECRET } = process.env;
-  const github = AUTH_GITHUB_ID && AUTH_GITHUB_SECRET ? { AUTH_GITHUB_ID, AUTH_GITHUB_SECRET: Config.Redacted("AUTH_GITHUB_SECRET") } : undefined;
-  const google = AUTH_GOOGLE_ID && AUTH_GOOGLE_SECRET ? { AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET: Config.Redacted("AUTH_GOOGLE_SECRET") } : undefined;
-  const x = AUTH_X_ID && AUTH_X_SECRET ? { AUTH_X_ID, AUTH_X_SECRET: Config.Redacted("AUTH_X_SECRET") } : undefined;
-  if (!BETTER_AUTH_SECRET || !(github || google || x)) return undefined;
-  return { BETTER_AUTH_SECRET: Config.Redacted("BETTER_AUTH_SECRET"), ...github, ...google, ...x };
+function authEnv(stage: string) {
+  const { CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, CLERK_JWT_KEY, CLERK_PROVIDERS } = process.env;
+  if (!CLERK_PUBLISHABLE_KEY || !CLERK_SECRET_KEY || !CLERK_JWT_KEY) {
+    // Without keys the site runs signed out, which on production would lock everyone out of their account.
+    if (stage === "prod") throw new Error("Production needs CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY and CLERK_JWT_KEY. See docs/operations/deploy.md.");
+    return undefined;
+  }
+  return { CLERK_PUBLISHABLE_KEY, CLERK_JWT_KEY, CLERK_SECRET_KEY: Config.Redacted("CLERK_SECRET_KEY"), ...(CLERK_PROVIDERS && { CLERK_PROVIDERS }) };
 }
 
 export type WebsiteEnv = Cloudflare.InferEnv<typeof Website>;

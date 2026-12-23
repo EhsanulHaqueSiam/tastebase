@@ -143,7 +143,7 @@ function DeleteAccount() {
     setBusy(false);
     setStale(r === "stale");
   };
-  // better-auth deletes only from a session made in the last day; signing in again lands back here.
+  // The server deletes only from a session made in the last day; signing in again lands back here.
   if (stale)
     return (
       <span className="flex items-center gap-2">

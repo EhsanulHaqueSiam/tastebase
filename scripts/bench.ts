@@ -192,8 +192,10 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
       await tab.send("Network.emulateNetworkConditions", { offline: false, latency: 562.5, downloadThroughput: (1474.56 * 1024) / 8, uploadThroughput: (675 * 1024) / 8 });
     }
     if (page.user) {
-      const [name, value] = cookie!.split("=") as [string, string];
-      await tab.send("Network.setCookie", { name, value, url: base, httpOnly: true });
+      for (const pair of cookie!.split("; ")) {
+        const at = pair.indexOf("=");
+        await tab.send("Network.setCookie", { name: pair.slice(0, at), value: pair.slice(at + 1), url: base });
+      }
       await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: `if (location.origin === ${JSON.stringify(base)}) localStorage.setItem("tastebase:account", "1")` });
     }
     await tab.send("Page.navigate", { url: base + page.path });

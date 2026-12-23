@@ -29,8 +29,7 @@ profile, run `sh scripts/with-env.sh pnpm alchemy profile edit --reconfigure Clo
 A token profile needs **Account API Tokens Write**. Keep **Secrets Store Write** on the
 CI token so it can bind the Alchemy state store's credential.
 
-Set `STATS_GITHUB_TOKEN`, `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, and `BETTER_AUTH_SECRET`
-in `.env`. Review [the GitHub stack](../../stacks/github.ts) before applying it.
+Set `STATS_GITHUB_TOKEN` and the [Clerk keys](#sign-in) in `.env`. Review [the GitHub stack](../../stacks/github.ts) before applying it.
 Use `prod` on every machine to update the same CI resources.
 
 ```sh
@@ -54,29 +53,34 @@ Until then, bump the minor version in `package.json`, merge the change, and run
 `pnpm build && npm publish` from `main`. Reserve the patch number for CI's workflow run
 number. Otherwise a later publish could move `latest` to a lower version.
 
-## Sign-in providers
+## Sign-in
 
-Register `<origin>/api/auth/callback/<id>` with the provider. Use the exact origin from the
-browser, including the port. Production uses `https://tastebase.design`, a preview uses
-`https://tastebase-pr-<n>.ehsanulsiam.workers.dev`, and local development usually uses
-`http://localhost:1337`.
+Clerk runs sign-in. Laptops and previews use its development instance and need no OAuth apps. Production uses its own instance.
+A production deploy stops if its Clerk keys are missing, because the site would otherwise
+run signed out.
 
-**GitHub** uses `github`. Its OAuth app has one callback URL. Use separate apps for
-local development, previews, and the old production `workers.dev` host.
+### Set up production
 
-Google and X require exact redirect URIs. Register production and localhost. Add a preview
-URI only while testing it. A missing URI breaks sign-in even if the deploy succeeds.
+Do these before merging a change that needs them. Merging deploys.
 
-**Google** uses `google`. In Google Cloud Console, create a project and publish an external
-consent screen with the name tastebase, your support email, and only the `openid`, `email`,
-and `profile` scopes. Create a web OAuth client. Register each JavaScript origin and its
-redirect URI. Save the credentials in `.env` as `AUTH_GOOGLE_ID` and `AUTH_GOOGLE_SECRET`.
+1. In the Clerk dashboard, create the production instance for `tastebase.design`. Add the DNS
+   records it lists on **Domains** to the Cloudflare zone, each set to **DNS only**. Then deploy
+   the certificates.
+2. Under **SSO connections**, enable each provider with your own credentials. Create a new
+   GitHub OAuth app with the callback URL Clerk shows. A GitHub app has one callback, so
+   changing the old app would break sign-in on the version still live.
+3. Turn off password and email code sign-in, and make name fields optional. The site offers only social providers.
+4. Copy the publishable key, secret key and PEM public key to `CLERK_LIVE_PUBLISHABLE_KEY`,
+   `CLERK_LIVE_SECRET_KEY` and `CLERK_LIVE_JWT_KEY` in `.env`. List the enabled
+   providers in `CLERK_PROVIDERS`. [Update CI](#one-time-ci-setup).
 
-**X** uses `twitter`. In the X developer portal, create a project and a confidential OAuth
-2.0 web app with **Read** access. Set the website to the production origin and register
-the callbacks. Enable **Request email from users**. Use `https://tastebase.design/terms`
-for both terms and privacy. Without email access, sign-in can leave a placeholder address.
-Save the OAuth client ID and secret as `AUTH_X_ID` and `AUTH_X_SECRET` in `.env`.
+### Accounts from before Clerk
+
+Everyone signs in once more. [clerk-user.ts](../../site/src/lib/clerk-user.ts) then finds
+their old row by the provider account id in better-auth's `account` table, or by an address
+both sides verified. Hearts, folders, reviews and agent keys stay. Agents stay connected.
+Keep the `account` table until returning users have signed in. The `session` and
+`verification` tables are unused.
 
 ## Editor's picks
 
@@ -99,4 +103,4 @@ Leave `domain` unset in `alchemy.run.ts` so CI needs no zone permissions.
 Keep the old `workers.dev` host active for existing MCP clients.
 
 When moving, attach the new domain first. Then update `DOMAIN` in `alchemy.run.ts`,
-the remaining `tastebase.design` URLs, and the OAuth callbacks.
+the remaining `tastebase.design` URLs, and the domain in Clerk.

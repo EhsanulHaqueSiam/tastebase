@@ -159,7 +159,7 @@ const PROVIDERS: Record<Provider, { name: string; Mark: () => ReactNode }> = {
       </svg>
     ),
   },
-  twitter: {
+  x: {
     name: "X",
     Mark: () => (
       <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
