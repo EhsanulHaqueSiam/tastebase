@@ -1,7 +1,7 @@
 import { Volume2, VolumeX } from "lucide-react";
 import { haptic } from "../lib/haptics.ts";
 import { setSound, useSound } from "../lib/sound.ts";
-import { IconMorph } from "./fx.tsx";
+import { IconMorph } from "./IconMorph.tsx";
 
 export default function SoundToggle({ className = "", size = 17 }: { className?: string; size?: number }) {
   const on = useSound();

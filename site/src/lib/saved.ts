@@ -180,7 +180,7 @@ export function setPrefs(p: Partial<Prefs>) {
 export const toggleOffLook = ({ look, ...item }: OffLook) => setReview(item, { look, verdict: reviewOf(snapshot().reviews, item.id, look) ? null : "never" });
 
 export const loadStack = () => tasteWrites.then(() => early<StackRow[]>("/api/stack"));
-export const loadActivity = () => api<Activity[]>("GET", "/api/activity");
+export const loadActivity = () => early<Activity[]>("/api/activity");
 export async function setLog(on: boolean) {
   const ok = !!(await api("POST", "/api/activity", { on }).catch(fail));
   if (ok) set({ log: on });

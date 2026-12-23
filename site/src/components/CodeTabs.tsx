@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 
 const TABS = ["usage", "prompt.md", "install"] as const;
 

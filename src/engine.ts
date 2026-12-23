@@ -148,7 +148,14 @@ let lastNeed: { need: string; read: ReturnType<typeof readText> } | undefined;
 const readText = (need: string) => {
   const { want, not: excluded } = negations(need);
   const not = excluded.replace(/\bcomponent (?:kits?|library|libraries)\b/g, "kit");
-  return { want, not, own: terms(want), no: terms(not), kinds: kindsIn(want), lead: leadKind(want) };
+  const ownW = jobOf(want);
+  const plainW: Job = { ws: ownW.ws.map(w => [w[0]!]), all: new Set(ownW.ws.map(w => w[0]!)) };
+  const quotes = new Map<Kind, string>();
+  const quoted = (kind: Kind) => {
+    if (!quotes.has(kind)) quotes.set(kind, quote(want, kind));
+    return quotes.get(kind)!;
+  };
+  return { want, not, ownW, plainW, quoted, no: terms(not), kinds: kindsIn(want), lead: leadKind(want) };
 };
 const readNeed = (need: string) => (lastNeed?.need === need ? lastNeed : (lastNeed = { need, read: readText(need) })).read;
 
@@ -157,7 +164,8 @@ export function pick(
   need: string,
   opts: { framework?: Framework; look?: Aesthetic; kind?: Kind; limit?: number; base?: Library; like?: ReadonlySet<string>; use?: ReadonlySet<string> } = {},
 ): Scored[] {
-  const { want, not, own, no, kinds, lead } = readNeed(need);
+  const { want, not, ownW, plainW, quoted, no, kinds, lead } = readNeed(need);
+  const own = ownW.all;
   if (!opts.kind && noInstall(need)) return [];
   if (!opts.kind && matchesSeatMap(want)) {
     const project = libs.find(l => namesKit(l, words(want)) && !isEffectsKit(l));
@@ -170,11 +178,9 @@ export function pick(
   if (KIT.test(want)) hits.add("component-kit");
   const { look, kind: slot } = opts;
   const foundation = isFoundation(slot);
-  const elsewhere = slot && !foundation ? terms(NEEDS.filter(([k]) => k !== slot).map(([k]) => quote(want, k)).join(" ")) : undefined;
-  const q = elsewhere ? new Set([...[...own].filter((t) => !elsewhere.has(t)), ...terms(`${slot} ${quote(want, slot!)}`)]) : own;
-  const ownW = jobOf(want);
-  const plainW: Job = { ws: ownW.ws.map((w) => [w[0]!]), all: new Set(stems(want)) };
-  const qW: Job = elsewhere ? { ws: [...new Map([...ownW.ws.filter((w) => !elsewhere.has(w[0]!)), ...wordsOf(`${slot} ${quote(want, slot!)}`)].map((w) => [w[0], w])).values()], all: q } : ownW;
+  const elsewhere = slot && !foundation ? terms(NEEDS.filter(([k]) => k !== slot).map(([k]) => quoted(k)).join(" ")) : undefined;
+  const q = elsewhere ? new Set([...[...own].filter((t) => !elsewhere.has(t)), ...terms(`${slot} ${quoted(slot!)}`)]) : own;
+  const qW: Job = elsewhere ? { ws: [...new Map([...ownW.ws.filter((w) => !elsewhere.has(w[0]!)), ...wordsOf(`${slot} ${quoted(slot!)}`)].map((w) => [w[0], w])).values()], all: q } : ownW;
   const unasked = slot && !foundation && !hits.has(slot);
   if (slot) hits.add(slot);
   const family = look && (look.family ?? look.id);
@@ -328,7 +334,7 @@ const FRUIT = / apple (pie|cider|orchard|crumble|juice|picking|farm|tree|tart) /
 
 export function detectLooks(looks: Aesthetic[], brief: string): Aesthetic[] {
   const text = phrase(brief).replace(FRUIT, " $1 ");
-  const found = looks.map((a) => {
+  const found = looks.filter(a => phrasesOf(a).all.some(term => text.includes(term))).map((a) => {
     const p = phrasesOf(a);
     const named = p.bare.filter((n) => text.includes(n));
     for (const n of p.all) if (text.includes(n)) {
@@ -352,8 +358,8 @@ export function detectLooks(looks: Aesthetic[], brief: string): Aesthetic[] {
     }),
   );
   const total = (a: Aesthetic) => own.get(a.id)! + (a.family && own.get(a.id)! > 0 ? own.get(a.family) ?? 0 : 0);
-  return looks
-    .map((a) => ({ a, s: total(a) }))
+  return found
+    .map(({ a }) => ({ a, s: total(a) }))
     .filter((x) => own.get(x.a.id)! > 0)
     .sort((x, y) => y.s - x.s || Number(!!y.a.family) - Number(!!x.a.family) || firstAt(x.a) - firstAt(y.a))
     .map((x) => x.a);
@@ -421,6 +427,7 @@ export function stillWanted(libs: Library[], looks: Aesthetic[], text: string, p
   const { want, not } = negations(text);
   const no = new Set(prefer?.look && not ? detectLooks(looks, not).map((a) => a.id) : []);
   const look = looks.find((a) => a.id === prefer?.look && !no.has(a.id) && !no.has(a.family ?? ""));
+  if (!prefer?.framework) return { look, framework: undefined };
   const said = words(want);
   const alias = ELSEWHERE.find(([, re]) => re.test(want))?.[0];
   const kits = libs.filter((l) => namesKit(l, said, alias, false));
@@ -431,7 +438,7 @@ export function stillWanted(libs: Library[], looks: Aesthetic[], text: string, p
 }
 
 const namesKit = (l: Library, said: string, alias?: string, ports = true) =>
-  (l.kind === "component-kit" || l.kind === "primitives") && (said.includes(words(l.id)) || said.includes(words(l.name)) || l.id === alias || (ports && l.id.startsWith("shadcn-") && said.includes(" shadcn ")));
+  (l.kind === "component-kit" || l.kind === "primitives") && (said.includes(idsOf(l).id) || said.includes(idsOf(l).name) || l.id === alias || (ports && l.id.startsWith("shadcn-") && said.includes(" shadcn ")));
 
 const ELSEWHERE: [string, RegExp][] = [
   ["chakra-ui", /\bchakra\b/], ["ant-design", /\bant ?design\b|\bantd\b/], ["bootstrap", /\bbootstrap\b(?! (?:a|an|the|my|our|this|new)\b)/],

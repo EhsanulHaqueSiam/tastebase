@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
-import { ArrowLink, CopyButton, Magnetic, Rise } from "./fx.tsx";
+import { ArrowLink, Magnetic, Rise } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 
 export default function Setup({ commands, sample }: { commands: string[]; sample: string }) {
   return (

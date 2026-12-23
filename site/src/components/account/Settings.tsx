@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { toast } from "sonner";
 import { haptic } from "../../lib/haptics.ts";
 import { askSignIn, deleteAccount, loadActivity, loadRequests, makeAgentKey, revokeAgentKey, sendRequest, settleRequest, signOut, useAccount, type AgentKey, type ListedRequest, type SiteRequest } from "../../lib/saved.ts";
-import { CopyButton } from "../fx.tsx";
+import { CopyButton } from "../CopyButton.tsx";
 import { Seg } from "../Seg.tsx";
 import { btn, danger, date, field, input, Panel, Row, Rows, Undo } from "./ui.tsx";
 

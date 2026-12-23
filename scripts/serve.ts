@@ -105,6 +105,7 @@ await Effect.runPromise(
         modules: [{ name: "local-entry.mjs", type: "ESModule", content: SEED }, ...modules],
         assets: { directory: join(dist, "client"), headers: readFileSync(join(dist, "client/_headers"), "utf8") },
         bindings: [
+          Bindings.Assets.local("ASSETS"),
           Bindings.KvNamespace.local({ binding: "STATS" }),
           Bindings.D1.local({ binding: "DB" }),
           Bindings.AnalyticsEngine.local("USAGE", "usage"),

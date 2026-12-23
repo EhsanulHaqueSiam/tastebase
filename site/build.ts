@@ -112,3 +112,40 @@ export function shareCopies(): AstroIntegration {
     },
   };
 }
+
+export function accountAssets(): AstroIntegration {
+  const files = new Set<string>();
+  return {
+    name: "tastebase:account-assets",
+    hooks: {
+      "astro:config:setup": ({ addClientDirective }) => {
+        addClientDirective({ name: "shell", entrypoint: new URL("./src/lib/shell.ts", import.meta.url) });
+      },
+      "astro:build:setup": ({ updateConfig }) => {
+        updateConfig({ plugins: [{
+          name: "tastebase:account-imports",
+          applyToEnvironment: env => env.name === "client",
+          generateBundle(_, bundle) {
+            files.clear();
+            const visit = (name: string) => {
+              const chunk = bundle[name];
+              if (files.has(name) || chunk?.type !== "chunk") return;
+              files.add(name);
+              chunk.imports.forEach(visit);
+            };
+            for (const chunk of Object.values(bundle)) {
+              if (chunk.type === "chunk" && chunk.moduleIds.some(id => id.endsWith("/components/Account.tsx"))) visit(chunk.fileName);
+            }
+          },
+        }] });
+      },
+      "astro:build:generated": async ({ dir }) => {
+        if (!files.size) throw new Error("No account entry in the client bundle");
+        const file = new URL("account.html", dir);
+        const html = await readFile(file, "utf8");
+        const links = [...files].map(name => `<link rel="modulepreload" href="/${name}">`).join("");
+        await writeFile(file, html.replace("</head>", links + "</head>"));
+      },
+    },
+  };
+}

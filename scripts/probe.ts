@@ -22,6 +22,11 @@ for (const [path, type] of [["/", "text/html"], ["/browse/vaul", "text/html"], [
   check(!(r instanceof Error) && r.ok && (r.headers.get("content-type") ?? "").startsWith(type), `GET ${path}`, r instanceof Error ? r.message : String(r.status));
 }
 
+if (at === "local") {
+  const missing = await fetch(base + "/no-such-page", { redirect: "manual" });
+  check(missing.status === 404 && (await missing.text()).includes("Page not found"), "unknown route serves the 404 page", String(missing.status));
+}
+
 if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base)) {
   // The route `pnpm flows` signs in with under `pnpm dev` must not exist anywhere else.
   const r = await fetch(new URL("/api/dev/ticket", base), { method: "POST", headers: { origin: new URL(base).origin } }).catch((e: Error) => e);

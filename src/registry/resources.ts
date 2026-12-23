@@ -1,25 +1,8 @@
 import { finds } from "./finds.ts";
 import { portfolios } from "./portfolios.ts";
+import { resourceKinds, type ResourceKind } from "./resource-kinds.ts";
 
-export const resourceKinds = {
-  references: "References",
-  inspiration: "Inspiration",
-  finds: "Finds",
-  portfolios: "Portfolios",
-  parts: "Part galleries",
-  fonts: "Fonts",
-  colour: "Colour",
-  icons: "Icons",
-  illustrations: "Illustrations",
-  mockups: "Mockups",
-  assets: "Assets",
-  "agent-tools": "Agent tools",
-  tools: "Tools",
-  directories: "Component directories",
-  reading: "Reading",
-  reviewed: "Reviewed, not picked",
-} as const;
-export type ResourceKind = keyof typeof resourceKinds;
+export { resourceKinds, type ResourceKind };
 export const isResourceKind = (id: string): id is ResourceKind => Object.hasOwn(resourceKinds, id);
 const siteOnly: ResourceKind[] = ["inspiration", "icons", "mockups", "tools", "reading", "reviewed"];
 export const agentResourceKinds = (Object.keys(resourceKinds) as ResourceKind[]).filter((k) => !siteOnly.includes(k));

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { refreshAccount, useAccount } from "../lib/saved.ts";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 
 const EVERY_MS = 4000, GIVE_UP_MS = 10 * 60_000; // as long as the agent's own sign-in waits
 

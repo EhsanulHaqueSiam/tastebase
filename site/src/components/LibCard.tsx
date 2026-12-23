@@ -10,7 +10,8 @@ import type { ShelfLib } from "../lib/server.ts";
 import type { Sponsor } from "../lib/sponsors.ts";
 import { withUtm } from "../lib/utm.ts";
 import FolderPicker from "./FolderPicker.tsx";
-import { CopyButton, SpotCard } from "./fx.tsx";
+import { SpotCard } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { GithubMark } from "./GithubMark.tsx";
 import { LibMark } from "./LibMark.tsx";
 

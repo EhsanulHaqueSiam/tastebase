@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { kindMeta } from "../lib/kinds.ts";
 import type { PlanJson } from "../lib/server.ts";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 
 type State = { step: "idle" } | { step: "reading"; preview: string } | { step: "done"; preview: string; description: string; plan: PlanJson } | { step: "error"; preview?: string; message: string };
 

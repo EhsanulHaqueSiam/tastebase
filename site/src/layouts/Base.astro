@@ -124,7 +124,7 @@ const graph = [
     {/* persist-props: navigations do not re-render persisted islands, so one clicked before it hydrated is not updated
         early (React #424). Rail follows the path itself (usePath); its prop is only the first value. */}
     <a href="#main" data-skip class="sr-only rounded-lg bg-fg px-3 py-2 text-[13px] font-semibold text-bg focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60]">Skip to content</a>
-    <Rail client:load path={path} transition:persist="rail" transition:persist-props />
+    <Rail client:shell path={path} transition:persist="rail" transition:persist-props />
 
     <header data-shell="header" class="fixed inset-x-0 top-0 z-40 flex h-14 items-center gap-4 px-5 lg:left-14 lg:pl-2.5" transition:persist="header">
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 -z-10 h-20 bg-gradient-to-b from-bg/80 to-transparent lg:hidden"><ProgressiveBlur direction="top" blurLayers={6} blurIntensity={0.6} className="h-full" /></div>
@@ -140,12 +140,10 @@ const graph = [
       </a>
       <span class="hidden text-[13.5px] text-fg2 lg:inline">tastebase <span class="mx-1.5 text-fg3">/</span> <b class="font-medium text-fg" data-crumb>{current?.label ?? ""}</b></span>
       <span class="flex-1"></span>
-      {/* client:load: the header persists across navigations, and an idle island moved mid-hydration by a fast click
-          broke React (#424). These four are small. */}
       <HeaderSearch client:load />
-      <SoundToggle client:load className="size-9 rounded-[10px]" />
-      <ThemeToggle client:load className="size-9 rounded-[10px]" />
-      <AccountButton client:load />
+      <SoundToggle client:shell className="size-9 rounded-[10px]" />
+      <ThemeToggle client:shell className="size-9 rounded-[10px]" />
+      <AccountButton client:shell />
       <a href="https://github.com/EhsanulHaqueSiam/tastebase" aria-label="GitHub" class="press text-fg2 hover:text-fg lg:hidden"><GithubMark size={18} /></a>
     </header>
 
@@ -210,7 +208,12 @@ const graph = [
       document.addEventListener("astro:page-load", () => document.readyState === "complete" && late());
       const idle = (fn: () => void) => ("requestIdleCallback" in window ? requestIdleCallback(fn) : setTimeout(fn, 200));
       const tabs = () => matchMedia("(max-width: 1023.98px)").matches && document.querySelectorAll<HTMLAnchorElement>('nav[data-shell="tabbar"] a[href^="/"]').forEach((a) => warm(a.href, true));
-      addEventListener("load", () => (idle(tabs), document.addEventListener("astro:page-load", () => idle(tabs))), { once: true });
+      addEventListener("load", () => {
+        const pending = document.querySelector('nav[data-shell="tabbar"]')?.closest("astro-island[ssr]");
+        if (pending) pending.addEventListener("astro:hydrate", () => idle(tabs), { once: true });
+        else idle(tabs);
+        document.addEventListener("astro:page-load", () => idle(tabs));
+      }, { once: true });
       document.addEventListener("click", (e) => (e.target as Element).closest?.("[data-toggle-nav]") && toggleNav());
     </script>
     <script>
@@ -243,9 +246,9 @@ const graph = [
         },
       });
     </script>
-    <Palette client:idle transition:persist="palette" transition:persist-props />
-    <TabBar client:load transition:persist="tabbar" transition:persist-props />
-    <BackToTop client:idle />
+    <Palette client:shell="idle" transition:persist="palette" transition:persist-props />
+    <TabBar client:shell transition:persist="tabbar" transition:persist-props />
+    <BackToTop client:shell="idle" />
     <SessionToasts client:idle transition:persist="toasts" transition:persist-props />
   </body>
 </html>

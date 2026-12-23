@@ -5,7 +5,7 @@ import { haptic } from "../lib/haptics.ts";
 import { kindMeta } from "../lib/kinds.ts";
 import type { PlanJson } from "../lib/server.ts";
 import type { BriefAnswer } from "../pages/api/search.ts";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 import { LookScreen } from "./LookScreen.tsx";
 import { UseLook } from "./LookActions.tsx";
 

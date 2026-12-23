@@ -1,7 +1,7 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { deleteFolder, updateFolder, type Folder } from "../lib/saved.ts";
-import { CopyButton } from "./fx.tsx";
+import { CopyButton } from "./CopyButton.tsx";
 
 export function FolderControls({ folder, title, onDeleted }: { folder: Folder; title: ReactNode; onDeleted: () => void }) {
   const [renaming, setRenaming] = useState(false);
