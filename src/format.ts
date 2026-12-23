@@ -131,7 +131,7 @@ export const MOBILE = "tap targets 44px or more (kit defaults are often 32px; si
 
 /** The palette made for this brief, or how to make one when the brief gives nothing to build it on. */
 export const paletteLine = ({ mood, lookGuessed }: Plan) => {
-  if (mood?.palette) return `palette (made from "${mood.from.join(", ")}", text contrast checked; use unless the project has its own): ${Object.entries(mood.palette).map(([k, v]) => `${k} ${v}`).join(", ")}`;
+  if (mood?.palette) return `palette (made from "${mood.from.join(", ")}", text contrast checked; use these in place of any hex values above, unless the project has its own): ${Object.entries(mood.palette).map(([k, v]) => `${k} ${v}`).join(", ")}`;
   return lookGuessed ? "palette: the brief gives no mood or colour. Unless the project has its own, take one hue from the subject, tint the neutrals with it and use it alone as the accent." : undefined;
 };
 

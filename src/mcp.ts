@@ -11,7 +11,7 @@ import { MAX_REASON, partOf, partSlug, tasteActions, used, without, type Taste, 
 
 export type { Taste } from "./taste.ts";
 
-export const SKILL_VERSION = "0af59d3";
+export const SKILL_VERSION = "86b1a97";
 
 export const INSTRUCTIONS = `Skip tastebase for copy edits, spelling fixes and backend work. Before designing UI, open the tastebase skill if available. Check the kit, CSS and lockfile. Call plan once for a page or pick for one job. Quote the user's brief, include the stack and pass the framework for non-React projects. An offline editor can import packages for later installation.
 Use the user's reference first, then a connected Mobbin, Refero or Inspo account, then the plan's references. The plan includes type, colours and examples. Fetch more only if a missing API blocks you. For a font or colour question, get that category.
