@@ -53,6 +53,7 @@
     "vaul": {"pass":true,"fails":[],"calls":[],"samples":["vaul"],"fp":"494a8c4ced01","graded":"7644b4f557e6"},
     "embla-carousel": {"pass":true,"fails":[],"calls":[],"samples":["embla-carousel"],"fp":"b4b0eccfa8a1","graded":"7644b4f557e6"},
     "swiper": {"pass":true,"fails":[],"calls":[],"samples":["swiper"],"fp":"5cf11663fd27","graded":"7644b4f557e6"},
+    "smooothy": {"pass":true,"fails":[],"calls":[],"samples":["smooothy"],"fp":"48ab57df5aae","graded":"7644b4f557e6"},
     "use-gesture": {"pass":true,"fails":[],"calls":[],"samples":["use-gesture"],"fp":"ed0bd9593731","graded":"7644b4f557e6"},
     "dnd-kit": {"pass":true,"fails":[],"calls":[],"samples":["dnd-kit"],"fp":"f296b9d321ec","graded":"7644b4f557e6"},
     "pragmatic-drag-and-drop": {"pass":true,"fails":[],"calls":[],"samples":["pragmatic-drag-and-drop"],"fp":"e03fbf438991","graded":"7644b4f557e6"},
