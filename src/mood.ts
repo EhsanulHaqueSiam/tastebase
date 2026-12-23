@@ -50,15 +50,19 @@ export type Mood = {
   palette?: Palette;
 };
 
-const said = (text: string, words: string[]) => words.filter((w) => text.includes(phrase(w)));
+// Normalised once, at startup: a request has 10 ms of CPU and startup has a second.
+type Heard = { word: string; as: string };
+const heard = (words: string[]): Heard[] => words.map((word) => ({ word, as: phrase(word) }));
+const leansHeard = leans.map((lean) => ({ lean, words: heard(lean.words) }));
+const tintsHeard = tints.map(([name, tint]) => ({ name, as: phrase(name), tint }));
 /** The colour a text names. The longest name wins ("sky blue" over "blue"), then the first said. */
 const tintIn = (text: string) =>
-  tints.filter(([name]) => text.includes(phrase(name))).sort(([a], [b]) => b.length - a.length || text.indexOf(phrase(a)) - text.indexOf(phrase(b)))[0];
+  tintsHeard.filter(({ as }) => text.includes(as)).sort((a, b) => b.name.length - a.name.length || text.indexOf(a.as) - text.indexOf(b.as))[0];
 
 const leansIn = (text: string) =>
-  leans.flatMap((lean) => {
-    const words = said(text, lean.words);
-    return words.length ? [{ lean, words, size: words.join(" ").split(" ").length, at: Math.min(...words.map((w) => text.indexOf(phrase(w)))) }] : [];
+  leansHeard.flatMap(({ lean, words }) => {
+    const said = words.filter(({ as }) => text.includes(as));
+    return said.length ? [{ lean, words: said.map((w) => w.word), size: said.reduce((n, w) => n + w.word.split(" ").length, 0), at: Math.min(...said.map((w) => text.indexOf(w.as))) }] : [];
   });
 /** From what the user wrote, the most specific: "record store" says more than "coffee". */
 const subject = (text: string) => leansIn(text).sort((a, b) => b.size - a.size)[0];
@@ -71,9 +75,9 @@ export function readMood(brief: string, feel = "", ground?: "dark" | "light"): M
   const text = phrase(brief), inferred = phrase(feel);
   const lean = feeling(inferred) ?? subject(text);
   const tint = tintIn(text) ?? tintIn(inferred);
-  const from = [...(lean?.words ?? []), ...(tint ? [tint[0]] : [])];
-  const chosen = tint?.[1] ?? lean?.lean.tint;
+  const from = [...(lean?.words ?? []), ...(tint ? [tint.name] : [])];
+  const chosen = tint?.tint ?? lean?.lean.tint;
   const both = `${text}${inferred}`;
   const dark = / dark /.test(both) || ((ground ? ground === "dark" : !!lean?.lean.dark) && !/ (light|white|bright|airy) /.test(both));
-  return { look: lean?.lean.look, from, tinted: tint?.[0], tint: chosen, palette: chosen && makePalette(chosen, dark) };
+  return { look: lean?.lean.look, from, tinted: tint?.name, tint: chosen, palette: chosen && makePalette(chosen, dark) };
 }
