@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -45,4 +45,16 @@ test("verification only accepts local profiles and a valid pair of unprivileged 
     assert.equal(result.status, 2, args.join(" "));
     assert.match(result.stderr, /Usage: pnpm verify/);
   }
+});
+
+test("every file an Astro page imports exists", () => {
+  // tsc skips .astro files, so a deleted component would first fail in the deploy.
+  const dir = new URL("../site/src/", import.meta.url);
+  const pages = readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".astro"));
+  assert.ok(pages.length > 20);
+  const missing = pages.flatMap((page) =>
+    [...readFileSync(new URL(encodeURI(page), dir), "utf8").matchAll(/^\s*import\s(?:[^"';]*\sfrom\s)?["'](\.{1,2}\/[^"'?]+)["']/gm)]
+      .filter(([, path]) => !existsSync(new URL(path!, new URL(encodeURI(page), dir))))
+      .map(([, path]) => `${page}: ${path}`));
+  assert.deepEqual(missing, []);
 });
