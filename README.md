@@ -1,45 +1,31 @@
 # tastebase
 
-Hand-picked UI libraries, each with notes on **when to use it, when not to, and which look it fits**, served to
-coding agents over MCP so they install the right library instead of hand-rolling generic UI.
+[tastebase](https://tastebase.design) helps you and your coding agent choose UI libraries. Each entry explains when to use the library, when to skip it and which looks it suits.
 
-**https://tastebase.design**
+## Connect your agent
 
-## Use it from your agent
-
-Paste this into Claude Code, Codex or Cursor:
+Paste this request into Claude Code, Codex or Cursor.
 
 ```text
 Set up tastebase from https://tastebase.design/llms.txt
 ```
 
-The agent reads [llms.txt](https://tastebase.design/llms.txt) and installs the hosted MCP server and
-the skill for every project. From then on, before writing UI it reads the look you want, finds proven components for
-it, installs them and adapts them, and builds from scratch only what no library covers.
+Your agent follows the [setup instructions](https://tastebase.design/llms.txt) for its client. All three clients can use the hosted MCP server. Claude Code and Codex also install the skill.
 
-| Tool | Input | Returns | Typical cost |
+Describe the page or component you need. Include your framework, existing kit and any limits on new dependencies. The agent can reuse project or native controls, install missing parts and explain what you need to build yourself.
+
+| Tool | What to ask for | What you get | Typical cost |
 | --- | --- | --- | --- |
-| `plan` | a whole brief: "iOS-feel habit tracker with charts" | the look's type/colour/motion rules, a library for each job (two from one kind when the brief names two jobs in it), with install command, usage and reason | ~820 tokens |
-| `pick` | one job: "copy button that confirms" | top 3 with reasons and "careful" notes | ~160 tokens |
-| `get` | an id (`vaul`) or a look (`apple`) | usage, agent note, adoption, use/avoid lists, alternatives | ~400 tokens |
-| `trending` | optional kind or framework | libraries gaining the most GitHub stars this week | ~250 tokens |
-| `taste` | an id (`sonner`, or one kit part: `kokonut-ui/pull-cord`) and hide, like, off-look or undo | saves the verdict to your account, through your agent key | ~30 tokens |
+| `plan` | A page, such as an iOS-style habit tracker with charts | Design rules, a recommendation for each task and any install commands | ~820 tokens |
+| `pick` | One task, such as a copy button that confirms the action | Up to three choices with reasons and caveats | ~160 tokens |
+| `get` | A library ID like `vaul` or a look ID like `apple` | Library usage, adoption and alternatives, or design rules for a look | ~400 tokens |
+| `trending` | Optional filters for category, framework or trend | Weekly GitHub star gains and whether growth is rising, steady or fading | ~250 tokens |
+| `taste` | A preference for a library like `sonner` or a part like `kokonut-ui/pull-cord` | Your connected agent saves the choice to your account | ~30 tokens |
 
-77 libraries across 14 kinds of job and 12 looks. Every library belongs to its authors; tastebase writes the notes.
+Use `use`, `depends` or `like` for a library. To exclude a library or part, choose `hide` everywhere or `off-look` for one look. Use `undo` to clear your choice.
 
-## Work on it
+The libraries belong to their authors. We write the recommendations.
 
-```bash
-pnpm i && cp .env.example .env
-pnpm dev          # the whole stack locally through Alchemy (site, /api, /mcp, KV)
-pnpm check        # what CI runs
-```
+## Contribute
 
-- [AGENTS.md](AGENTS.md): what we protect, where code lives, how to verify (for agents and people)
-- [docs/operations/development.md](docs/operations/development.md): local stack, profiles, reference sources
-- [docs/operations/deploy.md](docs/operations/deploy.md): stages, CI, previews, one-time setup
-- [docs/internals/overview.md](docs/internals/overview.md): architecture and the decisions behind it
-- [CONTRIBUTING.md](CONTRIBUTING.md): adding libraries, reporting wrong picks, pull requests
-
-Stack: Astro 7 + React islands (Motion, Torph, NumberFlow, Paper Shaders, Glisse) on one Cloudflare Worker, with
-KV and an hourly cron, all declared in [`alchemy.run.ts`](alchemy.run.ts) (Alchemy v2).
+[Set up a local checkout](docs/operations/development.md) and read the [contribution guide](CONTRIBUTING.md). See how to [test recommendations](evals/README.md) and [deploy a release](docs/operations/deploy.md).

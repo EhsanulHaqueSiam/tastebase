@@ -1,29 +1,19 @@
 # Contributing
 
-Setup, the local stack and checks: [docs/operations/development.md](docs/operations/development.md).
-How the code is organized and what we protect: [AGENTS.md](AGENTS.md) (written for agents, useful for people).
+[Run tastebase locally](docs/operations/development.md). To report a wrong recommendation, include the exact input, the result and what you expected. For a site bug, include the steps to reproduce it.
 
-## What helps most
+## Check a library
 
-- **Registry entries**: a library we are missing, or a better `useFor` / `avoidWhen` for one we have.
-  Follow [.agents/skills/add-library](.agents/skills/add-library/SKILL.md). Suggest one without code through
-  the "Suggest a library" issue form.
-- **Wrong picks**: a brief or job where `plan` / `pick` recommends the wrong library. Open an issue with the
-  exact input and what you expected; fixes follow [.agents/skills/tune-picks](.agents/skills/tune-picks/SKILL.md).
-- **Bugs** in the site, API or MCP server, with steps to reproduce.
+Read the publisher's docs. Check the npm package, GitHub activity, licence and pricing. Try the documented API. Run copy-in commands in a disposable project and inspect the files and network requests, even for a dry run.
 
-## Pull requests
+List a part as paid only if the free tier lacks it. Optional hosting and extra export formats alone do not make a library paid.
 
-- One problem per PR. Conventional commit title in plain language: `fix(engine): toasts no longer pick Mantine`.
-- Body: the problem, the change, how you verified it (`pnpm check` plus what you exercised). UI changes need
-  before/after screenshots; motion needs a short recording. Upload them to the PR, do not commit them.
-- `pnpm eval` needs the `claude` CLI. If `pnpm check` says recorded eval results are stale and you cannot run it,
-  say so in the PR and a maintainer will.
-- Maintainers can label a PR `preview` to deploy it to its own stage. Merging to `main` deploys production.
-- If an agent did the work, say which model and harness at the end of the description.
+Check screenshots for missing images, cookie banners and loading screens. Make sure the logo is visible on black. Check the library page and the answer your agent gets.
 
-## Ground rules
+Link to external resources without calling their services. Users connect integrations through their own accounts.
 
-- Every library belongs to its authors. Entries link to the real project and credit its author.
-- Facts come from npm, GitHub and the project's docs, not memory.
-- Keep answers small: `src/budget.test.ts` fails when tool schemas or answers grow past budget.
+## Open a pull request
+
+Use a [Conventional Commits](https://www.conventionalcommits.org/) title such as `feat(registry): add tanstack table`. Apply the `library` label to new entries.
+
+Describe the problem, what changed and how you tested it. Explain any changes in ranking. Attach screenshots for visual changes. If you cannot refresh a stale [evaluation](evals/README.md), name the cases that still need attention.

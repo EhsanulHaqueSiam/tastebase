@@ -1,6 +1,3 @@
-// A detail page's actions, twice over (after Design Index): outlined Visit and Share under the title, and a floating
-// pill at the bottom with the sidebar toggle, search, a solid Visit, Share and the theme toggle. The pill's sidebar toggle hides the
-// desktop rail so the live site gets the room, and opens the More sheet on phones; search opens the ⌘K palette.
 import { Check, Share2 } from "lucide-react";
 import { useState } from "react";
 import { haptic } from "../lib/haptics.ts";
@@ -16,7 +13,6 @@ type Props = { name: string; url: string; sponsored?: boolean };
 
 const visitRel = (sponsored?: boolean) => (sponsored ? "sponsored noopener" : "noopener");
 
-/** Share state for a button: "Copied" for a moment after the clipboard fallback. */
 function useShare(name: string, where: string) {
   const [copied, setCopied] = useState(false);
   const share = async () => {

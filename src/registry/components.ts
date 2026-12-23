@@ -1,7 +1,3 @@
-// Components each library documents on a page of its own: the name it uses, that page, and words people search for.
-// Partial by design: a missing name means "not listed yet", never "the library lacks it". From Col's verified index
-// (MIT, github.com/collection-of-things/Col); every URL re-checked on 2026-11-21 and dead ones dropped.
-
 export type Component = [name: string, url: string, aliases?: string[]];
 
 export const components: Record<string, Component[]> = {

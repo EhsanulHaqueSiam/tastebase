@@ -1,6 +1,3 @@
-// Client-safe: the resource categories the site lists at /<slug>, and which registry entries fill each one. A category
-// takes libraries by kind and resources by resource kind; a resource kind the registry does not have yet simply adds
-// nothing, so a category fills in when its entries land.
 import type { Kind } from "../../../src/registry/schema.ts";
 
 export type Category = { slug: string; label: string; blurb: string; kinds?: readonly Kind[]; resources: readonly string[] };
@@ -22,26 +19,18 @@ export const categories = [
 export type CategorySlug = (typeof categories)[number]["slug"];
 export type Pricing = "free" | "paid" | "freemium";
 
-/** One card in a category grid, "Recently added" or "Try these": a library or a resource. */
 export type Listing = {
   id: string;
   name: string;
   description: string;
-  /** The site itself. */
   url: string;
-  /** What the live preview opens, when not `url`: a library's demo page. */
   demo?: string;
-  /** Our detail page. */
   href: string;
   image: string;
   pricing: Pricing;
   addedAt?: string;
-  /** Category slug, or "browse" for a library outside every category. */
   category: string;
-  /** Up to five hex colours of its design (designeer's palette), shown as a strip under the screenshot. */
   palette?: string[];
-  /** A short muted preview clip (/videos/<id>.mp4) that plays while the card is hovered. */
   video?: string;
-  /** ISO date the site was found down: the card greys out and says so. */
   down?: string;
 };

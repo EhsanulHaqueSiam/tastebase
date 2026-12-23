@@ -13,8 +13,6 @@ import { Seg } from "./Seg.tsx";
 const SHOWN = 12;
 const words = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean);
 
-/** The shelf: screenshot cards with search, framework, sort and look filters. A look's picks lead, marked "pick"; a
- *  running sponsor leads before them and follows every 8th card. */
 export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: LookChip[] }) {
   const stats = useStats();
   const [q, setQ] = useState("");
@@ -27,7 +25,6 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
   const family = look?.family ?? look?.id;
   const picks = new Set(look?.picks);
   const terms = words(q);
-  // Typing a style's name offers it as a look chip. Families are always in the row.
   const offers = q.trim().length > 1 ? looks.filter((l) => l.family && l.id !== lookId && terms.every((t) => [l.name, l.id, ...l.signals].join(" ").toLowerCase().includes(t))).slice(0, 3) : [];
   const order = sortBy(sort, stats);
   const list = libs
@@ -36,11 +33,10 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
     .filter((l) => terms.every((t) => `${l.name} ${l.tagline} ${kindMeta[l.kind].label} ${l.aesthetic.join(" ")}`.toLowerCase().includes(t)))
     .sort((a, b) => Number(picks.has(b.id)) - Number(picks.has(a.id)) || order(a, b));
   const live = useSponsors();
-  // With a sponsor running, 10 libraries + 2 sponsor cards keep the first screen at 4 full rows of 3.
   const shown = showAll ? list : list.slice(0, live.length ? SHOWN - 2 : SHOWN);
 
   const chooseLook = (id?: string) => {
-    if (looks.find((l) => l.id === id)?.family) setQ(""); // the words were for the look, not for library names
+    if (looks.find((l) => l.id === id)?.family) setQ("");
     setLookId(id);
     setShowAll(false);
   };
@@ -60,7 +56,7 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
             type="search"
             value={q}
             onChange={(e) => (setQ(e.target.value), setShowAll(false))}
-            placeholder="Name, job or look, like “toast” or “claymorphism”"
+            placeholder="Search by name, task or look"
             aria-label="Search the shelf"
             autoComplete="off"
             spellCheck={false}
@@ -75,7 +71,6 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
             {frameworks.map((f) => <option key={f} value={f}>{FW[f]}</option>)}
           </select>
         </label>
-        {/* Scrolls inside its row on narrow screens: five sorts are wider than a 390px phone. */}
         <div className="max-w-full min-w-0 overflow-x-auto [scrollbar-width:none]">
           <Seg label="Sort">
             {SORTS.map(([id, label]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>)}
@@ -95,7 +90,7 @@ export default function Gallery({ libs, looks }: { libs: ShelfLib[]; looks: Look
           {list.length} {list.length === 1 ? "library" : "libraries"}
           {look && ` for ${look.name}`}
           {fw && ` on ${FW[fw]}`}
-          {q.trim() && ` matching “${q.trim()}”`}, {SORTS.find(([id]) => id === sort)![2]}
+          {q.trim() && ` matching "${q.trim()}"`}, {SORTS.find(([id]) => id === sort)![2]}
         </span>
         <button type="button" onClick={reset} disabled={!q && !lookId && !fw} className="text-fg2 transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-fg2">Reset</button>
       </div>
@@ -126,7 +121,6 @@ function Chip({ on, accent, ...rest }: { on: boolean; accent?: boolean } & Compo
   return <button type="button" aria-pressed={on} className={`press flex h-[30px] flex-none items-center gap-[7px] rounded-lg pr-2.5 pl-[7px] text-[12.5px] first:pl-2.5 ${ring}`} {...rest} />;
 }
 
-/** A look's ground with its accent in the corner. */
 function Swatch({ look }: { look: LookChip }) {
   return (
     <span aria-hidden className="relative size-4 shrink-0 overflow-hidden rounded shadow-[inset_0_0_0_1px_rgb(255_255_255/0.15)]" style={{ background: look.bg }}>

@@ -1,4 +1,3 @@
-// The terminal's side of `tastebase login` (src/login.ts). No cookies here: the CLI holds a secret or a key, never a session.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
 import { loginId } from "../../../../src/login-code.ts";

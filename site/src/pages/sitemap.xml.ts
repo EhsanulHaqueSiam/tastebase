@@ -1,4 +1,3 @@
-// /sitemap.xml: every prerendered page, so search engines find each library page. Prerendered.
 import type { APIRoute } from "astro";
 import { comparisons, roundups } from "../lib/articles.ts";
 import { categories } from "../lib/categories.ts";

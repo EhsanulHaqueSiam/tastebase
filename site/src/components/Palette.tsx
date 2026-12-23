@@ -1,7 +1,3 @@
-// Global ⌘K palette and the toast host. Persisted across page transitions (transition:persist in Base.astro).
-// Opens on ⌘K/Ctrl+K, on "/" when the page has no #ask input, on any [data-open-search] click, or on a "tb:search"
-// event whose detail prefills the query (HeaderSearch.tsx). Phones get it as a bottom drawer (vaul) instead.
-// With nothing typed it leads with a Browse group of the category pages, and on desktop its footer shows the keys.
 import { navigate } from "astro:transitions/client";
 import { Command } from "cmdk";
 import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
@@ -40,7 +36,7 @@ export default function Palette() {
   const [q, setQ] = useState("");
   useEffect(() => void (open || setQ("")), [open]);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => void list.current?.scrollTo(0, 0), [q]); // the best match is first; a scroll left from the last query hides it
+  useEffect(() => void list.current?.scrollTo(0, 0), [q]);
 
   // What had focus when the palette opened (its input takes focus as it mounts) gets it back on close, unless a pick
   // started a navigation: the router fires astro:before-preparation inside navigate(), before this cleanup runs.
@@ -51,8 +47,6 @@ export default function Palette() {
     document.querySelector<HTMLInputElement>("[data-palette] [cmdk-input]")?.focus();
     let leaving = false;
     const onLeave = () => (leaving = true);
-    // Its input is the one control: Tab stays there, even after a click on the panel left focus on the page. Tied to
-    // `open`, not to the panel, which stays mounted while it animates out.
     const onTab = (e: KeyboardEvent) => e.key === "Tab" && (e.preventDefault(), document.querySelector<HTMLInputElement>("[data-palette] [cmdk-input]")?.focus());
     document.addEventListener("astro:before-preparation", onLeave);
     window.addEventListener("keydown", onTab);
@@ -61,8 +55,6 @@ export default function Palette() {
       window.removeEventListener("keydown", onTab);
       const at = document.activeElement;
       if (!leaving && (at === document.body || at?.closest("[data-palette]")) && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
-      // Nothing to go back to: leave the input as it animates out, so keys typed meanwhile do not land in it (and come
-      // back as the next open's query).
       if (document.activeElement?.closest("[data-palette]")) (document.activeElement as HTMLElement).blur();
     };
   }, [open]);
@@ -87,13 +79,10 @@ export default function Palette() {
     return () => (window.removeEventListener("keydown", onKey), window.removeEventListener("tb:search", onSearch), document.removeEventListener("click", onClick));
   }, []);
 
-  // Fetch the list the first time the palette opens, not on every page.
   useEffect(() => {
     if (open && !lists) fetch("/api/libs").then((r) => r.json() as Promise<Lists>).then(setLists).catch(() => setLists({ libs: [], looks: [], resources: [] }));
   }, [open, lists]);
 
-  // The engine's picks for the query and the looks it names (what the home page shows), fetched as you type: a job in
-  // words ("toast that stacks", "glassmorphism card") is something names and descriptions alone cannot rank.
   const [best, setBest] = useState<{ q: string; libs: string[]; looks: string[] }>();
   useEffect(() => {
     const t = q.trim();
@@ -108,7 +97,7 @@ export default function Palette() {
     return () => (clearTimeout(wait), ctl.abort());
   }, [open, q]);
 
-  const ads = open ? liveSponsors(sponsors) : []; // read when the palette opens, so an ended sponsor drops out
+  const ads = open ? liveSponsors(sponsors) : [];
   const go = (href: string) => (setOpen(false), href.startsWith("/") ? navigate(href) : window.open(href, "_blank", "noopener"));
   const tile = (icon: ReactNode) => <span className="grid size-[26px] flex-none place-items-center rounded-md bg-s2 text-fg3">{icon}</span>;
   const sections: Section[] = !lists ? [] : [
@@ -116,13 +105,9 @@ export default function Palette() {
     ...(ads.length ? [{ id: "sponsored", heading: "Sponsored", cap: Infinity, rows: ads.map((s) => ({ id: `ad:${s.id}`, name: s.name, text: `${s.description} sponsored`, sub: s.description, mark: <img src={thumb(s.image)} alt="" className="h-[26px] w-[46px] flex-none rounded-md object-cover" />, href: s.url.startsWith("/") ? s.url : withUtm(s.url, "palette") })) }] : []),
     ...Object.entries(kindMeta).map(([k, m]) => ({ id: k, heading: m.label, cap: 5, rows: lists.libs.filter((l) => l.kind === k).map((l) => ({ id: `lib:${l.id}`, name: l.name, text: `${l.tagline} ${l.search}`, sub: l.tagline, mark: <LibMark lib={l} size={26} />, href: `/browse/${l.id}` })) })),
     { id: "looks", heading: "Looks", cap: 3, rows: lists.looks.map((a) => ({ id: `look:${a.id}`, name: a.name, text: `${a.summary} ${a.search} look`, sub: a.summary, mark: tile(<span className="size-2.5 rounded-full" style={{ background: a.accent }} />), href: `/looks/${a.id}` })) },
-    // What tastebase reviewed and does not recommend leads only on its name, never over a recommended match.
     ...Object.entries(resourceKinds).map(([k, label]) => ({ id: `res:${k}`, heading: `Resources · ${label}`, cap: 3, weight: k === "reviewed" ? 0.5 : 1, rows: lists.resources.filter((r) => r.kind === k).map((r) => ({ id: `res:${r.id}`, name: r.name, text: `${r.goodFor} ${label} resource`, sub: r.goodFor, mark: tile(<ArrowUpRight size={14} />), href: r.href })) })),
   ];
-  // With nothing typed, each group shows its first few (the Browse group links to the full lists): mounting all 900+
-  // entries made opening the palette cost ~300ms on a slow phone. Typing ranks them all (lib/search.ts).
   const rowsById = new Map(sections.flatMap((s) => s.rows.map((r) => [r.id, r] as const)));
-  // Picks for an earlier, shorter query stay up while the next ones load, so the list does not jump on every key.
   const fresh = best && q.trim().toLowerCase().startsWith(best.q.toLowerCase());
   const fit = fresh ? [...best.looks.map((id) => `look:${id}`), ...best.libs.map((id) => `lib:${id}`)].flatMap((id) => rowsById.get(id) ?? []) : [];
   const taken = new Set(fit.map((r) => r.id));

@@ -1,7 +1,3 @@
-// `pnpm eval design --compare <git ref>`: before and after sheets for a PR. For each brief, the page with tastebase
-// that the ref's record rests on (before) next to the one this checkout's record rests on (after), desktop and phone,
-// so a person can see what a change did instead of trusting the judge. Both are shot again with today's driver, so the
-// sheet compares the builds, not the screenshot code. Free: no model is called.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -17,7 +13,6 @@ import { inspect } from "./page.ts";
 type Recorded = { model: string; cases: Record<string, Entry> };
 const W = 560, H = 350, M = Math.round((H * 390) / 844);
 
-/** Writes `<cache>/design/<model>/compare/<brief>.png` for every brief both records have, and returns their paths. */
 export async function compare(ref: string, briefs: Brief[]): Promise<string[]> {
   const after: Recorded = JSON.parse(readFileSync(join(root, "evals/design/baseline.json"), "utf8"));
   const before: Recorded = JSON.parse(execFileSync("git", ["show", `${ref}:evals/design/baseline.json`], { cwd: root, encoding: "utf8" }));

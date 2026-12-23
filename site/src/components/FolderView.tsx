@@ -1,5 +1,3 @@
-// /f/<id>: one folder's libraries as cards. Anyone with the link sees a public folder; its owner also gets rename,
-// private/public, copy link and delete (FolderControls, as in the dashboard). Ownership comes from the account store, so the server page stays cacheable.
 import type { ShelfLib } from "../lib/server.ts";
 import { useAccount, type User } from "../lib/saved.ts";
 import { Avatar } from "./Avatar.tsx";
@@ -12,7 +10,6 @@ export default function FolderView(p: Props) {
   const { folders } = useAccount();
   const mine = folders.find((f) => f.id === p.id);
   const name = mine?.name ?? p.name;
-  // The owner filing a library out of this folder (from a card) drops it here at once.
   const libs = mine ? p.libs.filter((l) => mine.libs.includes(l.id)) : p.libs;
   const title = (
     <h1 id="folder-title" className="min-w-0 truncate text-[18px] font-semibold tracking-[-0.02em]">

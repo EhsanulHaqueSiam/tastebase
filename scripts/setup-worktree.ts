@@ -1,7 +1,3 @@
-// Prepares a fresh checkout or T3 worktree: links the main checkout's .env (secrets never get copied
-// into git) and installs dependencies. t3.json runs it on worktree creation, in the background, so it
-// leaves markers agents can wait on: .t3/setup-running (holds the PID), then .t3/setup-done or
-// .t3/setup-failed (with the error tail). Uses only Node built-ins because it runs before install.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -29,7 +25,6 @@ if (main && path.resolve(main) !== root && existsSync(path.join(main, ".env")) &
   console.log("linked .env from", main);
 }
 
-// A stale lockfile must fail, not be rewritten.
 const install = spawnSync("pnpm", ["install", "--frozen-lockfile"], { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 process.stdout.write(install.stdout ?? "");
 process.stderr.write(install.stderr ?? "");

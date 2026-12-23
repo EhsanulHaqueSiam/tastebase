@@ -1,5 +1,3 @@
-// The Chrome or Chromium binary for headless runs: $CHROMIUM, else the first installed Chromium browser in its usual
-// place (Chrome, Chromium, Edge, Brave), else `chromium` on the PATH. `npx tastebase` capture runs on users' machines.
 import { existsSync } from "node:fs";
 
 const { PROGRAMFILES = "C:\\Program Files", LOCALAPPDATA = "" } = process.env;

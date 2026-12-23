@@ -1,8 +1,6 @@
 import type { Library } from "../schema.ts";
 
-// Motion, text effects, interaction, feedback, scroll and glass. Verified against npm and GitHub on 2026-11-08.
 export default [
-  // ── motion ──────────────────────────────────────────────────────────────────────────────────────
   {
     id: "motion",
     name: "Motion",
@@ -408,7 +406,6 @@ export default [
     license: "MIT",
   },
 
-  // ── text-effects ────────────────────────────────────────────────────────────────────────────────
   {
     id: "torph",
     name: "Torph",
@@ -573,7 +570,6 @@ export default [
     license: "MIT",
   },
 
-  // ── interaction ─────────────────────────────────────────────────────────────────────────────────
   {
     id: "vaul",
     name: "Vaul",
@@ -875,7 +871,6 @@ export default [
     license: "MIT",
   },
 
-  // ── feedback ────────────────────────────────────────────────────────────────────────────────────
   {
     id: "sonner",
     name: "Sonner",
@@ -995,7 +990,6 @@ export default [
     license: "ISC",
   },
 
-  // ── scroll ──────────────────────────────────────────────────────────────────────────────────────
   {
     id: "lenis",
     name: "Lenis",
@@ -1039,7 +1033,6 @@ export default [
     license: "MIT",
   },
 
-  // ── glass ───────────────────────────────────────────────────────────────────────────────────────
   {
     id: "glisse",
     name: "Glisse",
@@ -1157,7 +1150,7 @@ export default [
   {
     id: "liquid-glass",
     name: "liquid-glass",
-    tagline: "A headless React lens that bends live DOM, with copy modes that refract in Safari and Firefox, not only Chrome.",
+    tagline: "A headless React lens that bends live DOM. Its copy modes support refraction in Chrome, Safari and Firefox.",
     kind: "glass",
     frameworks: ["react"],
     styling: "unstyled",
@@ -1660,7 +1653,6 @@ export default [
     author: "Russell Samora (The Pudding)",
     license: "MIT",
   },
-  // ── From the Col, designeer and Design Index directories, verified against npm and GitHub on 2026-11-21 ──────────
   {
     id: "fancy-components",
     name: "Fancy Components",

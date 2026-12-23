@@ -1,7 +1,5 @@
 import type { Style } from "../schema.ts";
 
-// Looks defined by a surface or material: glass, soft shadows, gradients, light, metal, natural and luxury materials,
-// and platform design systems.
 export default [
   {
     id: "liquid-glass",
@@ -49,8 +47,6 @@ export default [
     vs: "Not liquid glass: whole windows are glass and content sits on them, with no lensing. Not glassmorphism: no colour blobs; the backdrop is a real environment and depth comes from z-offset, scale and shadow. Not ios-native: 60pt targets and hover highlights instead of tab bars and sheets.",
     swatch: { bg: "linear-gradient(180deg,#5d6f7a,#2f3940)", surface: "rgba(90,90,90,.35)", text: "#ffffff", accent: "#ffffff", radius: 32, font: "sans", card: "backdrop-filter:blur(40px) saturate(150%);border:1px solid rgba(255,255,255,.18);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 30px 60px rgba(0,0,0,.35)", layout: "float" },
     signals: ["visionos", "vision pro", "apple vision", "spatial ui", "spatial computing", "spatial design"],
-    // Its glass is a window, not a lens (its own vs line), so CSS backdrop blur, not a Liquid Glass kit; and its backdrop
-    // is a real photo or room, not a shader. Builders given glisse here dropped it, quoting the vs line.
     picks: { "component-kit": ["shadcn-ui"], glass: [], background: [], "3d": ["r3f", "drei", "model-viewer"] },
     needs: [],
     type: "system-ui (SF Pro) one weight heavier than iOS: body 17px medium, titles 29px bold, large titles 48px bold. White primary text, secondary text as 60% white, never grey hex on glass.",
@@ -71,7 +67,7 @@ export default [
     swatch: { bg: "radial-gradient(60% 50% at 30% 15%,rgba(45,212,191,.55),transparent),radial-gradient(50% 45% at 75% 30%,rgba(139,92,246,.5),transparent),#04060f", surface: "#0a0e1a", text: "#f3f5ff", accent: "#5eead4", radius: 16, font: "sans", card: "border:1px solid rgba(255,255,255,.08);box-shadow:0 0 60px rgba(94,234,212,.12)", layout: "veil" },
     signals: ["aurora background", "aurora gradient", "aurora effect", "aurora ui", "northern lights", "aurora borealis"],
     picks: { background: ["paper-shaders", "react-bits", "aceternity-ui"] },
-    needs: ["background"], // the backdrop is the look
+    needs: ["background"],
     type: "Clean grotesk (Inter Display, Geist, General Sans) in white; hero 56-80px weight 600 at -0.03em; body 16-18px at 70% white.",
     colour: "Blue-black ground (#04060f to #0a0f1f), not pure #000. Two or three hues from one family (teal #2dd4bf, green #34d399, violet #8b5cf6) as large ellipses blurred 80-120px at 30-60% opacity, held in the top third of the hero. Text never sits on the brightest band; the UI accent is one of the aurora hues.",
     motion: "Bands drift and shift hue on a 15-30s ease-in-out loop, slow enough to look still at a glance (paper-shaders at speed 0.1-0.2, or transforms on pre-blurred blobs). Pause offscreen and under reduced motion; never animate blur.",
@@ -90,7 +86,7 @@ export default [
     swatch: { bg: "radial-gradient(at 0% 0%,#ffb86b 0,transparent 55%),radial-gradient(at 100% 0%,#ff5f9e 0,transparent 55%),radial-gradient(at 100% 100%,#7b61ff 0,transparent 55%),radial-gradient(at 0% 100%,#00d4ff 0,transparent 55%),#f6f4ff", surface: "#ffffff", text: "#0a2540", accent: "#635bff", radius: 12, font: "sans", card: "box-shadow:0 30px 60px -12px rgba(50,50,93,.25),0 18px 36px -18px rgba(0,0,0,.3)", layout: "mesh" },
     signals: ["mesh gradient", "gradient mesh", "stripe gradient", "flowing gradient", "liquid gradient", "like stripe"],
     picks: { background: ["paper-shaders", "shadergradient"] },
-    needs: ["background"], // the backdrop is the look
+    needs: ["background"],
     type: "Confident grotesk (Inter, General Sans, Söhne-like) at 600-700 for 48-72px headlines, -0.03em; navy text on white cards, never on the gradient's lightest area.",
     colour: "Four or five neighbouring hues that blend cleanly (orange #ffb86b, pink #ff5f9e, violet #7b61ff, cyan #00d4ff); complements meeting mid-mesh go grey-brown. The mesh fills the hero or one skewed band; the rest of the page is white with navy #0a2540 text and one accent taken from the mesh.",
     motion: "The mesh flows slowly (paper-shaders MeshGradient at speed 0.1-0.25, or a ShaderGradient URL from its editor); stop it offscreen and under reduced motion, falling back to a static mesh. UI motion stays at 200ms ease-out.",
@@ -109,7 +105,7 @@ export default [
     swatch: { bg: "url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%27160%27%20height=%27160%27%3E%3Cfilter%20id=%27n%27%3E%3CfeTurbulence%20type=%27fractalNoise%27%20baseFrequency=%27.8%27%20numOctaves=%273%27%20stitchTiles=%27stitch%27/%3E%3C/filter%3E%3Crect%20width=%27100%25%27%20height=%27100%25%27%20filter=%27url%28%23n%29%27%20opacity=%27.35%27/%3E%3C/svg%3E),linear-gradient(135deg,#f97316,#db2777 50%,#4f46e5)", surface: "#fff7ed", text: "#1c1917", accent: "#c2410c", radius: 16, font: "sans", card: "box-shadow:0 12px 32px rgba(28,25,23,.18)", layout: "grain" },
     signals: ["grainy gradient", "grain gradient", "grainy", "noise gradient", "noisy gradient", "film grain", "grain texture"],
     picks: {},
-    needs: ["background"], // the backdrop is the look
+    needs: ["background"],
     type: "A characterful grotesk or soft serif (Instrument Sans, Neue Montreal-like, Fraunces for display) at 500-600; large headlines over the grain, small UI text only on solid surfaces.",
     colour: "Two or three hues (tangerine #f97316, magenta #db2777, indigo #4f46e5, or sage and sand for calmer brands) in a wide soft blend, with 8-15% grain on top from an SVG feTurbulence tile or paper-shaders GrainGradient. Grain stays on the gradient; text, inputs and cards sit on clean solid surfaces.",
     motion: "Mostly static. If colours drift, keep it slow (speed 0.1-0.2) and keep the grain fixed rather than boiling. A CSS gradient plus a tiled SVG noise costs nothing.",
@@ -176,7 +172,7 @@ export default [
     swatch: { bg: "linear-gradient(180deg,#120024 0%,#3b0a5c 55%,#ff2e97 100%)", surface: "#1a0633", text: "#fdf0ff", accent: "#00e5ff", radius: 8, font: "display", card: "border:1px solid #ff2e97;box-shadow:0 0 18px rgba(255,46,151,.55),inset 0 0 12px rgba(0,229,255,.2)", layout: "horizon" },
     signals: ["synthwave", "outrun", "retrowave", "80s", "eighties", "miami vice", "80s neon", "neon grid", "sunset grid"],
     picks: {},
-    needs: ["background"], // the backdrop is the look
+    needs: ["background"],
     type: "Chrome or neon-outline display (Monoton, Audiowide, Righteous, or a brush script for one word) on the headline only, with a gradient or glow; a clean geometric sans (Montserrat, Outfit) for everything else.",
     colour: "Midnight purple sky (#120024 to #2b0b4a), a sunset band of amber #ff9e00, hot pink #ff2e97 and magenta #ff00ff, cyan #00e5ff grid lines. Glow is a text-shadow or box-shadow in the line colour at 0 0 8-20px, two neons per element at most.",
     motion: "The grid floor scrolls toward the viewer (CSS perspective with rotateX(60deg) and a moving repeating-linear-gradient, 2-4s linear loop); the sun stays still. Elements flicker in once, they don't keep pulsing. Stop the grid offscreen and under reduced motion.",
@@ -188,11 +184,11 @@ export default [
     family: "neon",
     name: "AI glow",
     summary: "The dark AI-launch page: near-black canvas, one radiant glow behind the hero, beams tracing borders, spotlight cards, gradient headline text.",
-    vs: "Not aurora: focused light (spotlights, beams, glowing edges), not drifting sky ribbons. Not cyberpunk: smooth and corporate-futuristic, no glitch or HUD clutter. Not dark-minimal: the glow is the brand moment, not just feedback.",
+    vs: "Not aurora: spotlights, beams and bright edges focus light on specific elements. Not cyberpunk: use smooth gradients without glitches or instrument panels. Not dark-minimal: the hero glows even when idle.",
     swatch: { bg: "radial-gradient(60% 40% at 50% 0%,rgba(124,92,255,.45),transparent 70%),#030303", surface: "#0b0b0f", text: "#f5f5f7", accent: "#a78bfa", radius: 14, font: "sans", card: "border:1px solid rgba(255,255,255,.08);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(167,139,250,.15),0 20px 60px -20px rgba(124,92,255,.5)", layout: "beam" },
     signals: ["ai glow", "glow effect", "glowing border", "gradient border", "border beam", "light beams", "beams", "spotlight effect"],
     picks: { "component-kit": ["shadcn-ui", "magic-ui", "aceternity-ui"], background: ["paper-shaders", "magic-ui", "aceternity-ui"] },
-    needs: ["background"], // the backdrop is the look
+    needs: ["background"],
     type: "Geist, Inter Display or Satoshi; hero 56-80px weight 500-600 at -0.04em, often a white-to-50%-white gradient on the headline. Body 15-17px at 60-70% white; Geist Mono for model names and code.",
     colour: "#000-#0a0a0a ground; one brand hue (violet #7c5cff, blue #3b82f6 or emerald #10b981) used only as light: a large radial glow behind the hero, 1px gradient borders, a beam travelling along a card edge. Cards #0b0b0f with rgba(255,255,255,.08) borders; everything else greyscale.",
     motion: "One showpiece in the hero (beam, spotlight or pointer glow), quiet elsewhere: border beams loop at 6-10s, spotlights trail the pointer by ~150ms, sections fade up 12px in 400ms once. Loops pause offscreen and under reduced motion.",
@@ -333,7 +329,7 @@ export default [
     signals: ["native mac", "native macos", "macos native", "mac-like", "appkit", "macos tahoe", "like finder", "macos sidebar"],
     picks: { primitives: ["react-aria", "base-ui"], command: ["cmdk"], interaction: ["dnd-kit", "pragmatic-drag-and-drop"] },
     type: "system-ui (SF Pro) at macOS sizes: body 13, headline 13 bold, subheadline 11, title 1 22, large title 26; sidebar rows 13px with 16px icons; tabular numerals in tables. Never iOS's 17px body.",
-    colour: "Window background #ececec (dark #1e1e1e), content #ffffff (dark #282828), sidebar a vibrant translucent material (blur 30px, saturate 180%, over rgba(240,240,240,.7)), separators rgba(0,0,0,.1). Selection uses the accent (#007aff) with white text, grey when the window is inactive.",
+    colour: "Window background #ececec (dark #1e1e1e), content #ffffff (dark #282828), translucent sidebar (blur 30px, saturate 180%, over rgba(240,240,240,.7)), separators rgba(0,0,0,.1). Selection uses the accent (#007aff) with white text, grey when the window is inactive.",
     motion: "Close to instant: 150-250ms ease-out for popovers and sheets (sheets drop from the toolbar), no bounce in menus, nothing animates on keyboard actions. Hover is a subtle fill (rgba(0,0,0,.05)), never a lift.",
     avoid: ["touch-size targets and type", "hamburger menus (use a sidebar and a command palette)", "custom scrollbars", "shadowed cards inside windows (use grouped forms and separators)"],
     references: [{ name: "HIG: Designing for macOS", url: "https://developer.apple.com/design/human-interface-guidelines/designing-for-macos" }],
@@ -430,7 +426,7 @@ export default [
     family: "luxury",
     name: "Art deco",
     summary: "1920s-30s glamour: symmetry, stepped and sunburst geometry, fine gold linework and tall geometric capitals on black, ivory or emerald.",
-    vs: "Not quiet-luxury: ornament and geometry are the point. Not luxury generally: a period style with fans, chevrons and gold lines, not just restraint. Not bauhaus: decorative and opulent, not functional primaries.",
+    vs: "Not quiet-luxury: repeat geometric ornaments across the page. Not luxury generally: fans, chevrons and gold lines identify the period. Not bauhaus: use geometry for decoration and metallic details.",
     swatch: { bg: "#0d1f1a", surface: "#10261f", text: "#f3ead7", accent: "#c9a24a", radius: 0, font: "display", card: "border:1px solid #c9a24a;box-shadow:inset 0 0 0 4px #10261f,inset 0 0 0 5px rgba(201,162,74,.6)", layout: "deco" },
     signals: ["art deco", "deco", "1920s", "gatsby", "roaring twenties", "jazz age"],
     picks: { icons: ["iconoir", "phosphor"], "text-effects": ["gsap-splittext", "torph"] },

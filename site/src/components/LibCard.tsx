@@ -1,5 +1,3 @@
-// The library card shared by the home shelf and the /browse directory, its sponsored twin, and the sort and save
-// pieces both use.
 import { ArrowUpRight, EyeOff, Heart } from "lucide-react";
 import { memo, useState, type CSSProperties } from "react";
 import type { Kind } from "../../../src/registry/schema.ts";
@@ -16,8 +14,6 @@ import { CopyButton, SpotCard } from "./fx.tsx";
 import { GithubMark } from "./GithubMark.tsx";
 import { LibMark } from "./LibMark.tsx";
 
-// "picks" is the default: the registry's own best-first order, which the prerendered page already has. A live-stats
-// default re-sorted the grid once stats loaded, moving every card on screen (CLS 0.2).
 export const SORTS = [
   ["picks", "Picks", "our picks first"],
   ["hot", "Hot this week", "hottest this week first"],
@@ -28,11 +24,10 @@ export const SORTS = [
 export type Sort = (typeof SORTS)[number][0];
 export const compact = new Intl.NumberFormat("en", { notation: "compact" });
 
-/** Comparator for a sort; missing stats count as zero, so libraries without numbers sink. */
 export function sortBy(sort: Sort, stats: Stats | undefined) {
   const n = (id: string, k: "stars" | "starsWeek" | "agentUses") => stats?.[id]?.[k] ?? 0;
   return {
-    picks: () => 0, // stable sort keeps registry order
+    picks: () => 0,
     hot: (a: ShelfLib, b: ShelfLib) => n(b.id, "starsWeek") - n(a.id, "starsWeek") || n(b.id, "stars") - n(a.id, "stars"),
     stars: (a: ShelfLib, b: ShelfLib) => n(b.id, "stars") - n(a.id, "stars"),
     agents: (a: ShelfLib, b: ShelfLib) => n(b.id, "agentUses") - n(a.id, "agentUses") || n(b.id, "stars") - n(a.id, "stars"),
@@ -40,14 +35,12 @@ export function sortBy(sort: Sort, stats: Stats | undefined) {
   }[sort];
 }
 
-/** The live number a sort is about: weekly gain for hot, total for stars, agent uses, nothing for picks or A to Z. */
 export function statBadge(sort: Sort, s: Stats[string] | undefined) {
   if (sort === "hot") return s?.starsWeek ? `+${compact.format(s.starsWeek)}★ wk` : "";
   if (sort === "agents") return s?.agentUses ? `${compact.format(s.agentUses)} agent uses wk` : "";
   return sort === "stars" && s?.stars ? `${compact.format(s.stars)}★` : "";
 }
 
-/** A kind's icon in its colour; it plays its hover motion when an `.anim-host` ancestor is hovered. */
 export function KindIcon({ kind, size = 15 }: { kind: Kind; size?: number }) {
   const m = kindMeta[kind];
   return (
@@ -57,14 +50,11 @@ export function KindIcon({ kind, size = 15 }: { kind: Kind; size?: number }) {
   );
 }
 
-// Seven spokes of paired confetti for the save burst, from Bencho's Like block.
 const CONFETTI = ["#f48ea7", "#cc8ef5", "#8ce8c3", "#91d2fa", "#f5a524", "#e5484d", "#9fc7fa"];
 
-/** Heart toggle for one library; saved ids live in the account when signed in, else localStorage (lib/saved.ts). Saving blooms and bursts (.lk-* in
- *  styles.css, after Bencho's Like) and gives a success haptic on phones; unsaving is quiet. */
 export function SaveButton({ id, name, className = "" }: { id: string; name: string; className?: string }) {
   const on = useSaved().includes(id);
-  const [beat, setBeat] = useState(0); // a fresh key per save, so each one replays once and a page load never does
+  const [beat, setBeat] = useState(0);
   return (
     <button
       type="button"
@@ -96,8 +86,6 @@ export function SaveButton({ id, name, className = "" }: { id: string; name: str
   );
 }
 
-/** Hides one library or resource from the user's agent (their key, /mcp), or shows it again. Signed out, it asks them to
- *  sign in. A hidden card fades (`group-has-[[data-hidden]]`) under HiddenNote. */
 export function HideButton({ id, name, href, className = "" }: Item & { className?: string }) {
   const on = useHidden(id);
   return (
@@ -114,7 +102,6 @@ export function HideButton({ id, name, href, className = "" }: Item & { classNam
   );
 }
 
-/** Over a hidden card: says so, with Undo. Renders nothing while the card is not hidden. */
 export function HiddenNote({ id, name, href }: Item) {
   if (!useHidden(id)) return null;
   return (
@@ -127,9 +114,6 @@ export function HiddenNote({ id, name, href }: Item) {
   );
 }
 
-/** Amber "★ Editor's pick" over a card's screenshot, for items the site owner vouches for (lib/picks.ts). Fixed amber:
- *  it always sits on the dark chip, whatever the theme. `tight`: in a card under 15rem (an `@container`), only the star
- *  shows, so it clears the card's action buttons. Renders nothing for other items. */
 export function EditorBadge({ id, tight }: { id: string; tight?: boolean }) {
   if (!useEditorPick(id)) return null;
   return (
@@ -139,10 +123,6 @@ export function EditorBadge({ id, tight }: { id: string; tight?: boolean }) {
   );
 }
 
-/** Screenshot card: links to the library page; install, GitHub, folder, hide and save sit outside the link. */
-// Memoized: the directory keeps every card mounted and re-renders on each filter change.
-/** `eager` for the first card on screen: its screenshot is often the page's largest paint. `late` holds the screenshot
- * back (useLoaded) for cards below the first view. */
 export const LibCard = memo(function LibCard({ lib, badge, pick, eager, late }: { lib: ShelfLib; badge?: string; pick?: boolean; eager?: boolean; late?: boolean }) {
   return (
     <div className="anim-host group relative">
@@ -172,7 +152,6 @@ export const LibCard = memo(function LibCard({ lib, badge, pick, eager, late }: 
         <SaveButton id={lib.id} name={lib.name} className="bg-black/55 backdrop-blur-md" />
       </div>
       <HiddenNote id={lib.id} name={lib.name} href={`/browse/${lib.id}`} />
-      {/* Outside the link so the buttons are not nested in it; they sit over the kind label. */}
       <div className="card-acts absolute right-3 bottom-[15px] flex gap-1 bg-[linear-gradient(to_left,var(--color-s1)_75%,transparent)] pl-8">
         <CopyButton value={lib.install} label="Install" className="h-8" />
         {lib.repo && (
@@ -186,7 +165,6 @@ export const LibCard = memo(function LibCard({ lib, badge, pick, eager, late }: 
   );
 });
 
-/** A sponsor in a LibCard grid: the same card shape, linking straight to its site, with "Sponsored" where the kind goes. */
 export function SponsorLibCard({ sponsor, where }: { sponsor: Sponsor; where: string }) {
   return (
     <a href={withUtm(sponsor.url, where)} target="_blank" rel="sponsored noopener" className="group block">

@@ -1,4 +1,3 @@
-// Dark/light switch for the header and the detail pill: the sun shows in dark (tap for light), the moon in light.
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
 import { setTheme, useTheme } from "../lib/theme.ts";

@@ -1,11 +1,3 @@
-// A production copy on this machine: the site built as a deploy builds it, served by workerd (Cloudflare's own runtime)
-// with a throwaway KV and D1 that hold one busy account. The perf tools and flows can then test real bundles, signed in
-// too, without deploying a stage or spending its quota.
-//   pnpm serve                build, serve, print the URL, run until Ctrl+C
-//   pnpm serve --no-build     serve the last build
-//   pnpm serve --port 1400    where to listen (1400 by default); the next port is the same over HTTP/2, for the bench
-// Writes bench-results/local.json (URL, session cookie, agent key), which the other tools read as `local`:
-//   pnpm bench local · pnpm load local · pnpm agent local
 import * as AstroFramework from "@alchemy.run/frontend-frameworks/astro";
 import cloudflare from "@alchemy.run/frontend-frameworks/astro/cloudflare";
 import * as Bindings from "@alchemy.run/cloudflare-runtime/core/bindings";
@@ -34,8 +26,8 @@ const COMPAT = { compatibilityDate: "2026-08-31", compatibilityFlags: ["nodejs_c
 
 if (!process.argv.includes("--no-build") || !existsSync(join(dist, "server"))) {
   const t = Date.now();
-  process.env.TB_LOCAL_BUILD = "1"; // site/build.ts skips the share cards
-  process.chdir(site); // Astro finds its config from the working directory
+  process.env.TB_LOCAL_BUILD = "1";
+  process.chdir(site);
   await Effect.runPromise(
     Effect.gen(function* () {
       const astro = yield* AstroFramework.make({ root: site, target: cloudflare({ worker: { ...COMPAT, main: join(site, "src/worker.ts") }, sessions: false }) });
@@ -52,7 +44,6 @@ const modules: Module[] = files(join(dist, "server"))
   .map((f) => ({ name: relative(join(dist, "server"), f), type: "ESModule", content: readFileSync(f, "utf8") }));
 const entry = modules.find((m) => /^entry\.m?js$/.test(m.name));
 if (!entry) throw new Error(`no server entry in ${dist}/server; run pnpm serve without --no-build`);
-// Only this copy has /__seed: the local D1 and KV can be written from inside the Worker alone.
 const SEED = `import worker from "./${entry.name}";
 export * from "./${entry.name}";
 export default { ...worker, async fetch(req, env, ctx) {
@@ -67,13 +58,9 @@ const secret = "local-only-secret-local-only-secret";
 const account = await busyAccount(secret);
 const migrations = readdirSync(join(root, "migrations")).sort().flatMap((f) => readFileSync(join(root, "migrations", f), "utf8").replace(/^\s*--.*$/gm, "").split(/;\s*(?:\n|$)/).map((s) => s.trim()).filter(Boolean));
 
-/** Stands in for Cloudflare's edge in front of the Worker, which workerd alone does not: Brotli, since page weight is most
- *  of a phone's load, and HTTP/2, since over HTTP/1.1 a browser fetches six files at a time and a page's fifty small
- *  bundles queue for seconds. Browsers speak HTTP/2 only over TLS, so theirs is the https port. */
 function edge(origin: URL, http: string) {
   const done = new Map<string, Buffer>();
   const answer = (req: IncomingMessage | Http2ServerRequest, res: ServerResponse | Http2ServerResponse) => {
-    // The Worker sees one plain-http site on both ports: its origin checks and cookie names depend on it.
     const kept = Object.fromEntries(Object.entries(req.headers).filter(([k]) => !k.startsWith(":")));
     const headers = { ...kept, host: new URL(http).host, ...(kept.origin && { origin: http }) };
     const write = (status: number, h: OutgoingHttpHeaders, body?: Buffer) => {
@@ -101,7 +88,6 @@ function edge(origin: URL, http: string) {
   return { plain: createServer(answer), secure: createSecureServer({ ...certificate(), allowHTTP1: true }, answer) };
 }
 
-/** A throwaway certificate; the bench tells its own Chrome to accept it. */
 function certificate() {
   const dir = mkdtempSync(join(tmpdir(), "tastebase-cert-")), key = join(dir, "key.pem"), cert = join(dir, "cert.pem");
   execFileSync("openssl", ["req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "7", "-subj", "/CN=127.0.0.1", "-keyout", key, "-out", cert], { stdio: "ignore" });
@@ -144,7 +130,6 @@ await Effect.runPromise(
     }),
   ).pipe(
     Effect.provide(layerRuntime({ api: { accountId: "local" } })),
-    // Only bindings to real Cloudflare resources use credentials, and this copy has none.
     Effect.provide(Credentials.fromApiToken({ apiToken: Redacted.make("local") })),
     Effect.provide(FetchHttpClient.layer),
     Effect.provide(NodeServices.layer),

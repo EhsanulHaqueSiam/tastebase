@@ -2,17 +2,15 @@ import { Wand2 } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Skeleton } from "skullet/react";
+import { toast } from "sonner";
 import { TextMorph } from "torph/react";
 import { kindMeta } from "../lib/kinds.ts";
 import type { PlanJson } from "../lib/server.ts";
 import { CopyButton, Rise, SpotCard } from "./fx.tsx";
 
-/** The `plan` tool, live: edit the brief, the stack re-ranks. First result is server-rendered. */
 export default function PlanDemo({ initial, briefs }: { initial: PlanJson; briefs: string[] }) {
   const [brief, setBrief] = useState(briefs[0] ?? "");
   const [p, setP] = useState(initial);
-  // The last answer stays up while the next loads; only a slow answer (past 200ms) turns it into a Skullet skeleton
-  // measured from these rows, so typing on a fast connection never flashes.
   const [slow, setSlow] = useState(false);
   useEffect(() => {
     if (brief === briefs[0]) return setP(initial);
@@ -21,16 +19,14 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
     const t = setTimeout(() => {
       wait = setTimeout(() => setSlow(true), 200);
       fetch(`/api/plan?brief=${encodeURIComponent(brief)}`, { signal: ctl.signal })
-        .then((r) => r.json() as Promise<PlanJson>)
+        .then((r) => (r.ok ? (r.json() as Promise<PlanJson>) : Promise.reject(new Error(`${r.status}`))))
         .then(setP)
-        .catch(() => {})
+        .catch(() => ctl.signal.aborted || toast.error("Couldn't plan that. Check your connection and try again.", { id: "plan" }))
         .finally(() => (clearTimeout(wait), setSlow(false)));
     }, 220);
     return () => (clearTimeout(t), clearTimeout(wait), ctl.abort());
   }, [brief]);
 
-  // The box only grows while someone tries briefs: a shorter answer would pull everything below it up under the
-  // cursor. A resize starts over, since the stacked phone layout and the two columns differ in height.
   const grid = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = grid.current;
@@ -45,8 +41,8 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
   return (
     <section id="plan" className="mx-auto max-w-6xl px-4 py-28">
       <Rise>
-        <h2 className="text-[clamp(28px,3.6vw,44px)] leading-tight font-semibold tracking-[-0.035em]">Describe the app. Get the stack.</h2>
-        <p className="mt-2 max-w-[60ch] text-[15px] text-fg2">This box calls the same <code className="font-mono text-[13px] text-fg">plan</code> tool your agent uses. It reads the look from your words, then picks one library per job.</p>
+        <h2 className="text-[clamp(28px,3.6vw,44px)] leading-tight font-semibold tracking-[-0.035em]">Plan your app</h2>
+        <p className="mt-2 max-w-[60ch] text-[15px] text-fg2">Try the same <code className="font-mono text-[13px] text-fg">plan</code> tool your agent uses. Include the look, framework and any libraries you already use.</p>
       </Rise>
       <div ref={grid} className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.25fr]">
         <Rise delay={0.05} className="flex flex-col gap-3">
@@ -64,7 +60,7 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
             <div className="flex items-center gap-2 text-[13px] text-fg2"><Wand2 size={14} className="text-violet" /> Look</div>
             <TextMorph as="div" className="mt-1 text-2xl font-semibold tracking-[-0.03em]">{p.look.name}</TextMorph>
             {(p.look.guessed || p.look.also.length > 0) && (
-              <p className="mt-0.5 text-[12.5px] text-fg3">{p.look.guessed ? "Default: the brief names no look." : `Also fits ${p.look.also.join(", ")}.`}</p>
+              <p className="mt-0.5 text-[12.5px] text-fg3">{p.look.from ? `Read from “${p.look.from}”.` : p.look.guessed ? "Default: the brief names no look." : `Also fits ${p.look.also.join(", ")}.`}</p>
             )}
             <p className="mt-1 text-fg2">{p.look.summary}</p>
             <dl className="mt-4 grid gap-2 text-[13px]">
@@ -94,8 +90,6 @@ export default function PlanDemo({ initial, briefs }: { initial: PlanJson; brief
                 {p.items.map(({ kind, pick, empty }, i) => {
                   const m = kindMeta[kind];
                   return (
-                    // Keyed by job, not job + library: a row whose pick changes stays in place and fades its content,
-                    // so only rows that come or go move the list.
                     <motion.li
                       key={kind}
                       layout

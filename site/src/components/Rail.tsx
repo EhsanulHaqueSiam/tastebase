@@ -1,7 +1,3 @@
-// Desktop navigation, a 56px icon rail. Hovering an item slides one highlight to it (Motion Primitives'
-// AnimatedBackground) and plays its icon (lucide-animated); a single tooltip travels between items (transitions.dev's
-// tooltip recipe, turned to run vertically). Hidden below lg, where TabBar takes over. Persists across navigations.
-// ⌘B (Ctrl+B) hides and shows it, as Design Index's sidebar does.
 import { MotionConfig } from "motion/react";
 import { useEffect, useRef } from "react";
 import { isCurrent, sections, usePath, type AnimatedIcon, type IconHandle } from "../lib/nav.ts";
@@ -17,7 +13,6 @@ export default function Rail({ path: initial }: { path: string }) {
   const tip = useRef<HTMLSpanElement>(null);
   const icons = useRef(new Map<string, IconHandle>());
 
-  // The header's "tastebase / Section" crumb persists too, so the rail keeps it in step.
   useEffect(() => {
     const crumb = document.querySelector("[data-crumb]");
     if (crumb) crumb.textContent = sections.find((s) => isCurrent(s, path))?.label ?? "";
@@ -29,7 +24,6 @@ export default function Rail({ path: initial }: { path: string }) {
     return () => removeEventListener("keydown", onKey);
   }, []);
 
-  // From the recipe: snap the bubble under a new target while hidden so only the appear plays; tween while showing.
   const show = (label: string, target: HTMLElement) => {
     const t = tip.current!;
     const text = t.firstElementChild!;

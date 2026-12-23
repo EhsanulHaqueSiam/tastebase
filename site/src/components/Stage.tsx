@@ -5,7 +5,6 @@ import { shot } from "../lib/kinds.ts";
 import { withUtm } from "../lib/utm.ts";
 import { demos } from "./Demos.tsx";
 
-/** Center pane on a library page: the live demo when we have one, else a screenshot of its site. */
 export default function Stage({ id, name, url }: { id: string; name: string; url: string }) {
   const Demo = demos[id];
   const [view, setView] = useState<"demo" | "site">(Demo ? "demo" : "site");
@@ -22,8 +21,6 @@ export default function Stage({ id, name, url }: { id: string; name: string; url
         <a href={withUtm(url, "embed")} target="_blank" rel="noopener" className="press inline-flex items-center gap-1 text-[12.5px] text-fg2 hover:text-fg">Open site <ArrowUpRight size={13} /></a>
       </div>
       <div className="dots relative grid flex-1 place-items-center overflow-hidden p-6">
-        {/* initial={false}: the first view shows as rendered on the server, not at opacity 0 until hydration (the page's
-            LCP in an agent's chat); switching views still animates. */}
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={view}

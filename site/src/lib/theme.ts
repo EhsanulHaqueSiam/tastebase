@@ -1,5 +1,3 @@
-// Client-safe: dark (the default) or light. The choice lives in localStorage and on <html data-theme>; Base.astro's head
-// script applies it before first paint and again after every client navigation, so there is no flash.
 import { useSyncExternalStore } from "react";
 
 export type Theme = "dark" | "light";
@@ -15,6 +13,6 @@ export function setTheme(t: Theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#ffffff" : "#000000");
   try {
     localStorage.setItem(THEME_KEY, t);
-  } catch {} // private mode: the choice lasts for this page only
+  } catch {}
   dispatchEvent(new Event("tb:theme"));
 }

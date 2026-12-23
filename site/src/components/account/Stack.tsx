@@ -1,6 +1,3 @@
-// The dashboard's home: one row per job, with what the user's agent installs, why, and what it must not touch. A row opens
-// on everything else that fits, to use, use on a condition, or rule out. The rows come from the engine the agent asks
-// (GET /api/stack), read again after each choice.
 import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -16,8 +13,7 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
   const a = useAccount();
   const [rows, setRows] = useState<StackRow[]>();
   const [open, setOpen] = useState<string>();
-  const asked = useRef(0); // only the newest answer lands
-  // Everything that can move a pick. A reason alone does not, but its row shows it.
+  const asked = useRef(0);
   const taste = JSON.stringify([a.reviews.map((r) => [r.id, r.look, r.verdict, r.reason]), a.saved, a.look, a.framework]);
   useEffect(() => {
     const n = ++asked.current;
@@ -31,7 +27,7 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
     >
       {!a.keys.length && (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-s1 px-3.5 py-3 shadow-[inset_0_0_0_1px_var(--color-line2)]">
-          <p className="text-[13.5px]">No agent is signed in yet, so nothing follows this stack.</p>
+          <p className="text-[13.5px]">Connect an agent to use this stack in your projects.</p>
           <a href="#agents" className={`${btn} bg-fg text-bg shadow-none`}>Connect an agent</a>
         </div>
       )}
@@ -51,7 +47,6 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
 
 function Job({ row, libs, looks, open, onToggle }: { row: StackRow; libs: LibNames; looks: LookNames; open: boolean; onToggle: () => void }) {
   const { reviews, look } = useAccount();
-  // A base kit may be styled or bare; either way it is this job.
   const same = (id: string) => { const k = libs[id]?.kind; return k === row.kind || (row.label === "Base kit" && (k === "component-kit" || k === "primitives")); };
   const said = reviews.filter((r) => same(r.id) && (!r.look || r.look === look));
   const never = said.filter((r) => r.verdict === "never");
@@ -80,7 +75,7 @@ function Job({ row, libs, looks, open, onToggle }: { row: StackRow; libs: LibNam
       {open && (
         <ul id={panel} className="pb-2 max-sm:divide-y max-sm:divide-line">
           {all.map((o) => <Choice key={o.id} id={o.id} why={o.why} rising={o.rising} libs={libs} looks={looks} />)}
-          {!all.length && <li className="pb-2 text-[13px] text-fg2">Nothing we list runs on your framework for this job yet.</li>}
+          {!all.length && <li className="pb-2 text-[13px] text-fg2">No listed library handles this task in your framework.</li>}
         </ul>
       )}
     </li>

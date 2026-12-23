@@ -2,6 +2,7 @@ import NumberFlow from "@number-flow/react";
 import { ArrowRight, Search, SearchX, X } from "lucide-react";
 import { motion, useScroll, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import { TextMorph } from "torph/react";
 import type { Listing } from "../lib/categories.ts";
 import { cue } from "../lib/sound.ts";
@@ -18,14 +19,8 @@ const SLOTS = 4;
 type Results = { relevant: Listing[]; similar: Listing[] };
 type Tab = keyof Results;
 
-/** Hero: morphing headline, live search with a few queries to try, rolling counts and one sponsor row (up to four
- *  names; open slots fold into a single "Sponsor" cell). Lifts and blurs away on scroll. Searching (also from a ?q=
- *  link, which the WebSite JSON-LD's SearchAction points at) folds the hero up and shows Design Index's result grid:
- *  Relevant and Similar tabs with counts, a sponsor first and after every 8th card, Clear, and an empty tab that
- *  points at the other one. */
 export default function Hero({ counts }: { counts: { libs: number; resources: number; looks: number } }) {
   const ads = useSponsors("home");
-  // The word changes only when the user points at or presses it: the site has no motion on a loop.
   const [w, setW] = useState(0);
   const next = () => setW((i) => (i + 1) % WORDS.length);
 
@@ -43,19 +38,17 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
     const ctl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctl.signal })
-        .then((r) => r.json() as Promise<Results>)
+        .then((r) => (r.ok ? (r.json() as Promise<Results>) : Promise.reject(new Error(`${r.status}`))))
         .then((r) => {
           setRes(r);
           setTab(r.relevant.length || !r.similar.length ? "relevant" : "similar");
           cue(r.relevant.length + r.similar.length ? "ready" : "warning");
         })
-        .catch(() => {});
+        .catch(() => ctl.signal.aborted || toast.error("Couldn't search. Check your connection and try again.", { id: "search" }));
     }, 200);
     return () => (clearTimeout(t), ctl.abort());
   }, [q]);
   const clear = () => (setQ(""), input.current?.focus());
-  // The engine picks only libraries: hand the query to the ⌘K palette (Palette.tsx), which also searches looks and
-  // every design resource, the reviewed ones included.
   const palette = () => window.dispatchEvent(new CustomEvent("tb:search", { detail: q }));
   const active = !!q.trim();
   const other: Tab = tab === "relevant" ? "similar" : "relevant";
@@ -81,11 +74,9 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
     <section ref={ref} className={`relative isolate flex flex-col items-center px-4 ${active ? "pt-24 pb-16" : "pt-[18svh] pb-20"}`}>
       <ShaderBg className="absolute inset-0 -z-10 opacity-80" colors={light ? ["#ffffff", "#c9d3ff", "#e3d9ff", "#f6f7fb", "#b9ccff"] : ["#000000", "#0b1250", "#2a1a6e", "#05060d", "#123a8a"]} />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-gradient-to-b from-transparent to-bg" />
-      {/* While searching, the results scroll with the page: no lift-and-blur. */}
       <motion.div style={active ? undefined : { y, opacity: fade, filter: blur }} className="flex w-full flex-col items-center">
         {!active && (
           <>
-            {/* CSS entrance, not motion's: it starts at first paint, before this island hydrates (the page's LCP). */}
             <h1 className="enter text-center text-[clamp(38px,6.4vw,76px)] leading-[1.02] font-semibold tracking-[-0.045em] [text-shadow:0_2px_30px_color-mix(in_srgb,var(--color-fg)_18%,transparent)]">
               find any{" "}
               <button type="button" onClick={next} onPointerEnter={(e) => e.pointerType === "mouse" && next()} className="cursor-pointer rounded-lg outline-offset-4">
@@ -93,11 +84,10 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               </button>
             </h1>
             <p style={{ animation: "blur-in 600ms var(--ease-quart) 250ms backwards" }} className="mt-4 max-w-[52ch] text-center text-[15px] text-fg2">
-              Hand-picked UI libraries, each with a note on when to use it. Your coding agent reads the same notes through MCP.
+              Compare UI libraries and see when to use each one. Your coding agent can read the same notes through MCP.
             </p>
           </>
         )}
-        {/* Rises in with CSS from first paint, so the search box shows before the island hydrates on a slow phone. */}
         <div style={{ animation: "enter-late 700ms var(--spring) 350ms backwards" }} className={`w-full max-w-[580px] ${active ? "" : "mt-8"}`}>
           <label className="flex items-center gap-3 rounded-2xl bg-bg/55 px-4 py-3.5 shadow-[0_0_0_1px_var(--color-line2),0_30px_80px_-30px_rgb(0_0_0/0.9)] backdrop-blur-xl transition-shadow duration-300 focus-within:shadow-[0_0_0_1px_rgb(91_124_255/0.7),0_0_0_5px_rgb(91_124_255/0.15)]">
             <Search size={16} className="text-fg3" />
@@ -109,7 +99,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-              placeholder="ask anything, like “animated price” or “bottom sheet”"
+              placeholder="Try animated price or bottom sheet"
               className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-fg3 [&::-webkit-search-cancel-button]:hidden"
               autoComplete="off"
               aria-label="Search libraries"
@@ -194,7 +184,7 @@ export default function Hero({ counts }: { counts: { libs: number; resources: nu
               )}
             </>
           ) : (
-            <Empty title="No libraries fit that" body="Try the job in other words, like “toast” or “bottom sheet”. Search also finds looks and design resources by name.">
+            <Empty title="No libraries fit that" body="Try a task like toast or bottom sheet. You can also search by look or resource name.">
               <div className="mt-5 flex flex-wrap justify-center gap-2">
                 <button type="button" onClick={palette} data-sound="tap" className="press inline-flex h-10 items-center rounded-xl bg-fg px-4 text-[13.5px] font-semibold text-bg hover:opacity-90">Search looks and resources</button>
                 <a href="/browse" className="press inline-flex h-10 items-center rounded-xl px-4 text-[13.5px] font-semibold text-fg shadow-[inset_0_0_0_1px_var(--color-line2)] hover:bg-s2">Browse libraries</a>

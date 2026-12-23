@@ -1,7 +1,6 @@
 import type { Library } from "../schema.ts";
 
 export default [
-  // ── React: the default kit and the primitives under it ──────────────────────────────────────────────
   {
     id: "shadcn-ui",
     name: "shadcn/ui",
@@ -229,7 +228,6 @@ export default [
     license: "MIT",
   },
 
-  // ── React: shadcn-registry kits with a point of view ─────────────────────────────────────────────────
   {
     id: "kobra",
     name: "Kobra",
@@ -610,7 +608,6 @@ export default [
     license: "MIT + Commons Clause",
   },
 
-  // ── React: installable styled kits ───────────────────────────────────────────────────────────────────
   {
     id: "heroui",
     name: "HeroUI",
@@ -781,7 +778,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Vue ──────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "shadcn-vue",
     name: "shadcn-vue",
@@ -932,7 +928,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Svelte ───────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "shadcn-svelte",
     name: "shadcn-svelte",
@@ -1023,7 +1018,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Solid ────────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "kobalte",
     name: "Kobalte",
@@ -1066,7 +1060,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Command palettes ─────────────────────────────────────────────────────────────────────────────────
   {
     id: "cmdk",
     name: "cmdk",
@@ -1101,14 +1094,13 @@ export default [
         "Command.Separator", "Command.Empty", "Command.Loading", "useCommandState",
       ],
     },
-    url: "https://github.com/dip/cmdk", // cmdk.paco.me now redirects here
+    url: "https://github.com/dip/cmdk",
     repo: "https://github.com/dip/cmdk",
     npm: "cmdk",
     author: "Paco Coursey",
     license: "MIT",
   },
 
-  // ── Agent and chat UI ────────────────────────────────────────────────────────────────────────────────
   {
     id: "assistant-ui",
     name: "assistant-ui",
@@ -1275,7 +1267,7 @@ export default [
     note: "Prebuilt CSS, so no StyleX build plugin: import the reset, core and theme stylesheets in that order and wrap the app in `<Theme>`; override with `className` (Tailwind or plain CSS). `npx @astryxdesign/cli init` writes the component index into AGENTS.md; always use the scoped name, bare `npx astryx` is an unrelated package. Button needs a `label` (its accessible name); `clickAction` shows a spinner while its promise runs. 0.x beta: pin the version; chart packages are canary only.",
     weight: "medium",
     a11y: "strong",
-    maturity: "experimental", // 0.x (0.7 in Nov 2026), first published June 2026
+    maturity: "experimental",
     parts: {
       free: [
         "AlertDialog", "AppShell", "AspectRatio", "Avatar", "AvatarGroup", "Badge", "Banner", "Blockquote", "BottomSheet",
@@ -1442,7 +1434,7 @@ export default [
     alsoCovers: ["agent-ui"],
     frameworks: ["react"],
     styling: "copy-in",
-    themed: true, // renders to a terminal, not the DOM: only for terminal looks or CLI briefs
+    themed: true,
     aesthetic: ["technical", "retro", "minimal"],
     useFor: [
       "a coding-agent CLI in Ink: chat thread, streaming text, thinking block, tool call, tool approval, token usage",
@@ -2437,7 +2429,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Data tables ──────────────────────────────────────────────────────────────────────────────────────
   {
     id: "tanstack-table",
     name: "TanStack Table",
@@ -2539,7 +2530,6 @@ export default [
     license: "MIT (Community); Enterprise commercial",
   },
 
-  // ── Editors ──────────────────────────────────────────────────────────────────────────────────────────
   {
     id: "tiptap",
     name: "Tiptap",
@@ -2682,7 +2672,6 @@ export default [
     license: "MPL-2.0 (core); XL packages GPL-3.0 or commercial",
   },
 
-  // ── Platform design systems: Material, Fluent, mobile ───────────────────────────────────────────────
   {
     id: "mui",
     name: "Material UI",
@@ -2865,7 +2854,6 @@ export default [
     license: "MIT",
   },
 
-  // ── Angular kits ─────────────────────────────────────────────────────────────────────────────────────
   {
     id: "angular-material",
     name: "Angular Material",
@@ -3006,7 +2994,6 @@ export default [
     license: "PrimeUI License (commercial, free Community tier) from v22; MIT up to v21",
   },
 
-  // ── Public-sector design systems ─────────────────────────────────────────────────────────────────────
   {
     id: "govuk-frontend",
     name: "GOV.UK Frontend",
@@ -3093,7 +3080,6 @@ export default [
     author: "GSA Technology Transformation Services",
     license: "CC0-1.0 (public domain); bundled fonts OFL, icons Apache-2.0",
   },
-  // ── From the Col, designeer and Design Index directories, verified against npm and GitHub on 2026-11-21 ──────────
   {
     id: "chakra-ui",
     name: "Chakra UI",

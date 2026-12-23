@@ -1,5 +1,3 @@
-// A detail page's editor's pick: the owner's one-line reason under the description, and for admins the toggle beside
-// "Add to folder" that picks, re-words or unpicks it (lib/picks.ts).
 import { useState, type FormEvent } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { setEditorPick, useEditorPick } from "../lib/picks.ts";
@@ -18,7 +16,7 @@ export function PickReason({ id }: { id: string }) {
 export function PickToggle({ id }: { id: string }) {
   const { admin } = useAccount();
   const reason = useEditorPick(id);
-  const [draft, setDraft] = useState<string | null>(null); // null: the reason field is closed
+  const [draft, setDraft] = useState<string | null>(null);
   if (!admin) return null;
 
   const save = (e: FormEvent) => {
@@ -45,7 +43,6 @@ export function PickToggle({ id }: { id: string }) {
           <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[9px] bg-s2 px-2.5 text-[13.5px] shadow-[inset_0_0_0_1px_var(--color-line)] focus-within:shadow-[inset_0_0_0_1px_rgb(91_124_255/0.6)]">
             <span className="text-fg3">Why:</span>
             <input
-              // Opened by a click on the toggle, so moving focus here is expected.
               autoFocus
               value={draft}
               onChange={(e) => setDraft(e.target.value)}

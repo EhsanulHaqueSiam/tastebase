@@ -1,5 +1,3 @@
-// /match: drop, paste or pick a screenshot; get the closest look and a library for each part it shows. The image is
-// shrunk in the browser (1024px JPEG) and sent to /api/match, which describes it with a vision model and plans from that.
 import { ImagePlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { haptic } from "../lib/haptics.ts";
@@ -9,7 +7,6 @@ import { CopyButton } from "./fx.tsx";
 
 type State = { step: "idle" } | { step: "reading"; preview: string } | { step: "done"; preview: string; description: string; plan: PlanJson } | { step: "error"; preview?: string; message: string };
 
-/** Draws the image at most 1024px wide and returns a JPEG data URL: small enough to send, plenty for reading a style. */
 async function shrink(file: Blob): Promise<string> {
   const img = await createImageBitmap(file);
   const scale = Math.min(1, 1024 / img.width);
@@ -35,7 +32,6 @@ export default function Match() {
     setS({ step: "done", preview, description: data.description, plan: data.plan });
   };
 
-  // Paste a screenshot anywhere on the page (⌘V after a screen capture).
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       const file = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));

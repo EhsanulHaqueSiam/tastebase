@@ -1,4 +1,3 @@
-// Sound on/off, next to the theme toggle. Off by default; see lib/sound.ts.
 import { Volume2, VolumeX } from "lucide-react";
 import { haptic } from "../lib/haptics.ts";
 import { setSound, useSound } from "../lib/sound.ts";

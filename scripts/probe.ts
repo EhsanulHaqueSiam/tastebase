@@ -1,13 +1,9 @@
-// Smoke-tests a running tastebase: pages, JSON API, and every MCP tool over HTTP, with token estimates.
-//   pnpm probe http://localhost:1338          local (`pnpm dev` prints the port)
-//   pnpm probe https://tastebase.design --quiet
-// Exits non-zero on any failure, so CI uses it after deploys.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { target } from "./target.ts";
 
 const [at = "http://localhost:1337", ...flags] = process.argv.slice(2);
-const base = at === "local" ? target([at]).base : at; // not target() for every URL: CI probes prod after a deploy
+const base = at === "local" ? target([at]).base : at;
 const quiet = flags.includes("--quiet");
 const tokens = (s: string) => Math.round(s.length / 4);
 let failed = 0;
@@ -26,7 +22,6 @@ for (const [path, type] of [["/", "text/html"], ["/browse/vaul", "text/html"], [
   check(!(r instanceof Error) && r.ok && (r.headers.get("content-type") ?? "").startsWith(type), `GET ${path}`, r instanceof Error ? r.message : String(r.status));
 }
 
-// Email sign-up exists only under `pnpm dev` (site/src/lib/auth.ts); a deployed copy must refuse it.
 if (!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(base)) {
   const r = await fetch(new URL("/api/auth/sign-up/email", base), { method: "POST", headers: { "content-type": "application/json", origin: new URL(base).origin }, body: JSON.stringify({ email: "probe@example.test", password: "x", name: "probe" }) }).catch((e: Error) => e);
   // Exactly better-auth's refusal, or no auth at all. The password is too short, so an open sign-up answers
@@ -46,7 +41,6 @@ try {
     ["pick", { need: "copy button that confirms" }, /^torph:/],
     ["get", { id: "sonner" }, /^Sonner \(sonner\)/],
     ["trending", {}, /\S/],
-    // No key here, so nothing is written: the tool says so.
     ["taste", { id: "sonner", action: "hide" }, /^Not saved: /],
   ];
   for (const [name, args, expect] of calls) {

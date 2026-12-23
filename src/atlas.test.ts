@@ -18,7 +18,9 @@ test("every library sits under each of its looks and only those, and best free n
 
 test("islands never overlap, in every category and on the all-libraries map", () => {
   for (const libs of views) {
-    const { islands: boxes } = islands(groupByLook(libs, aesthetics), aff);
+    const { islands: boxes, width } = islands(groupByLook(libs, aesthetics), aff);
+    assert.equal(width, 1184, "Fit the Atlas to its desktop container");
+    for (const box of boxes) assert.ok(box.x >= 0 && box.x + box.w <= width, box.key);
     for (const [i, a] of boxes.entries())
       for (const b of boxes.slice(i + 1))
         assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${libs[0]?.kind}: ${a.key} overlaps ${b.key}`);
@@ -39,7 +41,6 @@ test("parts matrix lines up renamed components, marks paid-only ones and gives e
   assert.deepEqual(m.columns, ["Dialog", "Tabs", "Globe", "Marquee", "Menu", "Toast"]);
   assert.deepEqual(m.rows.find((r) => r.lib.id === b!.id)!.cells, ["free", "free", undefined, undefined, "free", "paid"]);
   assert.equal(m.rows.length, 5);
-  // With four columns the effects kits still get Globe, ahead of the more common Toast.
   assert.deepEqual(partsMatrix(libs, 4)!.columns, ["Dialog", "Tabs", "Globe", "Menu"]);
   assert.equal(partsMatrix([a!, b!].map((l) => ({ ...l, parts: { free: ["Dialog", "Tabs"] } }))), undefined, "two libraries are too few to compare");
 });

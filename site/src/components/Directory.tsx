@@ -1,11 +1,3 @@
-// /browse: every library, filtered by job (with live counts), price, framework and words; grid or list; saved ones and
-// editor's picks (searching "editor" or "editor's pick" finds those too). Words match names, taglines, jobs, looks and
-// use cases, so a sentence works ("a date picker for my app"): see wordShare in lib/search.ts.
-// A running sponsor leads the results and follows every 8th (lib/sponsors.ts). On desktop a library opens in a sheet
-// over the results (DetailSheet.tsx), so the job list stays in reach; while it is open the list folds to its icons
-// (html[data-sheet]), each naming its job and count on hover, like the nav rail.
-// No max width: the job list sits against the nav rail at any size (folded beside a sheet too), and wide screens get
-// more columns instead of bigger cards.
 import { ArrowUpRight, ChevronDown, Heart, LayoutGrid, List, Search, Star } from "lucide-react";
 import { memo, startTransition, useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { frameworks, kinds, type Framework, type Kind } from "../../../src/registry/schema.ts";
@@ -26,13 +18,12 @@ import { LibMark } from "./LibMark.tsx";
 import { Seg } from "./Seg.tsx";
 
 declare global {
-  /** Set by Base.astro on Back and Forward: the scroll the history entry `index` was left at. */
   interface Window { tbBack?: { index?: number; y?: number } }
 }
 
 type Job = Kind | "all" | "saved" | "editors";
 const PRICES = [["any", "Any"], ["free", "Free"], ["paid", "Paid"]] as const;
-const PAGE = 48; // cards per step: enough to fill a large screen several times over
+const PAGE = 48;
 type Price = (typeof PRICES)[number][0];
 const isJob = (v: string | null): v is Job => v === "all" || v === "saved" || v === "editors" || kinds.some((k) => k === v);
 
@@ -46,9 +37,6 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("picks");
   const [view, setView] = useState<"grid" | "list">("grid");
-  // Cards mount PAGE at a time as the end comes near: all ~200 at once cost ~300ms of hydration on a slow phone.
-  // The server renders six; the rest mount after hydration. Screenshots after the first card wait for the page to load,
-  // so they do not share a slow phone's bandwidth with the first card's (the page's largest paint).
   const [limit, setLimit] = useState(6);
   const loaded = useLoaded();
   const live = useSponsors();
@@ -62,22 +50,17 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
     const y = (window.tbBack?.index === at?.index ? window.tbBack?.y : at?.scrollY) ?? 0;
     if (y < innerHeight) return startTransition(() => setLimit((n) => Math.max(n, PAGE)));
     restore.current = y;
-    // A transition, so it commits after the sponsor slots (useSponsors sets them in this same pass, urgently): slots
-    // arriving after the restore would push the reader's cards down.
-    startTransition(() => setLimit(libs.length + 8)); // every card, plus the sponsor slots
+    startTransition(() => setLimit(libs.length + 8));
   }, []);
-  // Before paint in that commit, so the footer the short page was restored to never shows.
   useLayoutEffect(() => {
     if (restore.current === undefined || limit < libs.length) return;
-    document.documentElement.style.removeProperty("--tb-hold"); // set by Base.astro for the router's restore
+    document.documentElement.style.removeProperty("--tb-hold");
     scrollTo({ top: restore.current, behavior: "instant" });
     restore.current = undefined;
   }, [limit]);
   const more = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLElement>(null);
 
-  // Every filter lives in the URL (?job=motion&q=toast&price=free&fw=vue&sort=stars&view=list), so Back from another
-  // page, a reload and a shared link all come back to the same results. Defaults are left out.
   useEffect(() => {
     const p = new URLSearchParams(location.search);
     const j = p.get("job");
@@ -102,11 +85,8 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
     put("view", view, "grid");
     if (u.href !== location.href) history.replaceState(history.state, "", u);
   }, [job, q, price, fw, sort, view]);
-  // A new job starts at the top of its results, not partway down the old list.
   const pickJob = (j: Job) => (setJob(j), scrollY > 0 && scrollTo({ top: 0, behavior: "instant" }));
 
-  // Price, framework and words narrow everything; the job picks within that, so job counts follow the other filters.
-  // A query of only stop words ("ui", "react") narrows nothing: the framework filter covers the latter.
   const narrow = (p: Price, f: Framework | undefined, text: string) =>
     libs
       .filter((l) => p === "any" || l.paid === (p === "paid"))
@@ -115,11 +95,8 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
   const inJob = (j: Job) => (l: ShelfLib) => (j === "all" ? true : j === "saved" ? saved.includes(l.id) : j === "editors" ? picks.has(l.id) : l.kind === j);
   const base = narrow(price, fw, q);
   const count = (j: Job) => base.filter(inJob(j)).length;
-  // The cards follow deferred filters: a tap repaints the controls and counts at once, and the grid re-renders after,
-  // in slices a newer tap can interrupt (a phone's filter tap was one ~170ms frame).
   const [dJob, dPrice, dFw, dQ, dSort] = [useDeferredValue(job), useDeferredValue(price), useDeferredValue(fw), useDeferredValue(q), useDeferredValue(sort)];
   const list = narrow(dPrice, dFw, dQ).filter(inJob(dJob)).sort(sortBy(dSort, stats));
-  // Keyed cards are reused across filter changes, so switching jobs mounts at most PAGE new ones.
   const visible = list.slice(0, limit);
   const hasMore = list.length > limit;
   useEffect(() => {
@@ -141,14 +118,11 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
         {(picks.size > 0 || job === "editors") && (
           <Row on={job === "editors"} onClick={() => pickJob("editors")} n={count("editors")} icon={<span data-anim="pop" className="grid place-items-center text-amber"><Star size={15} aria-hidden /></span>}>Editor's picks</Row>
         )}
-        {/* Folded, it keeps its space: a press on a job unfolds the list before the release, and moved rows would turn
-            the click into a press on the row above. */}
         <h2 className="hidden px-2 pt-4 pb-1.5 font-mono text-[11.5px] text-fg3 lg:block lg:[[data-sheet]_&]:invisible">Job</h2>
         {jobs.map((k) => (
           <Row key={k} on={job === k} onClick={() => pickJob(k)} n={count(k)} icon={<KindIcon kind={k} />}>{kindMeta[k].label}</Row>
         ))}
         <h2 className="hidden px-2 pt-4 pb-1.5 font-mono text-[11.5px] text-fg3 lg:block lg:[[data-sheet]_&]:hidden">Price</h2>
-        {/* A wrapper, because .seg's own display would beat Tailwind's `hidden`. */}
         <div className="mx-1 hidden lg:block lg:[[data-sheet]_&]:hidden">
           <Seg label="Price">
             {PRICES.map(([id, label]) => <button key={id} type="button" aria-pressed={price === id} onClick={() => setPrice(id)}>{label}</button>)}
@@ -177,7 +151,6 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
             </label>
             <Select label="Framework" value={fw ?? ""} shown={fw ? FW[fw] : "Any"} onChange={(v) => setFw(frameworks.find((f) => f === v))} options={[["", "Any"], ...frameworks.map((f) => [f, FW[f]] as const)]} />
             <Select label="Price" className="lg:hidden" value={price} shown={PRICES.find(([id]) => id === price)![1]} onChange={(v) => setPrice(PRICES.find(([id]) => id === v)?.[0] ?? "any")} options={PRICES} />
-            {/* Scrolls inside its row on narrow screens: five sorts are wider than a 390px phone. */}
             <div className="max-w-full min-w-0 overflow-x-auto [scrollbar-width:none]">
               <Seg label="Sort">
                 {SORTS.map(([id, label]) => <button key={id} type="button" aria-pressed={sort === id} onClick={() => setSort(id)}>{label}</button>)}
@@ -195,7 +168,7 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
             {list.length} {list.length === 1 ? "library" : "libraries"}
             {price !== "any" && (price === "free" ? ", free" : ", with a paid tier")}
             {fw && ` on ${FW[fw]}`}
-            {q.trim() && ` matching “${q.trim()}”`}, {SORTS.find(([id]) => id === sort)![2]}
+            {q.trim() && ` matching "${q.trim()}"`}, {SORTS.find(([id]) => id === sort)![2]}
           </span>
           <button type="button" onClick={reset} disabled={!filtered} className="text-fg2 transition-colors hover:text-fg disabled:opacity-40 disabled:hover:text-fg2">Reset</button>
         </div>
@@ -222,8 +195,6 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
   );
 }
 
-/** A rail entry: a chip on phones, a full row with its count from lg up. Hover fills the row at once: .press's 200ms
- *  colour fade read as lag on a list you sweep the pointer down (durations follow .press's transition list). */
 function Row({ on, onClick, n, icon, children }: { on: boolean; onClick: () => void; n: number; icon: ReactNode; children: ReactNode }) {
   return (
     <button
@@ -233,7 +204,6 @@ function Row({ on, onClick, n, icon, children }: { on: boolean; onClick: () => v
       className={`anim-host press group/job relative flex h-8 flex-none items-center gap-2.5 rounded-lg px-2.5 text-[13.5px] whitespace-nowrap [transition-duration:160ms,60ms,60ms,250ms]! max-lg:shadow-[inset_0_0_0_1px_var(--color-line)] lg:[[data-sheet]_&]:w-9 lg:[[data-sheet]_&]:justify-center lg:[[data-sheet]_&]:px-0 ${on ? "bg-s2 text-fg max-lg:shadow-[inset_0_0_0_1px_var(--color-fg)]" : "text-fg2 hover:bg-s1 hover:text-fg"}`}
     >
       {icon}
-      {/* Folded beside an open sheet: the name and count leave the row for a hover label (and stay for screen readers). */}
       <span className="flex-1 text-left lg:[[data-sheet]_&]:sr-only">{children}</span>
       <span className="font-mono text-[11.5px] text-fg3 tabular-nums lg:[[data-sheet]_&]:sr-only">{n}</span>
       <span aria-hidden className="pointer-events-none absolute left-full ml-2 hidden items-center gap-1.5 rounded-md bg-s3 px-2 py-1 text-[12px] text-fg shadow-[0_0_0_1px_var(--color-line2)] lg:[[data-sheet]_&]:group-hover/job:flex">
@@ -256,7 +226,6 @@ function Select<V extends string>({ label, value, shown, onChange, options, clas
   );
 }
 
-/** List view row: the whole row links to the library; install and save sit above the link. */
 function SponsorRow({ sponsor }: { sponsor: Sponsor }) {
   return (
     <li className="relative flex items-center gap-3 border-t border-line px-3 py-2.5 transition-colors first:border-t-0 hover:bg-s1">

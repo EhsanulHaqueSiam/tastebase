@@ -1,4 +1,3 @@
-// The dashboard's Settings tab: the agents signed in with a key, asking for a library to be listed, and the user's data.
 import { Download, Link2 } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -8,7 +7,6 @@ import { CopyButton } from "../fx.tsx";
 import { Seg } from "../Seg.tsx";
 import { btn, danger, date, field, input, Panel, Row, Rows, Undo } from "./ui.tsx";
 
-/** One part of Settings; `id` is the hash that opens the tab at it. */
 function Section({ id, title, lead, children }: { id: string; title: string; lead?: string; children: ReactNode }) {
   return (
     <section data-section={id} aria-label={title} className="scroll-mt-20 border-t border-line py-6 first:border-0 first:pt-0">
@@ -21,11 +19,10 @@ function Section({ id, title, lead, children }: { id: string; title: string; lea
 
 export default function Settings({ at }: { at: string }) {
   const a = useAccount();
-  // #requests and #data open the tab at that part; the first part needs no scroll.
   useEffect(() => void (at !== "agents" && document.querySelector(`[data-section="${at}"]`)?.scrollIntoView({ block: "start" })), [at]);
   return (
     <Panel title="Settings">
-      <Section id="agents" title="Your agents" lead="Signed in, an agent follows your stack and look in every project.">
+      <Section id="agents" title="Your agents" lead="Connected agents use your stack and default look across projects.">
         <KeyPanel keys={a.keys} />
       </Section>
       <Requests admin={a.admin} />
@@ -40,7 +37,7 @@ export default function Settings({ at }: { at: string }) {
           <Row title="Sign out" sub="On this device. Your agents stay signed in.">
             <button type="button" onClick={() => signOut()} className={btn}>Sign out</button>
           </Row>
-          <Row title="Delete account" sub="Your agents, reviews, activity, folders and requests go. Shared folder links stop working.">
+          <Row title="Delete account" sub="Deleting your account disconnects your agents and removes your reviews, activity, folders and requests. Shared links stop working.">
             <DeleteAccount />
           </Row>
         </Rows>
@@ -52,7 +49,6 @@ export default function Settings({ at }: { at: string }) {
 const CLIENTS = ["Terminal", "Claude Code", "Cursor", "Codex", "VS Code"] as const;
 type Client = (typeof CLIENTS)[number];
 
-/** Setup for one client with the key in it. Shown only right after making a key, the one time the browser has it. */
 function setup(client: Client, key: string) {
   const url = `${location.origin}/mcp`;
   const header = `Bearer ${key}`;
@@ -71,8 +67,6 @@ function setup(client: Client, key: string) {
   }
 }
 
-// The key just made, and one on its way, kept while this tab keeps the site's code (soft navigations included), so
-// leaving the tab before or after it arrives never loses it.
 let made: string | undefined;
 let making: Promise<string | undefined> | undefined;
 
@@ -81,15 +75,13 @@ function KeyPanel({ keys }: { keys: AgentKey[] }) {
   const [busy, setBusy] = useState(!!making);
   useEffect(() => void making?.then((k) => (setFresh(k), setBusy(false))), []);
   const [client, setClient] = useState<Client>("Terminal");
-  const [sure, setSure] = useState<string>(); // signing an agent out asks once: it has no undo
+  const [sure, setSure] = useState<string>();
   const make = async () => {
     setBusy(true);
     making ??= makeAgentKey().then((k) => ((made = k ?? made), (making = undefined), made));
     setFresh(await making), setBusy(false);
   };
   const ask = `set up tastebase and sign me in: ${location.origin}/llms.txt`;
-  // Shown only while it is one of this account's keys: the tab-wide copy never shows another account's key (signed in
-  // elsewhere meanwhile), nor one signed out since.
   const shown = fresh && keys.some((k) => fresh.endsWith(k.last4)) ? fresh : undefined;
   return (
     <div>
@@ -184,14 +176,12 @@ const STATUS: Record<SiteRequest["status"], [string, string]> = {
   declined: ["Declined", "bg-[#ff7b7b]/10 text-[#ff7b7b]"],
 };
 
-/** Requests to list a site: a link and a note in, your requests with their status, and for an admin the queue. */
 function Requests({ admin }: { admin: boolean }) {
   const [data, setData] = useState<Awaited<ReturnType<typeof loadRequests>>>();
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: string }>();
-  // Only the newest read may land: an older one (the first load, a settle) answering late must not undo a newer list.
   const asked = useRef(0);
   const reload = () => {
     const n = ++asked.current;
@@ -205,10 +195,10 @@ function Requests({ admin }: { admin: boolean }) {
     setBusy(false);
     if ("error" in r) return setError({ text: r.request ? `${r.error} It is ${STATUS[r.request.status][0].toLowerCase()}.` : r.error, field: r.field });
     haptic("success"), setUrl(""), setNote("");
-    void reload(); // the user's list and, for an admin, the queue: read after the write, so it can't come back stale
+    void reload();
   };
   return (
-    <Section id="requests" title="Ask for a library" lead="Know a library or design site we should list? Send the link. We try each one by hand.">
+    <Section id="requests" title="Ask for a library" lead="Send a link to a library or design site. We review each submission by hand.">
       <form onSubmit={send} className="rounded-xl bg-s1 p-3 shadow-[inset_0_0_0_1px_var(--color-line2)]">
         <label className={field}>
           <Link2 size={14} className="shrink-0 text-fg3" aria-hidden />
@@ -253,7 +243,7 @@ function Requests({ admin }: { admin: boolean }) {
 }
 
 function RequestRow({ r, children }: { r: ListedRequest; children: ReactNode }) {
-  const sub = [r.by && `from ${r.by}`, date(r.createdAt), r.note && `“${r.note}”`, r.status === "declined" && r.reason].filter(Boolean).join(" · ");
+  const sub = [r.by && `from ${r.by}`, date(r.createdAt), r.note && `"${r.note}"`, r.status === "declined" && r.reason].filter(Boolean).join(" · ");
   return (
     <li className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1.5 px-3.5 py-2">
       <div className="min-w-0 flex-1">
@@ -266,7 +256,6 @@ function RequestRow({ r, children }: { r: ListedRequest; children: ReactNode }) 
   );
 }
 
-/** An admin's Mark added (with the registry id it became) or Decline (with a reason), for every request for a link. */
 function Settle({ r, ids, done }: { r: SiteRequest; ids: string[]; done: () => void }) {
   const [mode, setMode] = useState<"added" | "declined">();
   const list = useId();

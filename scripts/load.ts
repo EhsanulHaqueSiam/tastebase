@@ -1,9 +1,3 @@
-// Load test: many visitors at once walking the site, its JSON API and the hosted MCP, plus several CLI processes at
-// once over stdio. Reports p50/p95/p99 and errors per endpoint, and checks compression and cache headers.
-//   pnpm load https://tastebase-pr-54.ehsanulsiam.workers.dev                 40 users for 60s (about 4,000 requests)
-//   pnpm load local --users 10 --seconds 20                                   the copy `pnpm serve` runs, signed-in routes too
-// Sized for the free plan: 100,000 Worker requests a day per account, so keep --users x --seconds modest and never
-// point it at prod. Exits 1 when any endpoint errors more than 0.5% or its p95 is over --p95 ms (default 800).
 import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +5,6 @@ import { join } from "node:path";
 import { target } from "./target.ts";
 
 const args = process.argv.slice(2);
-// `cookie` comes with the local copy only: its account is ours to write to. A key (local, or TASTEBASE_KEY) only reads.
 const { base, cookie, key } = target(args);
 const flag = (name: string, d: number) => { const i = args.indexOf(`--${name}`); return i >= 0 ? Number(args[i + 1]) : d; };
 const users = flag("users", 40), seconds = flag("seconds", 60), cliProcs = flag("cli", 6), p95Max = flag("p95", 800);
@@ -44,7 +37,6 @@ const steps: Step[] = [
   { name: "GET /api/libs", run: () => fetch(`${base}/api/libs`) },
   { name: "GET /api/stats", run: () => fetch(`${base}/api/stats`) },
   { name: "GET /api/views", run: () => fetch(`${base}/api/views`) },
-  // Every page view sends this; the Worker only counts same-origin posts. Previews write to the dev dataset, not prod's.
   { name: "POST /api/hit", run: () => fetch(`${base}/api/hit`, { method: "POST", headers: { origin: base } }) },
   { name: "MCP initialize", check: mcpError, run: () => mcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "tastebase-load", version: "0" } } }) },
   tool("pick", () => ({ need: any(queries) })),
@@ -52,7 +44,6 @@ const steps: Step[] = [
   tool("get", () => ({ id: any(ids) })),
   tool("trending", () => ({})),
   ...(key ? [tool("pick", () => ({ need: any(queries) }), key), tool("plan", () => ({ brief: any(briefs) }), key)] : []),
-  // The dashboard: opening it, its preview, and the writes a person makes from cards and panels.
   ...(cookie
     ? [
         signedIn("GET", "/api/me"),
@@ -74,7 +65,6 @@ const record = (name: string, ms: number, err?: string) => {
 };
 const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor((p / 100) * xs.length))] ?? 0;
 
-// Headers first: every page and API answer should be compressed, and hashed bundles cached for good.
 const headerIssues: string[] = [];
 for (const path of ["/", "/browse/vaul", "/atlas", "/api/libs", "/api/search?q=toast"]) {
   const r = await fetch(base + path, { headers: { "accept-encoding": "br, gzip" } });
@@ -89,7 +79,6 @@ if (bundle) {
   if (!/immutable|max-age=31536000/.test(cc)) headerIssues.push(`${bundle}: cache-control "${cc}" (hashed, should be immutable)`);
 }
 
-// Visitors: each walks random steps with a short think time until time is up.
 const end = Date.now() + seconds * 1000;
 const visitor = async () => {
   while (Date.now() < end) {
@@ -106,14 +95,11 @@ const visitor = async () => {
   }
 };
 
-// CLI users: several `tastebase` stdio servers running for the whole test, as agents keep them: each starts, then
-// keeps asking for plans, picks and entries with the same think time as the visitors, every answer timed. They run signed
-// out, with an empty config folder: with a key saved on this machine they would relay every call to production.
 const cliConfig = mkdtempSync(join(tmpdir(), "tastebase-load-"));
 const { TASTEBASE_KEY: _, ...cliEnv } = process.env;
 const cliUser = async (i: number) => {
   const t0 = performance.now();
-  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"], env: { ...cliEnv, XDG_CONFIG_HOME: cliConfig } });
+  const proc = spawn(process.execPath, ["--experimental-strip-types", "--no-warnings", "src/cli.ts"], { stdio: ["pipe", "pipe", "ignore"], env: { ...cliEnv, TASTEBASE_URL: base, XDG_CONFIG_HOME: cliConfig } });
   const pending = new Map<number, (msg: { result?: { content?: { text?: string }[] }; error?: { message: string } }) => void>();
   let buf = "", id = 0;
   proc.stdout.on("data", (d) => {

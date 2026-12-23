@@ -1,6 +1,3 @@
-// /account: the signed-in dashboard, one tab per job, picked by the URL hash. Stack is home: what the user's agent
-// installs for each job. Then what their agents asked (Activity), what they decided (Reviews), their look, folders and
-// settings. Reads the account store (lib/saved.ts); the page itself is static, and tabs past the first load when opened.
 import { navigate } from "astro:transitions/client";
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
@@ -42,7 +39,6 @@ function usePanel() {
     const fromUrl = () => show(location.hash);
     const onClick = (e: globalThis.MouseEvent) => {
       const a = e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ? null : (e.target as Element).closest?.("a[href]");
-      // Only this page's own links: a request's link to some other site's /account#data opens in a new tab and stays there.
       const to = a instanceof HTMLAnchorElement && !a.target ? new URL(a.href) : undefined;
       if (to?.origin === location.origin && to.pathname === location.pathname && panelOf(to.hash)) haptic("selection"), show(to.hash);
     };
@@ -54,15 +50,12 @@ function usePanel() {
   return [panelOf(hash) ?? "stack", hash.slice(1)] as const;
 }
 
-/** `looks`: every look's id and name. `libs`: every library's name and kind. */
 export default function Account({ looks: lookNames, libs }: { looks: [string, string][]; libs: LibNames }) {
   const a = useAccount();
   const [panel, hash] = usePanel();
   const tab = useRef<HTMLAnchorElement>(null);
   const looks = useMemo(() => new Map(lookNames), [lookNames]);
-  // The agent's taste tool may have changed the account since the store loaded on another page.
   useEffect(() => void refreshAccount(), []);
-  // On a phone the tabs are a scrolling row: keep the open one in view.
   useEffect(() => void tab.current?.scrollIntoView({ block: "nearest", inline: "nearest" }), [panel, a.user]);
 
   if (!a.user && !a.loading)
@@ -105,7 +98,6 @@ export default function Account({ looks: lookNames, libs }: { looks: [string, st
             </a>
           ))}
         </nav>
-        {/* The stack asks for its rows while the account loads; the other tabs read the account, so they wait for it. */}
         <div className="min-w-0 max-w-[880px]">
           {panel === "stack" ? (
             a.user && <Stack libs={libs} looks={looks} />
@@ -126,7 +118,6 @@ export default function Account({ looks: lookNames, libs }: { looks: [string, st
   );
 }
 
-// A screen tall from the start: the footer below never shows and then jumps when the account arrives.
 function Shell({ children }: { children: ReactNode }) {
   return (
     <section aria-labelledby="account-title" className="mx-auto min-h-svh max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">

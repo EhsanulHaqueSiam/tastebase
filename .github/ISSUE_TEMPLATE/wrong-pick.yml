@@ -1,10 +1,10 @@
 name: Wrong pick
-description: plan or pick recommended the wrong library for a job or brief.
+description: Report a library that plan or pick recommended for the wrong task.
 labels: [picks]
 body:
   - type: input
     id: input
-    attributes: { label: Exact input, description: 'The brief or job you sent, e.g. pick "bottom sheet" framework=vue' }
+    attributes: { label: Exact input, description: 'Paste the exact request you sent to plan or pick, including the framework and look.' }
     validations: { required: true }
   - type: textarea
     id: got
@@ -12,5 +12,5 @@ body:
     validations: { required: true }
   - type: textarea
     id: expected
-    attributes: { label: What it should recommend, and why }
+    attributes: { label: Which library you expected and why }
     validations: { required: true }

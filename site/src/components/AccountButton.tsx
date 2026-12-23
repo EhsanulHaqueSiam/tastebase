@@ -1,12 +1,8 @@
-// Header account control. Signed out: "Sign in", which opens the sign-in dialog with a button for each provider this
-// stage has keys for (GitHub, Google, X; also opened by askSignIn() when a signed-out visitor reaches for a folder).
-// Signed in: the avatar, a link to /account, where everything the user controls lives. The taste survey (Survey.tsx,
-// loaded on open) opens in a sheet, from the dialog, the home banner or the dashboard (a `tb:survey` event).
 import { ChevronRight, Sparkles, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
-import { signIn, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
+import { signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
 import { Sheet } from "./AccountSheet.tsx";
 import { Avatar } from "./Avatar.tsx";
 import { GithubMark } from "./GithubMark.tsx";
@@ -18,6 +14,11 @@ export default function AccountButton() {
   const { user, loading } = useAccount();
   const [dialog, setDialog] = useState(false);
   const [survey, setSurvey] = useState(false);
+  const [problem, setProblem] = useState<string>();
+  useEffect(() => {
+    const p = signInProblem();
+    if (p) setProblem(p), setDialog(true);
+  }, []);
   const { ref, on: hover } = useIconHover();
   useEffect(() => {
     const show = () => (survey ? signInAfterSurvey() : setDialog(true));
@@ -45,7 +46,7 @@ export default function AccountButton() {
         </button>
       )}
 
-      <SignInDialog open={dialog} onClose={() => setDialog(false)} onSurvey={() => (setDialog(false), setSurvey(true))} />
+      <SignInDialog open={dialog} problem={problem} onClose={() => (setDialog(false), setProblem(undefined))} onSurvey={() => (setDialog(false), setSurvey(true))} />
 
       <Sheet open={survey} onOpenChange={setSurvey} title="Find your taste">
         <Suspense fallback={<div className="h-[392px]" aria-busy="true" />}>
@@ -56,13 +57,11 @@ export default function AccountButton() {
   );
 }
 
-/** Sign in, as a centered native <dialog>: the browser gives it focus, Escape and the top layer; this adds a click on the
- *  backdrop to close and puts focus back where it was. */
-function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () => void; onSurvey: () => void }) {
+function SignInDialog({ open, problem, onClose, onSurvey }: { open: boolean; problem?: string; onClose: () => void; onSurvey: () => void }) {
   const { user } = useAccount();
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const pressed = useRef(false); // a press that starts on the backdrop: only then does its click close the dialog
+  const pressed = useRef(false);
   const [going, setGoing] = useState<Provider>();
   const [offered, setOffered] = useState<Provider[]>();
   useEffect(() => {
@@ -72,6 +71,8 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
     if (!open && d.open) d.close();
   }, [open]);
   useEffect(() => void (open && !user && signInProviders().then(setOffered)), [open, user]);
+  // The providers arrive after the dialog opens, by which time the browser has focused the survey row.
+  useEffect(() => void (open && offered?.length && ref.current?.querySelector<HTMLElement>("[data-provider]")?.focus()), [open, offered]);
 
   return (
     <dialog
@@ -89,6 +90,7 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
           <a href="/account" onClick={() => ref.current?.close()} className="press mt-5 flex h-11 items-center justify-center rounded-xl bg-fg text-[15px] font-semibold text-bg">Open your account</a>
         ) : (
           <>
+            {problem && <p role="alert" className="mt-2 pr-8 text-[13.5px] text-amber">{problem}</p>}
             <p className="mt-1 pr-8 text-[13.5px] text-fg2">Your agent gets your look, hearts and dislikes in every project. Folders follow you to every device.</p>
             <div className="mt-5 grid min-h-11 gap-2">
               {offered?.map((p, i) => {
@@ -96,6 +98,7 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
                 return (
                   <button
                     key={p}
+                    data-provider
                     type="button"
                     disabled={!!going}
                     onClick={() => (setGoing(p), haptic("light"), signIn(p).finally(() => setGoing(undefined)))}
@@ -114,7 +117,6 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
             </ul>
           </>
         )}
-        {/* Last in order, so opening the dialog focuses its first provider rather than Close. */}
         <button type="button" onClick={() => ref.current?.close()} aria-label="Close" className="absolute top-4 right-4 grid size-8 place-items-center rounded-full bg-s3 text-fg2 transition-transform hover:text-fg active:scale-90">
           <X size={15} aria-hidden />
         </button>
@@ -123,7 +125,6 @@ function SignInDialog({ open, onClose, onSurvey }: { open: boolean; onClose: () 
   );
 }
 
-/** A row that opens another view: the taste survey. */
 function ViewRow({ icon, value, onPick, children }: { icon: ReactNode; value: string; onPick: () => void; children: ReactNode }) {
   return (
     <li>
@@ -137,7 +138,6 @@ function ViewRow({ icon, value, onPick, children }: { icon: ReactNode; value: st
   );
 }
 
-/** How each provider is named and marked on its button. better-auth calls X "twitter". */
 const PROVIDERS: Record<Provider, { name: string; Mark: () => ReactNode }> = {
   github: { name: "GitHub", Mark: () => <GithubMark size={18} /> },
   google: {

@@ -1,5 +1,3 @@
-// /components: every listed component, grouped by name, so "Date Picker" shows each library that ships one. A running
-// sponsor leads the list and follows every 8th group.
 import { ArrowUpRight, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import type { Kind } from "../../../src/registry/schema.ts";
@@ -7,14 +5,11 @@ import { useSponsors, withSponsors } from "../lib/sponsors.ts";
 import { withUtm } from "../lib/utm.ts";
 import { LibMark } from "./LibMark.tsx";
 
-/** One component name and every library that documents it. `terms` is what search matches. */
 export type Group = { name: string; terms: string; libs: { id: string; name: string; kind: Kind; url: string }[] };
 type Shown = Omit<Group, "terms">;
 
 export const SHOWN = 120;
 
-/** `first`: the groups shown before any search, without terms. Search fetches every group once (/components.json);
- * until it arrives, a query matches the shown groups by name. */
 export default function Components({ first, groupCount, parts, libCount }: { first: Shown[]; groupCount: number; parts: number; libCount: number }) {
   const [q, setQ] = useState("");
   const [all, setAll] = useState<Group[]>();
@@ -82,7 +77,7 @@ export default function Components({ first, groupCount, parts, libCount }: { fir
         )}
       </ul>
       {total > SHOWN && <p className="py-6 text-center text-[13px] text-fg3">Showing {SHOWN} of {total}. Search to narrow it.</p>}
-      {!list.length && <p className="py-16 text-center text-fg3">No listed component matches. Try the job instead, like “toast”, on <a href="/browse" className="text-fg underline decoration-fg3 underline-offset-4 hover:decoration-fg">Browse</a>.</p>}
+      {!list.length && <p className="py-16 text-center text-fg3">No component matched. Search for a task like "toast" on <a href="/browse" className="text-fg underline decoration-fg3 underline-offset-4 hover:decoration-fg">Browse</a>.</p>}
     </section>
   );
 }

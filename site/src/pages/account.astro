@@ -1,6 +1,4 @@
 ---
-// /account: the signed-in dashboard (components/Account.tsx), one tab per hash. Prerendered shell; the island reads the
-// account store (lib/saved.ts). Names come in as props, so the island needs no registry import.
 import Account from "../components/Account.tsx";
 import Base from "../layouts/Base.astro";
 import { aesthetics, libraries } from "../lib/server.ts";
@@ -13,24 +11,19 @@ const libs = Object.fromEntries(libraries.map(({ id, name, kind }) => [id, { nam
 ---
 
 <Base noindex title="Account · tastebase" description="Choose what your agent uses and never uses, see what it asks, and set your look.">
-  <!-- Asks for the account and the stack before any bundle loads (a phone waits several round trips for those); lib/saved.ts
-       picks the answers up. The flag is the one a sign-in leaves, so signed-out visits ask nothing. Full page loads only:
-       arriving by a link, a choice made a moment ago may still be on its way to the server. -->
   <script is:inline slot="head">
     try {
       if (document.readyState === "loading" && localStorage.getItem("tastebase:account")) {
         const h = location.hash;
         document.documentElement.dataset.member = "";
         window.__early = { "/api/me": fetch("/api/me") };
-        if (h && h !== "#stack") document.documentElement.dataset.member = "tab"; // another tab: no stack frame
+        if (h && h !== "#stack") document.documentElement.dataset.member = "tab";
         else window.__early["/api/stack"] = fetch("/api/stack");
         for (const k in window.__early) window.__early[k].catch(() => {});
       }
     } catch {}
   </script>
   <Account client:only="react" looks={looks} libs={libs}>
-    <!-- The island's frame as plain HTML, on screen a phone's few seconds before its bundles are. Same boxes as Account.tsx
-         and Stack.tsx, so nothing moves when they mount. Only for a browser that has signed in (data-member, above). -->
     <section slot="fallback" class="mx-auto min-h-svh max-w-[1120px] px-4 pt-[76px] pb-24 lg:px-6">
       <h1 class="text-[18px] font-semibold tracking-[-0.02em]">Account</h1>
       <div class="mt-5 hidden gap-x-10 lg:grid-cols-[180px_minmax(0,1fr)] [[data-member]_&]:grid">

@@ -1,6 +1,3 @@
-// A headless Chrome driven over the DevTools protocol with Node built-ins only, for the benchmark and other scripts and
-// for `npx tastebase` capture (src/capture-local.ts).
-// evals/design/browser.ts does the same for screenshots; it stays separate because the design eval fingerprints it.
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +8,6 @@ type Msg = { id?: number; method?: string; params?: Record<string, unknown>; ses
 export type Send = (method: string, params?: object) => Promise<Record<string, any>>;
 export type Tab = { send: Send; on: (method: string, fn: (params: Record<string, any>) => void) => void; close: () => Promise<void> };
 
-/** Starts Chrome, hands `use` a function that opens fresh tabs, and always shuts Chrome down after. */
 export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promise<T>): Promise<T> {
   const profile = mkdtempSync(join(tmpdir(), "tastebase-chrome-"));
   // GPU on, as visitors have it: without it headless Chrome composites in software, and a live, animating preview
@@ -47,8 +43,6 @@ export async function withChrome<T>(use: (openTab: () => Promise<Tab>) => Promis
         waiting.set(++id, { ok, fail });
         ws.send(JSON.stringify({ id, method, params, sessionId }));
       });
-    // Each tab gets its own browser context (an incognito-like profile), so one page's localStorage, cookies and
-    // cache never leak into the next measurement (a saved Atlas view or theme would otherwise follow every run).
     const openTab = async (): Promise<Tab> => {
       const { browserContextId } = await raw("Target.createBrowserContext", { disposeOnDetach: true });
       const { targetId } = await raw("Target.createTarget", { url: "about:blank", browserContextId });

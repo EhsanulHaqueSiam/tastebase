@@ -6,14 +6,13 @@ import { createServer, type Taste } from "../../src/mcp.ts";
 import { aesthetics, libraries } from "../../src/registry/index.ts";
 import { journeys, replay, type Ask } from "./journeys.ts";
 
-/** An agent's connection with a key, so `taste` saves; stats are made up, since the cron's never reach a test. */
 function agent(): Ask {
   const hide = new Set<string>();
   const taste: Taste = { hide, like: new Set(), save: async (id, action) => void (action === "hide" && hide.add(id)) };
   const libs = libraries.map((l, i) => ({ ...l, stats: { stars: 1000 + i, starsWeek: 5 + (i % 7) } }));
   return async ([name, args]) => {
     const [a, b] = InMemoryTransport.createLinkedPair();
-    await createServer(libs, aesthetics, "test", undefined, taste).connect(a); // a fresh server per call, as /mcp does
+    await createServer(libs, aesthetics, "test", undefined, taste).connect(a);
     const client = new Client({ name: "journeys", version: "0" });
     await client.connect(b);
     const { content } = await client.callTool({ name, arguments: args });

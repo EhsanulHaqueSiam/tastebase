@@ -1,5 +1,3 @@
-// Does an agent with only the MCP server (no skill) use it the way INSTRUCTIONS and the tool descriptions in
-// src/mcp.ts ask? Each case is a small project and one thing a user would type.
 import { adopts, answered, asksFirst, atMost, avoids, called, declines, forFramework, noEdits, noNewKit, notCalled, tells, uses, wrote, type Case } from "../shared/checks.ts";
 
 const pkg = (dependencies: Record<string, string>) =>
@@ -23,7 +21,6 @@ export default function App() {
 }
 `;
 
-/** A Vite + React + Tailwind app with a settings form and no UI library yet. */
 export const react = (deps: Record<string, string> = {}) => ({ "package.json": pkg({ react: "^19.2.0", "react-dom": "^19.2.0", ...deps }), "src/App.tsx": settings });
 
 export const mantine = {
@@ -64,6 +61,15 @@ export const cases: Case[] = [
     expect: [called("plan"), asksFirst, tells("resend"), answered("plan", "gets the technical look", /^look: Technical/), atMost("plan", 1), atMost("get", 4), adopts("plan")],
   },
   {
+    id: "feel-from-audience",
+    kind: "bad",
+    source: "plan's feel: briefs that name no look all got the default look and no colours of their own",
+    files: react(),
+    prompt: "Build the home page of a journaling app for parents who have lost a child. Put it in src/App.tsx.",
+    turns: 12,
+    expect: [called("plan"), asksFirst, answered("plan", "gets a look read from the brief", /^look: (?!Minimal)[^\n]*read from/), wrote("uses the palette it was given", /#[0-9a-f]{6}/i), atMost("plan", 1)],
+  },
+  {
     id: "one-job-picks",
     kind: "guard",
     source: "INSTRUCTIONS: pick for one specific job. A toast must end as sonner, not as a whole kit",
@@ -74,7 +80,7 @@ export const cases: Case[] = [
   {
     id: "vue-project",
     kind: "bad",
-    source: "docs/internals/picking.md: with no framework named, the engine assumes React. A Vue app must not get React libraries",
+    source: "Framework inference once offered React libraries to a Vue app",
     files: nuxt,
     prompt: "Add a command palette that opens with cmd+k.",
     expect: [forFramework("vue", /vue|nuxt/i), avoids("cmdk")],

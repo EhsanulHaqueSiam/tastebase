@@ -1,7 +1,5 @@
 import type { Family } from "./schema.ts";
 
-// The look families libraries are tagged with. Named styles inside them live in ./looks/.
-// `signals` are matched against a brief; `picks` name registry ids per kind, best first.
 export default [
   {
     id: "minimal",
@@ -134,7 +132,7 @@ export default [
     summary: "Magazine composition: serif display type, long measure, images set large, slow reveals.",
     vs: "Not luxury: reading comes first, not mood. Not minimal: serif display, big imagery and a slower pace.",
     swatch: { bg: "#f6f1e7", surface: "#fffdf8", text: "#1a1a1a", accent: "#b3261e", radius: 0, font: "serif", card: "border-top:1px solid #1a1a1a", layout: "columns" },
-    signals: ["editorial", "magazine", "serif", "blog", "publication", "story", "longform", "journal", "newsletter"],
+    signals: ["editorial", "magazine", "serif", "blog", "publication", "story", "longform", "journal article", "online journal", "newsletter"],
     picks: {
       editor: ["tiptap"],
       motion: ["motion", "gsap"],
@@ -179,7 +177,7 @@ export default [
     vs: "Not technical: glow and spectacle over precision. Not retro: smooth and futuristic, not period pixels.",
     swatch: { bg: "#05010d", surface: "#0d0720", text: "#e9e6ff", accent: "#00f0ff", radius: 12, font: "display", card: "border:1px solid rgba(0,240,255,.5);box-shadow:0 0 24px rgba(0,240,255,.35)", layout: "tube" },
     signals: ["neon", "cyber", "cyberpunk", "glow", "futuristic", "gaming", "sci-fi", "web3"],
-    needs: ["background"], // its motion rule puts beams and particles in the hero
+    needs: ["background"],
     picks: {
       "component-kit": ["magic-ui", "aceternity-ui", "react-bits"],
       background: ["paper-shaders", "ogl"],

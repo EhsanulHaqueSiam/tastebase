@@ -8,5 +8,4 @@ site/dist
 .t3/
 .taste-skill
 
-# pnpm bench / load / bombadil output
 bench-results/

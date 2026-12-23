@@ -30,5 +30,5 @@ test("a card's pills link other real articles the library is in, never the page 
       for (const p of pills) assert.ok(paths.has(p.href) && p.href !== a.path, `${a.slug}: ${l.id} -> ${p.href}`);
     }
   const sonner = libraries.find((l) => l.id === "sonner")!;
-  assert.equal(pillsFor(sonner, "/")[0]?.href, "/alternatives/sonner-alternatives"); // its own comparison leads
+  assert.equal(pillsFor(sonner, "/")[0]?.href, "/alternatives/sonner-alternatives");
 });
