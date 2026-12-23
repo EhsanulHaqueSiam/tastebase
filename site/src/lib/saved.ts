@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import type { Provider, SignInWith } from "./auth.ts";
-import { finishSignIn, loadClerk, renew, startSignIn } from "./clerk.ts";
+import { CALLBACK, finishSignIn, loadClerk, renew, startSignIn } from "./clerk.ts";
 import type { StackRow } from "../../../src/stack.ts";
 import type { AccountData, Activity, AgentKey, Folder, Prefs, Review as StoredReview, SiteRequest } from "./auth-data.ts";
 
@@ -49,7 +49,7 @@ const set = (next: Partial<State>) => ((state = { ...snapshot(), ...next }), sub
 
 function snapshot(): State {
   if (state) return state;
-  state = { ...EMPTY, saved: readLocal(), look: store.get(LOOK), loading: !!store.get(SIGNED_IN) };
+  state = { ...EMPTY, saved: readLocal(), look: store.get(LOOK), loading: !!store.get(SIGNED_IN) && location.pathname.replace(/\/$/, "") !== CALLBACK };
   if (state.loading) void loadAccount();
   return state;
 }
@@ -265,7 +265,8 @@ export async function signIn(provider: Provider) {
 export async function completeSignIn() {
   const h = await signInWith();
   const to = h ? await finishSignIn(h.key, SIGN_IN_FAILED) : `/account?${SIGN_IN_FAILED}`;
-  if (new URL(to, location.origin).searchParams.has("signin")) store.set(SIGNED_IN, null);
+  // Set again on success: nothing else on this page can know yet whether the sign-in worked.
+  store.set(SIGNED_IN, new URL(to, location.origin).searchParams.has("signin") ? null : "1");
   return to;
 }
 

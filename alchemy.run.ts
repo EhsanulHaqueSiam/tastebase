@@ -71,7 +71,7 @@ function authEnv(stage: string) {
   const { CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, CLERK_JWT_KEY, CLERK_PROVIDERS } = process.env;
   if (!CLERK_PUBLISHABLE_KEY || !CLERK_SECRET_KEY || !CLERK_JWT_KEY) {
     // Without keys the site runs signed out, which on production would lock everyone out of their account.
-    if (stage === "prod") throw new Error("Production needs CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY and CLERK_JWT_KEY. See docs/operations/deploy.md.");
+    if (stage === "prod" && process.argv.includes("deploy")) throw new Error("Production needs CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY and CLERK_JWT_KEY. See docs/operations/deploy.md.");
     return undefined;
   }
   return { CLERK_PUBLISHABLE_KEY, CLERK_JWT_KEY, CLERK_SECRET_KEY: Config.Redacted("CLERK_SECRET_KEY"), ...(CLERK_PROVIDERS && { CLERK_PROVIDERS }) };
