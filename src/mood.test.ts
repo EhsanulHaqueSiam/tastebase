@@ -31,6 +31,7 @@ for (const [brief, feel, look, from] of [
   ["booking app for a barber", "playful", "playful", "playful"],
   ["wedding planner", "cheerful", "playful", "cheerful"],
   ["asdkjh qwe zxc", undefined, "minimal", undefined],
+  ["home page of an app for parents who have lost a child. Journal writing, recent entries", "gentle, hopeful", "organic", "gentle"],
   ["share a library from memory, record it and archive the space", undefined, "minimal", undefined],
   ["yoga booking app, no organic look", undefined, "minimal", undefined],
   ["neo-brutalism wedding site", "gentle", "neo-brutalism", undefined],

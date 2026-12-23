@@ -132,7 +132,7 @@ export default [
     summary: "Magazine composition: serif display type, long measure, images set large, slow reveals.",
     vs: "Not luxury: reading comes first, not mood. Not minimal: serif display, big imagery and a slower pace.",
     swatch: { bg: "#f6f1e7", surface: "#fffdf8", text: "#1a1a1a", accent: "#b3261e", radius: 0, font: "serif", card: "border-top:1px solid #1a1a1a", layout: "columns" },
-    signals: ["editorial", "magazine", "serif", "blog", "publication", "story", "longform", "journal", "newsletter"],
+    signals: ["editorial", "magazine", "serif", "blog", "publication", "story", "longform", "journal article", "online journal", "newsletter"],
     picks: {
       editor: ["tiptap"],
       motion: ["motion", "gsap"],
