@@ -19,5 +19,5 @@ for (const r of repos) {
   const res = spawnSync("git", ["-c", "advice.detachedHead=false", "clone", "--quiet", "--depth", "1", "--branch", r.ref, r.url, dest], { stdio: "inherit" });
   if (res.status !== 0) process.exit(res.status ?? 1);
   spawnSync("find", [dest, "-type", "f", "-not", "-path", "*/.git/*", "-exec", "chmod", "a-w", "{}", "+"]);
-  console.log(`${r.dir}: ${r.ref} (read-only)`);
+  console.log(`${r.dir}: ${r.ref} (read-only). Before changing alchemy.run.ts, read .repos/alchemy/AGENTS.md and the skills beside it.`);
 }

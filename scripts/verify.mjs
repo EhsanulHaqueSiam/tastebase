@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { LOCAL } from "../../../scripts/target.ts";
+import { LOCAL } from "./target.ts";
 
 const [command, portArg] = process.argv.slice(2);
 const lock = "bench-results/verify-tastebase.json";
@@ -61,7 +61,7 @@ async function doctor(afterFlows = false) {
 }
 
 async function published({ get, request }) {
-  const { roundups, comparisons, articleJsonLd } = await import("../../../site/src/lib/articles.ts");
+  const { roundups, comparisons, articleJsonLd } = await import("../site/src/lib/articles.ts");
   const skill = readFileSync("skills/tastebase/SKILL.md", "utf8");
   assert.equal(await (await request("/skill.md")).text(), skill);
   const index = await get("/.well-known/agent-skills/index.json");
@@ -129,7 +129,7 @@ async function drive(feature, { base, get }) {
       }
     }
     if (feature === "catalog") {
-      const { aesthetics } = await import("../../../src/registry/index.ts");
+      const { aesthetics } = await import("../src/registry/index.ts");
       const expected = aesthetics.map(({ id, family }) => `${id} | ${family ?? id}`).sort();
       for (const client of [http, stdio]) {
         const response = await client.callTool({ name: "get", arguments: { id: "looks" } });
@@ -183,7 +183,7 @@ if (command === "launch") {
   execFileSync("pnpm", ["build"], { stdio: "inherit", timeout: 90_000 });
   writeFileSync(lock, JSON.stringify({ pid: process.pid, port, source: build() }));
   process.argv = [process.execPath, "scripts/serve.ts", "--port", String(port)];
-  await import("../../../scripts/serve.ts");
+  await import("./serve.ts");
 } else if (command === "doctor") await doctor(portArg === "--after-flows");
 else if (command === "published") await published(await doctor());
 else if (command === "advice" || command === "catalog") await drive(command, await doctor());

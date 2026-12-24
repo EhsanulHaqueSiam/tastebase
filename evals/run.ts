@@ -113,6 +113,7 @@ if (v.compare) {
     }));
     for (const id of v.case.split(",")) if (!ids.has(id)) throw new Error(`Unknown case for the selected suites: ${id}`);
   }
+  if (selected.includes("design") && !v.check && !v.warn) console.warn("Design evals build and run agent-written code on this machine without a sandbox. Judging can cost money, even on cached pages.");
   let problems = 0;
   for (const name of selected) problems += (await evals[name]()).problems;
   if (problems) console.log(v.check ? `\n${problems} recorded results are stale or regressed. Run \`pnpm eval ${names.join(" ")}\`.` : `\n${problems} cases got worse or could not run. Fix them, or record a loss on purpose with --accept.`);

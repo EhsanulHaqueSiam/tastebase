@@ -1,4 +1,0 @@
-interface:
-  display_name: "Verify Tastebase"
-  short_description: "Check real Tastebase CLI, MCP and browser journeys"
-  default_prompt: "Use $verify-tastebase to verify the affected user paths locally, save the evidence and tear down the run."

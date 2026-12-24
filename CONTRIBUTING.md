@@ -1,6 +1,6 @@
 # Contributing
 
-[Run tastebase locally](docs/operations/development.md). To report a wrong recommendation, include the exact input, the result and what you expected. For a site bug, include the steps to reproduce it.
+[Run tastebase locally](README.md#contribute). To report a wrong recommendation, include the exact input, the result and what you expected. For a site bug, include the steps to reproduce it.
 
 ## Check a library
 
@@ -16,4 +16,4 @@ Link to external resources without calling their services. Users connect integra
 
 Use a [Conventional Commits](https://www.conventionalcommits.org/) title such as `feat(registry): add tanstack table`. Apply the `library` label to new entries.
 
-Describe the problem, what changed and how you tested it. Explain any changes in ranking. Attach screenshots for visual changes. If you cannot refresh a stale [evaluation](evals/README.md), name the cases that still need attention.
+Describe the problem, what changed and how you tested it. Explain any changes in ranking. Attach screenshots for visual changes. If you cannot refresh a stale evaluation, name the cases that still need attention.

@@ -41,7 +41,16 @@ test("every endless CSS animation stops under reduced motion", () => {
 });
 
 test("every relative link in the repo's own Markdown resolves", () => {
-  const docs = tracked.filter((f) => f.endsWith(".md") && !f.startsWith(".agents/skills/"));
+  const docs = tracked.filter((f) => f.endsWith(".md"));
   const broken = docs.flatMap((f) => [...text(f).matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+)/g)].filter(([, to]) => !existsSync(join(dirname(f), to!))).map(([, to]) => `${f} -> ${to}`));
   assert.deepEqual(broken, []);
+});
+
+// An ablation on two real tasks (three runs each) found that more instructions did not make better code. A rule that
+// matters belongs in a test, a type or a script's error message. AGENTS.md holds only what those cannot catch.
+test("instructions for agents stay short, and new prose has to earn its place here", () => {
+  const prose = tracked.filter((f) => /\.mdx?$|\.mdc$|(^|\/)\.(cursorrules|windsurfrules)$|^\.(agents|claude|cursor|codex)\//.test(f));
+  assert.deepEqual(prose, [".github/pull_request_template.md", "AGENTS.md", "CLAUDE.md", "CONTRIBUTING.md", "README.md", "docs/operations/deploy.md", "skills/tastebase/SKILL.md"]);
+  assert.equal(text("CLAUDE.md").trim(), "@AGENTS.md");
+  assert.ok(text("AGENTS.md").length <= 1000, `AGENTS.md is ${text("AGENTS.md").length} characters`);
 });

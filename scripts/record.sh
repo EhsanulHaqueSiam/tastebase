@@ -3,7 +3,7 @@ umask 077
 mkdir -p "$HOME/.t3/evidence/tastebase-verification"
 PROOF=$(mktemp -d "$HOME/.t3/evidence/tastebase-verification/run-XXXXXX") || return 1
 export PROOF
-export VERIFY=.cursor/skills/verify-tastebase/verify.mjs
+export VERIFY=scripts/verify.mjs
 printf '%s\n' "$PROOF"
 tastebase_record() (
   label=$1

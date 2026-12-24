@@ -34,7 +34,7 @@ if lsof -nP -iTCP:"$port-$((port+1))" -sTCP:LISTEN >/dev/null; then
   exit 1
 fi
 
-. .cursor/skills/verify-tastebase/record.sh
+. scripts/record.sh
 mkdir -p "$state"
 mkdir "$state/verify-running" || { echo "Another verification owns this checkout." >&2; exit 1; }
 worker=
