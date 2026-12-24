@@ -114,11 +114,16 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       ["the backdrop", () => p.clickAt({ x: DESKTOP.w - 30, y: DESKTOP.h / 2 })],
       ["Back", () => p.back()],
     ] as const) {
-      await openSheet(p);
+      await markCard(p);
+      const top = () => p.js<number>(`document.querySelector('${ON_SCREEN}').getBoundingClientRect().top`);
+      const before = await top();
+      await p.click(ON_SCREEN), await sheetReady(p);
       expect((await p.js<string>("location.pathname")).startsWith("/browse/"), "the URL does not follow the sheet");
       await close();
       await closed(p, `${how} to close the sheet`);
       expect(Math.abs((await p.js<number>("scrollY")) - y) < 4, `${how} lost the grid's scroll`);
+      await sleep(400); // anything that arrives above the grid now has pushed it by then
+      expect(Math.abs((await top()) - before) < 4, `after ${how}, the card moved ${Math.round((await top()) - before)}px`);
     }
     await p.forward();
     await p.until(`!!document.querySelector('${SHEET}')`, "Forward to reopen the sheet");
