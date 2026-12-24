@@ -4,6 +4,8 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { problems } from "../scripts/pr-check.ts";
+import { refuseProdDestroy, refuseUnmerged } from "../scripts/stage.ts";
 import { target } from "../scripts/target.ts";
 
 test("performance tools refuse live targets before opening a browser or sending requests", () => {
@@ -26,7 +28,7 @@ test("local start and teardown name the same development stage, even with a prod
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   mkdirSync(join(cwd, "site"));
   mkdirSync(join(cwd, "scripts"));
-  for (const file of ["with-env.sh", "dev-stage.sh"]) copyFileSync(join("scripts", file), join(cwd, "scripts", file));
+  for (const file of ["ready.sh", "with-env.sh", "dev-stage.sh"]) copyFileSync(join("scripts", file), join(cwd, "scripts", file));
   const stub = join(cwd, "alchemy");
   writeFileSync(stub, '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o700 });
 
@@ -57,4 +59,53 @@ test("every file an Astro page imports exists", () => {
       .filter(([, path]) => !existsSync(new URL(path!, new URL(encodeURI(page), dir))))
       .map(([, path]) => `${page}: ${path}`));
   assert.deepEqual(missing, []);
+});
+
+test("production cannot be destroyed, however its stage is named", () => {
+  for (const argv of [["destroy", "--stage", "prod"], ["destroy", "--stage=prod", "--yes"]]) assert.throws(() => refuseProdDestroy(argv, {}), /production/);
+  assert.throws(() => refuseProdDestroy(["destroy"], { ALCHEMY_STAGE: "prod" }), /production/);
+  refuseProdDestroy(["destroy", "--stage", "pr-9"], { ALCHEMY_STAGE: "prod" });
+  refuseProdDestroy(["deploy", "--stage", "prod"], {});
+  assert.match(readFileSync("alchemy.run.ts", "utf8"), /^refuseProdDestroy\(process\.argv\);$/m);
+});
+
+test("a local production deploy needs a clean checkout of a commit on origin/main", t => {
+  const dir = mkdtempSync(join(tmpdir(), "release-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const git = (cwd: string, ...args: string[]) => assert.equal(spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@x.dev", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).status, 0, args.join(" "));
+  const origin = join(dir, "origin"), work = join(dir, "work");
+  git(dir, "init", "-q", "-b", "main", origin);
+  git(origin, "commit", "-q", "--allow-empty", "-m", "one");
+  git(dir, "clone", "-q", origin, work);
+  refuseUnmerged(work);
+  writeFileSync(join(work, "draft.txt"), "x");
+  assert.throws(() => refuseUnmerged(work), /clean checkout/);
+  git(work, "add", "."), git(work, "commit", "-q", "-m", "two");
+  assert.throws(() => refuseUnmerged(work), /Merge first/);
+});
+
+test("commands wait for worktree setup, and stop with its log when it failed", t => {
+  const cwd = mkdtempSync(join(tmpdir(), "ready-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  mkdirSync(join(cwd, "scripts")), mkdirSync(join(cwd, ".t3"));
+  copyFileSync("scripts/ready.sh", join(cwd, "scripts/ready.sh"));
+  const run = () => spawnSync("sh", ["scripts/ready.sh", "echo", "ran"], { cwd, encoding: "utf8", timeout: 10_000, env: { ...process.env, READY_TRIES: "1" } });
+  assert.equal(run().stdout, "ran\n");
+  writeFileSync(join(cwd, ".t3/setup-running"), String(process.pid));
+  const blocked = run();
+  assert.deepEqual([blocked.status, blocked.stdout], [1, ""]);
+  assert.match(blocked.stderr, /still running/);
+  writeFileSync(join(cwd, ".t3/setup-running"), "999999");
+  assert.equal(run().stdout, "ran\n", "a dead setup does not block");
+  writeFileSync(join(cwd, ".t3/setup-failed"), "setup exited with 1: no network");
+  assert.deepEqual([run().status, run().stdout], [1, ""]);
+  assert.match(run().stderr, /no network/);
+});
+
+test("a PR has a conventional title, and one that moves picks or budgets says so", () => {
+  const pr = (title: string, body = "", files: string[] = []) => problems({ title, body, files }).length;
+  assert.equal(pr("fix(site): keep the grid"), 0);
+  assert.equal(pr("Fix the grid"), 1);
+  assert.equal(pr("feat(registry): add x", "Adds x.", ["src/engine.test.ts.snapshot"]), 1);
+  assert.equal(pr("feat(registry): add x", "x now ranks first for toasts.", ["src/engine.test.ts.snapshot"]), 0);
 });

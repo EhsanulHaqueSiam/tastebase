@@ -28,4 +28,10 @@ The libraries belong to their authors. We write the recommendations.
 
 ## Contribute
 
-[Set up a local checkout](docs/operations/development.md) and read the [contribution guide](CONTRIBUTING.md). See how to [test recommendations](evals/README.md) and [deploy a release](docs/operations/deploy.md).
+```sh
+pnpm install
+cp .env.example .env   # then set STATS_GITHUB_TOKEN
+pnpm dev
+```
+
+Read the [contribution guide](CONTRIBUTING.md) before you open a pull request. `pnpm check` runs what CI runs.

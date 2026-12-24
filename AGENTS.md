@@ -1,8 +1,8 @@
 # Tastebase
 
-- Keep secrets private. Worktrees can share `.env`. Stop only PIDs you started.
-- Merging to main and `pnpm run deploy` affect production. Never destroy prod. Check [stage and credential requirements](docs/operations/deploy.md) before infrastructure work.
-- Wait for worktree setup. Read [development](docs/operations/development.md) before starting services. Keep `.repos/` read-only. Set `DISABLE_TELEMETRY=1` for modern-web-guidance.
-- Preserve the [Worker and privacy boundaries](docs/internals/overview.md). Verify registry facts with the [publisher checks](CONTRIBUTING.md).
-- Run `pnpm check` before pushing. Use `pnpm verify` for end-to-end checks with disposable accounts. Follow the [evaluation guide](evals/README.md) for stale cases. Inspect failures before accepting any regression. Explain changed picks and budget increases in the PR.
-- Use the [verification skill](.cursor/skills/verify-tastebase/SKILL.md) for user paths. Attach before/after screenshots for UI changes, a recording for motion and comparison sheets for paired visual runs. Keep scratch files out of commits.
+- A merge to `main` deploys production. Deploy or touch a live stage only when asked.
+- `.env` may be a symlink shared by every worktree: an edit changes them all. Keep its values out of output and commits.
+- Signal only processes you started.
+- `pnpm check` is the CI gate. `pnpm verify` drives the built site in Chrome with a throwaway account.
+- Take registry facts from the publisher's docs, npm and the repo today, never from memory.
+- Read the failing trace before raising a budget or passing `--accept`, and give the reason in the PR.

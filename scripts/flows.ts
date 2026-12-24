@@ -114,11 +114,16 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       ["the backdrop", () => p.clickAt({ x: DESKTOP.w - 30, y: DESKTOP.h / 2 })],
       ["Back", () => p.back()],
     ] as const) {
-      await openSheet(p);
+      await markCard(p);
+      const top = () => p.js<number>(`document.querySelector('${ON_SCREEN}').getBoundingClientRect().top`);
+      const before = await top();
+      await p.click(ON_SCREEN), await sheetReady(p);
       expect((await p.js<string>("location.pathname")).startsWith("/browse/"), "the URL does not follow the sheet");
       await close();
       await closed(p, `${how} to close the sheet`);
       expect(Math.abs((await p.js<number>("scrollY")) - y) < 4, `${how} lost the grid's scroll`);
+      await sleep(400); // anything that arrives above the grid now has pushed it by then
+      expect(Math.abs((await top()) - before) < 4, `after ${how}, the card moved ${Math.round((await top()) - before)}px`);
     }
     await p.forward();
     await p.until(`!!document.querySelector('${SHEET}')`, "Forward to reopen the sheet");
@@ -205,6 +210,9 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
     await p.until(`[...document.querySelectorAll("button")].some((b) => b.textContent === "Save to my hearts")`, "the result's Save to my hearts");
     await p.js(`[...document.querySelectorAll("button")].find((b) => b.textContent === "Save to my hearts").click()`);
     await p.until(`JSON.parse(localStorage.getItem("tastebase:saved") || "[]").length > 0`, "the liked libraries to be hearted");
+    const hearts = await p.js<string>(`localStorage.getItem("tastebase:saved")`);
+    await p.go("/browse");
+    expect(await p.js(`localStorage.getItem("tastebase:saved") === ${JSON.stringify(hearts)}`), "the hearts did not survive a page load");
   }]),
   "card-buttons": [PHONE, DESKTOP].map((s) => [s, "/browse", async (p) => {
     const id = await p.js<string>(`document.querySelector('${CARD}').pathname.slice(8)`);
@@ -219,6 +227,14 @@ const flows: Record<string, [Size, string, (p: P) => Promise<void | string>][]> 
       await p.key("Escape");
     }
   }]),
+  // Every anonymous visit that called the Worker or Clerk would spend a quota all visitors share.
+  "signed-out": [[DESKTOP, "/", async (p) => {
+    for (const path of ["/", "/browse", "/browse/ark-ui", "/looks", "/atlas"]) {
+      await p.go(path);
+      const asked = await p.js<string[]>(`performance.getEntriesByType("resource").map((r) => r.name).filter((n) => /\\/api\\/me\\b|clerk/i.test(n))`);
+      expect(!asked.length, `a signed-out visit to ${path} requested ${asked.join(", ")}`);
+    }
+  }]],
   "cancelled-nav": [[DESKTOP, "/browse", async (p) => {
     await p.js(`(() => { for (const [id, href] of [["flow-go", "/atlas"], ["flow-stay", "#dir-title"]]) { const a = document.createElement("a"); a.id = id; a.href = href; document.querySelector("main").append(a); } document.getElementById("flow-go").click(); })()`);
     await sleep(20);

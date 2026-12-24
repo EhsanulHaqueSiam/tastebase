@@ -10,6 +10,9 @@ import { kinds, type Framework } from "./schema.ts";
 
 const ids = new Set(libraries.map((l) => l.id));
 
+test("star counts stay in KV: committed ones would need a deploy every hour", () =>
+  assert.deepEqual(libraries.filter((l) => l.stats).map((l) => l.id), []));
+
 test("library ids are unique", () => assert.equal(ids.size, libraries.length));
 
 test("entries give a usable recommendation and separate free parts from paid ones", () => {

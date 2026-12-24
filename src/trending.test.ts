@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { libraries } from "./registry/index.ts";
 import type { Library } from "./registry/schema.ts";
 import { formatTrending } from "./format.ts";
 import { publicStats } from "./public-stats.ts";
@@ -156,4 +157,9 @@ test("an hourly refresh reserves two analytics requests even when npm throttles"
   assert.ok(calls.length + 2 <= 50, `refresh made ${calls.length} requests before analytics`);
   assert.equal(Object.keys(stats).length, hourlyBatch);
   assert.equal(stats[String(hourlyBatch - 1)]?.downloadsWeek, 500);
+});
+
+test("a stats update keeps each entry's text arrays, which the engine's parsed caches key on", () => {
+  const next = withStats(libraries, Object.fromEntries(libraries.map((l) => [l.id, { stars: 1, starsAsOf: "2026-01-01" }])), Date.parse("2026-01-01"));
+  assert.ok(next.every((l, i) => l !== libraries[i] && l.useFor === libraries[i]!.useFor && l.avoidWhen === libraries[i]!.avoidWhen));
 });
