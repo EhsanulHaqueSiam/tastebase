@@ -4,6 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { problems } from "../scripts/pr-check.ts";
 import { refuseProdDestroy, refuseUnmerged } from "../scripts/stage.ts";
 import { target } from "../scripts/target.ts";
 
@@ -99,4 +100,12 @@ test("commands wait for worktree setup, and stop with its log when it failed", t
   writeFileSync(join(cwd, ".t3/setup-failed"), "setup exited with 1: no network");
   assert.deepEqual([run().status, run().stdout], [1, ""]);
   assert.match(run().stderr, /no network/);
+});
+
+test("a PR has a conventional title, and one that moves picks or budgets says so", () => {
+  const pr = (title: string, body = "", files: string[] = []) => problems({ title, body, files }).length;
+  assert.equal(pr("fix(site): keep the grid"), 0);
+  assert.equal(pr("Fix the grid"), 1);
+  assert.equal(pr("feat(registry): add x", "Adds x.", ["src/engine.test.ts.snapshot"]), 1);
+  assert.equal(pr("feat(registry): add x", "x now ranks first for toasts.", ["src/engine.test.ts.snapshot"]), 0);
 });
