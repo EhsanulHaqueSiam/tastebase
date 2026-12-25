@@ -7,7 +7,7 @@ import { accountAssets, shareCopies } from "./build.ts";
 export default defineConfig({
   scopedStyleStrategy: "class",
   output: "server",
-  build: { format: "file", inlineStylesheets: "always" },
+  build: { format: "file", inlineStylesheets: "always", concurrency: 4 },
   trailingSlash: "never",
   prefetch: false,
   integrations: [react(), accountAssets(), shareCopies()],
