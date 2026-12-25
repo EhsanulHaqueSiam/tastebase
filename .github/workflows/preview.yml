@@ -35,6 +35,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/node_modules/.cache/tastebase-images
+          key: share-images-${{ hashFiles('site/build.ts', 'site/package.json') }}-${{ hashFiles('site/public/shots/**', 'site/src/**', 'src/**') }}
+          restore-keys: share-images-${{ hashFiles('site/build.ts', 'site/package.json') }}-
       - run: pnpm check
       - name: Deploy stage
         id: deploy

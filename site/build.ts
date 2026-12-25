@@ -1,6 +1,6 @@
 import type { AstroIntegration } from "astro";
 import { createHash } from "node:crypto";
-import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,20 +48,27 @@ function card(title: string, description: string, shot?: string): ReactNode {
 
 const THUMB = 720;
 const thumb = (src: string) => sharp(src).resize(THUMB).webp({ quality: 70 }).toBuffer();
-async function keptThumb(src: string) {
-  if (!process.env.TB_LOCAL_BUILD) return thumb(src);
-  const dir = fileURLToPath(new URL("./node_modules/.cache/tastebase-thumbs/", import.meta.url));
-  const file = join(dir, `${createHash("sha256").update(await readFile(src)).digest("hex").slice(0, 24)}.webp`);
-  const kept = await readFile(file).catch(() => undefined);
-  if (kept) return kept;
-  const made = await thumb(src);
+
+const maker = [await readFile(fileURLToPath(import.meta.url)), JSON.stringify(sharp.versions)];
+/** An image from an earlier build, when this file, sharp and every input are the same. */
+async function kept(dir: string, inputs: (string | Buffer)[], make: () => Promise<Buffer>) {
+  const hash = createHash("sha256");
+  for (const part of [...maker, ...inputs]) hash.update(createHash("sha256").update(part).digest());
+  const file = join(dir, hash.digest("hex").slice(0, 32));
+  const old = await readFile(file).catch(() => undefined);
+  if (old) return old;
+  const made = await make();
   await mkdir(dir, { recursive: true });
-  await writeFile(file, made);
+  // Renamed into place, so a build that stops midway never leaves half an image.
+  await writeFile(`${file}.${process.pid}`, made);
+  await rename(`${file}.${process.pid}`, file);
   return made;
 }
 const publicShots = fileURLToPath(new URL("./public/shots/", import.meta.url));
 
-export function shareCopies(): AstroIntegration {
+// deploy.yml and preview.yml carry this folder from one deploy to the next.
+const IMAGES = fileURLToPath(new URL("./node_modules/.cache/tastebase-images/", import.meta.url));
+export function shareCopies(keep = IMAGES): AstroIntegration {
   return {
     name: "tastebase:share-copies",
     hooks: {
@@ -77,17 +84,17 @@ export function shareCopies(): AstroIntegration {
         const shots = join(root, "shots");
         const files = (await readdir(shots)).filter((f) => f.endsWith(".webp"));
         await mkdir(join(shots, String(THUMB)), { recursive: true });
-        for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await keptThumb(join(shots, f)))));
+        for (let i = 0; i < files.length; i += 16) await Promise.all(files.slice(i, i + 16).map(async (f) => writeFile(join(shots, String(THUMB), f), await kept(keep, ["thumb", await readFile(join(shots, f))], () => thumb(join(shots, f))))));
         logger.info(`Wrote ${files.length} card-sized screenshots.`);
         if (process.env.TB_LOCAL_BUILD) return;
         const fonts = [
           { name: "Inter", data: await font(400), weight: 400 as const },
           { name: "Inter", data: await font(600), weight: 600 as const },
         ];
-        const shotUri = async (path: string) => {
-          const png = await sharp(join(root, path)).resize(1240, 776, { fit: "cover", position: "top" }).png().toBuffer().catch(() => undefined);
-          return png && `data:image/png;base64,${png.toString("base64")}`;
-        };
+        const png = (path: string) => sharp(path).resize(1240, 776, { fit: "cover", position: "top" }).png().toBuffer();
+        const uri = (image: Buffer) => `data:image/png;base64,${image.toString("base64")}`;
+        // satori decodes the whole image to read its size, so it lays the card out with an empty one of the same size.
+        const blank = uri(await sharp({ create: { width: 1240, height: 776, channels: 3, background: C.bg } }).png().toBuffer());
         const pages: string[] = [];
         for await (const file of htmlFiles(root)) pages.push(file);
         let cards = 0;
@@ -100,10 +107,13 @@ export function shareCopies(): AstroIntegration {
               const og = ogImagePath(path);
               if (!meta.image || new URL(meta.image).pathname !== og) return;
               await writeFile(join(root, markdownPath(path)), htmlToMarkdown(html, ORIGIN));
-              const svg = await satori(card(meta.title.replace(/ · tastebase$/, ""), meta.description, meta.shot && (await shotUri(meta.shot))), { width: W, height: H, fonts });
+              const shot = meta.shot && join(root, meta.shot);
+              const bytes = shot ? await readFile(shot).catch(() => undefined) : undefined;
+              const svg = await satori(card(meta.title.replace(/ · tastebase$/, ""), meta.description, bytes && blank), { width: W, height: H, fonts });
+              const jpeg = await kept(keep, ["card", svg, bytes ?? ""], async () => sharp(Buffer.from(bytes ? svg.replaceAll(blank, uri(await png(shot!))) : svg)).jpeg({ quality: 82, mozjpeg: true }).toBuffer());
               const out = join(root, og);
               await mkdir(dirname(out), { recursive: true });
-              await sharp(Buffer.from(svg)).jpeg({ quality: 82, mozjpeg: true }).toFile(out);
+              await writeFile(out, jpeg);
               cards++;
             }),
           );
