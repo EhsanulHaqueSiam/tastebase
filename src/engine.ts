@@ -290,6 +290,9 @@ const STILL = /no looping animation[^.;]*|nothing moves unless[^.;]*|^(?:almost 
 const MOVING: Kind[] = ["motion", "text-effects", "background"];
 const KIND_OF = new Set(["masonry", "gantt", "org", "infinite", "virtual", "virtualized", "kanban", "tree", "flame", "sankey", "radar", "nested"].map(stem));
 
+const partWords = new Map<string, string[]>();
+const wordsOfPart = (part: string) => partWords.get(part) ?? partWords.set(part, words(part.replace(/([a-z])([A-Z])/g, "$1 $2")).trim().split(" ")).get(part)!;
+
 export function kitParts(libs: Library[], need: string, opts: { framework?: Framework; look?: Aesthetic } = {}) {
   const { want: lower, not } = negations(need);
   const no = words(not).split(" ").filter((w) => w.length > 3 && !STOP.has(w));
@@ -306,7 +309,7 @@ export function kitParts(libs: Library[], need: string, opts: { framework?: Fram
     .filter((l) => (l.kind === "component-kit" || l.kind === "primitives") && l.frameworks.includes(framework) && (!l.themed || (!!opts.look && lookBonus(l, opts.look) >= 4)))
     .flatMap((lib) => {
       const part = lib.parts?.free.filter((p) => {
-        const w = words(p.replace(/([a-z])([A-Z])/g, "$1 $2")).trim().split(" ");
+        const w = wordsOfPart(p);
         return (w.length >= min || (last !== undefined && w.length === 1 && q.has(w[0]!))) && w.every((t) => q.has(t)) && !w.some((t) => no.includes(t));
       }).sort((x, y) => y.split(/\s+/).length - x.split(/\s+/).length)[0];
       return part ? [{ lib, part, rank: (opts.look ? lookBonus(lib, opts.look) : 0) + MATURITY[lib.maturity] }] : [];
