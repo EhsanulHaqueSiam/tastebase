@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -70,4 +70,19 @@ test("login prints a code to compare and keeps the claiming secret out of the ap
   assert.ok(secret.length >= 32 && !out.includes(secret), "the secret was printed");
   assert.equal(new URL(/Open (\S+)/.exec(out)![1]!).searchParams.get("id"), createHash("sha256").update(secret).digest("hex"));
   assert.match(out, /approve the code \S+/);
+});
+
+test("the published CLI answers with nothing installed beside it, and ships the licenses of what it bundles", async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "published-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const built = spawnSync("node_modules/.bin/tsdown", ["--out-dir", dir], { encoding: "utf8", timeout: 60_000 });
+  assert.equal(built.status, 0, built.stderr);
+  assert.ok(!existsSync(join(dir, "node_modules")));
+  assert.equal(JSON.parse(readFileSync("package.json", "utf8")).dependencies, undefined, "a runtime dependency makes every `npx tastebase` download it: bundle it in tsdown.config.ts");
+  const client = new Client({ name: "cli-test", version: "0" });
+  await client.connect(new StdioClientTransport({ command: process.execPath, args: [join(dir, "cli.mjs")], cwd: dir, env: { HOME: dir, XDG_CONFIG_HOME: dir, TASTEBASE_OFFLINE: "1" } }));
+  t.after(() => client.close());
+  const { content } = await client.callTool({ name: "pick", arguments: { need: "toast" } });
+  assert.match((content as { text: string }[])[0]!.text, /^sonner/m);
+  assert.match(readFileSync(join(dir, "THIRD-PARTY-LICENSES.txt"), "utf8"), /^@modelcontextprotocol\/sdk@/m);
 });
