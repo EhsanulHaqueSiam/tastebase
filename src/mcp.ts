@@ -1,5 +1,6 @@
 import { decisions, matchesSeatMap, noInstall } from "./decisions.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import { CAPTURE_TOOL, captureAnswer, type CaptureRunner } from "./capture.ts";
 import { z } from "zod";
 import { detectFramework, detectLooks, kitParts, negations, pick, plan, planLook, stillWanted, words, type Plan, type Scored } from "./engine.ts";
@@ -103,13 +104,32 @@ export function tastedPick(all: Library[], looks: Aesthetic[], need: string, arg
   return { fits, pool, look, framework, named: !!named };
 }
 
+// The hosted endpoint makes a server per request, so what never changes is made once.
+const jsonSchemaValidator = new AjvJsonSchemaValidator();
+const fw = z.enum(frameworks).optional().describe("Only libraries for this framework");
+const lookArg = z.string().optional().describe("Look id (get looks lists them); detected from the brief when left out");
+const inputs = {
+  plan: z.object({
+    brief: z.string().describe("What is being built, its look and the project's stack: 'iOS-feel habit tracker with charts, Vite + React + Tailwind'"),
+    framework: fw,
+    look: lookArg,
+    feel: z.string().optional().describe("If the user names no look: 2-4 words for how it should feel to its audience, 'gentle, hopeful'"),
+  }),
+  pick: z.object({ need: z.string(), framework: fw, look: lookArg }),
+  get: z.object({
+    id: z.string().describe(`Library id ('vaul'), look id ('apple'), looks, or one of ${[...agentResourceKinds, "integrations"].join(", ")}`),
+    query: z.string().optional().describe("Search words within a category ('serif editorial')"),
+  }),
+  trending: z.object({ kind: z.enum(kinds).optional(), framework: fw, trend: z.enum(["rising", "steady", "fading"]).optional() }),
+  taste: z.strictObject({ id: z.string(), action: z.enum(tasteActions), look: z.string().optional(), reason: z.string().max(MAX_REASON).optional() }),
+  capture: z.object({ url: z.string() }),
+};
+
 export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner, publicFeed?: () => Promise<Library[]>): McpServer {
   const libs = without(all, taste?.hide);
-  const server = new McpServer({ name: "tastebase", version }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "tastebase", version }, { instructions: INSTRUCTIONS, jsonSchemaValidator });
   const byId = new Map(libs.map((l) => [l.id, l]));
   const lookById = new Map(looks.map((a) => [a.id, a]));
-  const fw = z.enum(frameworks).optional().describe("Only libraries for this framework");
-  const lookArg = z.string().optional().describe("Look id (get looks lists them); detected from the brief when left out");
   const near = (id: string, ids: Iterable<string>) => [...ids].filter((k) => k.includes(id) || id.includes(k) || editDistance(k, id) <= 2).slice(0, 5);
   const readLook = (id?: string): { look?: string; note?: string } | undefined => {
     if (!id || lookById.has(id)) return { look: id };
@@ -126,12 +146,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
     "plan",
     {
       description: "Call once before building a page or screen. Get design rules, library picks, install commands and usage examples for the brief.",
-      inputSchema: {
-        brief: z.string().describe("What is being built, its look and the project's stack: 'iOS-feel habit tracker with charts, Vite + React + Tailwind'"),
-        framework: fw,
-        look: lookArg,
-        feel: z.string().optional().describe("If the user names no look: 2-4 words for how it should feel to its audience, 'gentle, hopeful'"),
-      },
+      inputSchema: inputs.plan,
       annotations: { readOnlyHint: true },
     },
     async ({ brief, framework, look, feel }) => {
@@ -144,7 +159,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
     "pick",
     {
       description: "Find up to three libraries for one UI task, such as copy confirmation, a bottom sheet or a hero shader.",
-      inputSchema: { need: z.string(), framework: fw, look: lookArg },
+      inputSchema: inputs.pick,
       annotations: { readOnlyHint: true },
     },
     async ({ need, framework, look: id }) => {
@@ -168,10 +183,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
     "get",
     {
       description: "Pass a library ID for usage and alternatives, a look ID for design rules or 'looks' for all look IDs. Get build rules by site type or design resources by category.",
-      inputSchema: {
-        id: z.string().describe(`Library id ('vaul'), look id ('apple'), looks, or one of ${[...agentResourceKinds, "integrations"].join(", ")}`),
-        query: z.string().optional().describe("Search words within a category ('serif editorial')"),
-      },
+      inputSchema: inputs.get,
       annotations: { readOnlyHint: true },
       _meta: { ui: { resourceUri: VIEW_URI } },
     },
@@ -198,7 +210,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
     "trending",
     {
       description: "Compare weekly GitHub star gains and two-week trends.",
-      inputSchema: { kind: z.enum(kinds).optional(), framework: fw, trend: z.enum(["rising", "steady", "fading"]).optional() },
+      inputSchema: inputs.trending,
       annotations: { readOnlyHint: true },
     },
     async ({ kind, framework, trend }) => {
@@ -212,7 +224,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
     "taste",
     {
       description: "Save preferences across projects. Use, depends and like apply to libraries. For libraries and kit/part, hide everywhere or use off-look with a look ID. Give a reason for reviews. Undo clears all marks.",
-      inputSchema: z.strictObject({ id: z.string(), action: z.enum(tasteActions), look: z.string().optional(), reason: z.string().max(MAX_REASON).optional() }),
+      inputSchema: inputs.taste,
     },
     async ({ id, action, look, reason }) => {
       const lib = all.find((l) => l.id === id);
@@ -248,7 +260,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       "capture",
       {
         description: CAPTURE_TOOL.description,
-        inputSchema: { url: z.string() },
+        inputSchema: inputs.capture,
         annotations: CAPTURE_TOOL.annotations,
       },
       async ({ url }) => captureAnswer(capture, url),
