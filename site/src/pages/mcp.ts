@@ -10,6 +10,7 @@ import type { Answer, TasteAction } from "../../../src/taste.ts";
 import pkg from "../../../package.json" with { type: "json" };
 import { logActivity, saveTaste } from "../lib/auth-data.ts";
 import { agentAccess } from "../lib/auth.ts";
+import { report } from "../lib/report.ts";
 import { aesthetics, getLibraries } from "../lib/server.ts";
 
 export const ALL: APIRoute = async ({ request }) => {
@@ -21,11 +22,11 @@ export const ALL: APIRoute = async ({ request }) => {
   const taste = owner && {
     ...owner,
     save: (id: string, action: TasteAction, look?: string, reason?: string) => saveTaste(env.DB, owner.userId, id, action, look, owner.agent, reason),
-    ...(owner.keepsLog && { log: (a: Answer) => waitUntil(logActivity(env.DB, owner.userId, owner.agent, a).catch((e: Error) => console.error("activity:", e.message))) }),
+    ...(owner.keepsLog && { log: (a: Answer) => waitUntil(logActivity(env.DB, owner.userId, owner.agent, a).catch((e: Error) => (console.error("activity:", e.message), report(e, "/mcp")))) }),
   };
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   // One data point per library used: its id only, nothing about the caller or the query. Writes are not subrequests.
   const onUse = (id: string) => env.USAGE?.writeDataPoint({ blobs: [id], indexes: [id] });
-  await createServer(await getLibraries(), aesthetics, pkg.version, onUse, taste).connect(transport);
+  await createServer(await getLibraries(), aesthetics, pkg.version, onUse, taste, undefined, undefined, (e) => report(e, "/mcp")).connect(transport);
   return transport.handleRequest(request);
 };

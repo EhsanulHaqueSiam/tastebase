@@ -159,6 +159,7 @@ const graph = [
       import { startSound } from "../lib/sound.ts";
       import { toggleNav } from "../lib/rail.ts";
       import { startPrefetch, warm } from "../lib/prefetch.ts";
+      import { watchErrors } from "../lib/watch.ts";
       document.addEventListener("astro:page-load", countView);
       // A view transition is aborted when the viewport resizes mid-navigation (a phone's URL bar hiding): the page still
       // swaps, only the animation is skipped, so the rejection the browser raises is noise, not an error.
@@ -191,6 +192,7 @@ const graph = [
       document.addEventListener("astro:hydration-error", (e) => reloadStale((e as CustomEvent<{ error: unknown }>).detail.error) && e.preventDefault());
       addEventListener("unhandledrejection", (e) => reloadStale(e.reason) && e.preventDefault());
       addEventListener("error", (e) => reloadStale(e.error) && e.preventDefault());
+      watchErrors();
       // The skip link: the router would take #main for a navigation and leave focus where it was. main is made focusable
       // only here, so a click on page text does not focus it.
       document.addEventListener("click", (e) => {

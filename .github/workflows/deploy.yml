@@ -54,6 +54,8 @@ jobs:
           CLERK_SECRET_KEY: ${{ secrets.CLERK_LIVE_SECRET_KEY }}
           CLERK_JWT_KEY: ${{ secrets.CLERK_LIVE_JWT_KEY }}
           CLERK_PROVIDERS: ${{ vars.CLERK_PROVIDERS }}
+          # Public: it ships in the site's JavaScript and can only send errors. Previews and forks leave it out.
+          PUBLIC_SENTRY_DSN: https://c14e89de2ffc343426758d259f929c8d@o4510958876426240.ingest.us.sentry.io/4512684161499137
       - name: Smoke test
         run: pnpm probe https://tastebase.design --quiet
       - name: Commit status

@@ -1,6 +1,7 @@
 ---
 import { ArrowUpRight, HeartHandshake, Package } from "lucide-react";
 import { GithubMark } from "./GithubMark.tsx";
+import { SentryMark } from "./SentryMark.tsx";
 
 const REPO = "https://github.com/EhsanulHaqueSiam/tastebase";
 const groups: [string, [string, string][]][] = [
@@ -88,9 +89,14 @@ const year = new Date().getFullYear();
         <!-- Rare UI's licence asks for this visible link; the rest are credited because the site's motion is theirs. -->
         <span>Motion by <a href="https://lucide-animated.com" class="hover:text-fg">lucide-animated</a>, <a href="https://motion-primitives.com" class="hover:text-fg">Motion Primitives</a>, <a href="https://bencho.dev" class="hover:text-fg">Bencho</a>, <a href="https://rareui.com" class="hover:text-fg">Rare UI</a>, <a href="https://transitions.dev" class="hover:text-fg">transitions.dev</a>, <a href="https://skullet.lochie.me" class="hover:text-fg">Skullet</a> and <a href="https://haptics.lochie.me" class="hover:text-fg">WebHaptics</a>. Layout after <a href="https://designindex.xyz" class="hover:text-fg">Design Index</a>.</span>
       </div>
-      <div class="flex items-center gap-4 text-fg2">
-        <a href={REPO} target="_blank" rel="noopener" aria-label="GitHub" class="transition-colors hover:text-fg"><GithubMark size={20} /></a>
-        <a href="https://www.npmjs.com/package/tastebase" target="_blank" rel="noopener" aria-label="npm" class="transition-colors hover:text-fg"><Package size={20} /></a>
+      <div class="flex shrink-0 items-center justify-between gap-6 text-fg2">
+        <a href="https://sentry.io/" target="_blank" rel="noopener" class="group inline-flex min-h-11 items-center gap-2.5 text-[12.5px] whitespace-nowrap lg:min-h-6">
+          Supported by <span class="text-fg transition-opacity group-hover:opacity-80"><SentryMark /></span>
+        </a>
+        <div class="flex items-center gap-4 lg:min-h-6 lg:border-l lg:border-line lg:pl-6">
+          <a href={REPO} target="_blank" rel="noopener" aria-label="GitHub" class="transition-colors hover:text-fg"><GithubMark size={20} /></a>
+          <a href="https://www.npmjs.com/package/tastebase" target="_blank" rel="noopener" aria-label="npm" class="transition-colors hover:text-fg"><Package size={20} /></a>
+        </div>
       </div>
     </div>
   </div>

@@ -3,6 +3,7 @@
 // stored beyond that hourly counter. Subrequests: one siteverify, one KV read, one KV write, one email.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
+import { report } from "../../lib/report.ts";
 import { mailFor, RATE_LIMIT, rateKey, request, schemas } from "../../lib/forms.ts";
 
 const json = (body: object, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
@@ -34,6 +35,7 @@ export const POST: APIRoute = async ({ request: req }) => {
     await env.MAIL.send({ from: { email: env.FORMS_FROM, name: "tastebase" }, to: env.FORMS_TO, replyTo, subject, text });
   } catch (e) {
     console.error("forms: send failed", (e as Error).message);
+    report(e, "/api/forms");
     return json({ error: "We couldn't send that. Try again in a minute." }, 502);
   }
   return json({ ok: true });

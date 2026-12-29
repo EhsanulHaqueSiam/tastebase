@@ -6,6 +6,7 @@ import { env } from "cloudflare:workers";
 import { createRequest, isAdmin, MAX_OPEN_REQUESTS, MAX_REQUESTS_A_DAY, myRequests, openRequests, settleRequests, siteUrl } from "../../lib/auth-data.ts";
 import { allListings } from "../../lib/listings.ts";
 import { itemId, json, sessionUser, signedIn } from "../../lib/auth.ts";
+import { report } from "../../lib/report.ts";
 
 const hrefs = new Map(allListings.map((l) => [l.id, l.href]));
 
@@ -25,7 +26,7 @@ export const POST = signedIn(async (user, b) => {
   const r = await createRequest(env.DB, user.id, at, text(b?.note, 4500));
   if ("duplicate" in r) return json({ error: "You sent this already.", request: r.duplicate }, 409);
   if ("limit" in r) return json({ error: `That's the limit for now: ${MAX_OPEN_REQUESTS} waiting, ${MAX_REQUESTS_A_DAY} a day.` }, 429);
-  if (env.FORMS_TO) await env.MAIL.send({ from: { email: env.FORMS_FROM, name: "tastebase" }, to: env.FORMS_TO, subject: `[tastebase] Request: ${at.host}`.slice(0, 200), text: `${at.url}\n\n${r.ok.note}\n\n(from ${user.name}, in the account's Requests)` }).catch((e: Error) => console.error("requests: mail failed", e.message));
+  if (env.FORMS_TO) await env.MAIL.send({ from: { email: env.FORMS_FROM, name: "tastebase" }, to: env.FORMS_TO, subject: `[tastebase] Request: ${at.host}`.slice(0, 200), text: `${at.url}\n\n${r.ok.note}\n\n(from ${user.name}, in the account's Requests)` }).catch((e: Error) => (console.error("requests: mail failed", e.message), report(e, "/api/requests")));
   return json({ request: r.ok });
 });
 
