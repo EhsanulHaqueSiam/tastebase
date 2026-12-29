@@ -21,7 +21,7 @@ async function sent(error: unknown, dsn?: string) {
 }
 
 test("an error report names the error, its place in the code and the route, and nothing about the person", async () => {
-  const error = new TypeError("GET https://tastebase.design/api/plan?brief=my+secret+app failed for tb_sk_abcdefghjkmnpqrstuvwxyz2", { cause: new Error("folder /f/k3yless is gone") });
+  const error = new TypeError("GET https://tastebase.design/api/plan?brief=my+secret+app failed for tb_sk_madeup", { cause: new Error("folder /f/k3yless is gone") });
   const [body, ...more] = await sent(error, DSN);
   assert.equal(more.length, 0);
   const event = JSON.parse(body!.split("\n")[2]!);
@@ -35,6 +35,11 @@ test("an error report names the error, its place in the code and the route, and 
 
 test("a build without a DSN sends nothing", async () => {
   assert.deepEqual(await sent(new Error("x"), ""), []);
+});
+
+test("a mail error keeps the address it quotes to itself, and a package version is not an address", () => {
+  assert.equal(scrub("550 <ana.b+ui@mail.example.co.uk>: rejected"), "550 <[email]>: rejected");
+  assert.equal(scrub("https://unpkg.com/vaul@1.1.2/dist/index.mjs"), "https://unpkg.com/vaul@1.1.2/dist/index.mjs");
 });
 
 test("text that failed to parse stays out of the message", () => {

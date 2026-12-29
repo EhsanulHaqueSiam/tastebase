@@ -3,12 +3,13 @@ import { BrowserClient, defaultStackParser, eventFiltersIntegration, linkedError
 // Loaded with import() after something has failed (report.ts in the Worker, watch.ts in the browser), so a working page or
 // request pays nothing for it. Sentry's own Worker wrapper costs a cold isolate's first request ~4ms of its 10ms of CPU.
 
-/** Takes out what an error message or URL can carry about a person: query strings, private folder links and agent keys. */
+/** Takes out what an error message or URL can carry about a person: query strings, private folder links, agent keys and email addresses. */
 export const scrub = (s: string) =>
   s
     .replace(/(\bhttps?:\/\/[^\s"'?#)]+)[?#][^\s"')]*/g, "$1")
     .replace(/\/f\/[^\s"'/?#:)]+/g, "/f/[id]")
     .replace(/\btb_sk_\w+/g, "[key]")
+    .replace(/[^\s"'<>()@:,;/]+@[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b/gi, "[email]")
     // V8 quotes the text it failed to parse, which can be someone's request.
     .replace(/, .* is not valid JSON/s, ", not valid JSON");
 
