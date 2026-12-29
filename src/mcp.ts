@@ -125,9 +125,18 @@ const inputs = {
   capture: z.object({ url: z.string() }),
 };
 
-export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner, publicFeed?: () => Promise<Library[]>): McpServer {
+export function createServer(all: Library[], looks: Aesthetic[], version: string, onUse?: (id: string) => void, taste?: Taste, capture?: CaptureRunner, publicFeed?: () => Promise<Library[]>, onError?: (e: unknown) => void): McpServer {
   const libs = without(all, taste?.hide);
   const server = new McpServer({ name: "tastebase", version }, { instructions: INSTRUCTIONS, jsonSchemaValidator });
+  // The SDK turns a tool's exception into an ordinary answer, so nothing above it would ever see the error.
+  const told = <A extends unknown[], R>(run: (...a: A) => Promise<R>) => async (...a: A): Promise<R> => {
+    try {
+      return await run(...a);
+    } catch (e) {
+      onError?.(e);
+      throw e;
+    }
+  };
   const byId = new Map(libs.map((l) => [l.id, l]));
   const lookById = new Map(looks.map((a) => [a.id, a]));
   const near = (id: string, ids: Iterable<string>) => [...ids].filter((k) => k.includes(id) || id.includes(k) || editDistance(k, id) <= 2).slice(0, 5);
@@ -149,10 +158,10 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       inputSchema: inputs.plan,
       annotations: { readOnlyHint: true },
     },
-    async ({ brief, framework, look, feel }) => {
+    told(async ({ brief, framework, look, feel }) => {
       const read = readLook(look);
       return read ? text((read.note ?? "") + planAnswer(all, looks, { brief, framework, look: read.look, feel }, taste, onUse, libs)) : unknownLook(look!);
-    },
+    }),
   );
 
   server.registerTool(
@@ -162,7 +171,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       inputSchema: inputs.pick,
       annotations: { readOnlyHint: true },
     },
-    async ({ need, framework, look: id }) => {
+    told(async ({ need, framework, look: id }) => {
       const read = readLook(id);
       if (!read) return unknownLook(id!);
       const { fits, pool, look, framework: fw, named } = tastedPick(all, looks, need, { framework, look: read.look }, taste, libs);
@@ -176,7 +185,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       const lead = own ? `Your kit ships it: ${own.lib.id} (${own.part}). Use that; the rest only if it falls short.\n` : "";
       const mine = !named && look ? `look: ${look.id} (the user's saved look; pass look to change)\n` : "";
       return reply((read.note ?? "") + mine + lead + formatPick(fits, fits.length ? [] : parts, fw), lookId);
-    },
+    }),
   );
 
   server.registerTool(
@@ -187,7 +196,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       annotations: { readOnlyHint: true },
       _meta: { ui: { resourceUri: VIEW_URI } },
     },
-    async ({ id, query }) => {
+    told(async ({ id, query }) => {
       const l = byId.get(id);
       if (l) return onUse?.(l.id), reply(formatLibrary(l));
       const site = siteTypes.find((t) => t.id === id);
@@ -199,7 +208,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       if (a) return reply(formatLook(a), a.id);
       const close = near(id, [...byId.keys(), ...lookById.keys()]);
       return reply(`Unknown id "${id}".${close.length ? ` Did you mean: ${close.join(", ")}?` : ""}`);
-    },
+    }),
   );
 
   server.registerResource("Library preview", VIEW_URI, { mimeType: "text/html;profile=mcp-app" }, async () => ({
@@ -213,11 +222,11 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       inputSchema: inputs.trending,
       annotations: { readOnlyHint: true },
     },
-    async ({ kind, framework, trend }) => {
+    told(async ({ kind, framework, trend }) => {
       const data = publicFeed ? await publicFeed() : libs;
       if (!data.length && publicFeed) return text("Trends unavailable offline. No current star counts.");
       return text(formatTrending(data.filter(l => (!kind || l.kind === kind) && (!framework || l.frameworks.includes(framework))), 10, trend));
-    },
+    }),
   );
 
   server.registerTool(
@@ -226,7 +235,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       description: "Save preferences across projects. Use, depends and like apply to libraries. For libraries and kit/part, hide everywhere or use off-look with a look ID. Give a reason for reviews. Undo clears all marks.",
       inputSchema: inputs.taste,
     },
-    async ({ id, action, look, reason }) => {
+    told(async ({ id, action, look, reason }) => {
       const lib = all.find((l) => l.id === id);
       const part = lib ? undefined : partOf(all, id);
       const resource = lib || part ? undefined : resources.find((r) => r.id === id);
@@ -252,7 +261,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
       await taste.save(id, action, look, reason?.trim().replace(/\s+/g, " "));
       if (action === "off-look" && taste.hide.has(id)) return text(`No change: ${id} stays hidden under every look until undone.`);
       return text(SAVED[action](id, look));
-    },
+    }),
   );
 
   if (capture)
@@ -263,7 +272,7 @@ export function createServer(all: Library[], looks: Aesthetic[], version: string
         inputSchema: inputs.capture,
         annotations: CAPTURE_TOOL.annotations,
       },
-      async ({ url }) => captureAnswer(capture, url),
+      told(async ({ url }) => captureAnswer(capture, url)),
     );
 
   return server;

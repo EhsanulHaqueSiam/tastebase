@@ -3,6 +3,7 @@
 // "there are no charts") reaches the engine. The same plan engine agents use then picks a library for each part.
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
+import { report } from "../../lib/report.ts";
 import { aesthetics, getLibraries, planJson } from "../../lib/server.ts";
 
 const MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct";
@@ -44,6 +45,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     const message = (e as Error).message;
     // The free daily allowance is spent until 00:00 UTC; say so instead of a raw upstream error.
     if (/neuron|4006|429/i.test(message)) return json({ error: "Screenshot matching has reached today's free limit. It resets at 00:00 UTC; describe the look in the search box meanwhile." }, 429);
+    report(e, "/api/match");
     return json({ error: `Could not read the screenshot: ${message}` }, 502);
   }
 };

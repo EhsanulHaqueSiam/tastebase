@@ -11,6 +11,7 @@ export default defineConfig({
   trailingSlash: "never",
   prefetch: false,
   integrations: [react(), accountAssets(), shareCopies()],
-  vite: { plugins: [tailwindcss()], define: { __BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 12) ?? Date.now().toString(36)) } },
+  // Sentry reads the browser's source maps from the site, as the code is public anyway.
+  vite: { plugins: [tailwindcss()], environments: { client: { build: { sourcemap: true } } }, define: { __BUILD__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 12) ?? Date.now().toString(36)) } },
   devToolbar: { enabled: false },
 });
