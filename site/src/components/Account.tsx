@@ -99,6 +99,7 @@ export default function Account({ looks: lookNames, libs }: { looks: [string, st
           ))}
         </nav>
         <div className="min-w-0 max-w-[880px]">
+          {/* oxlint-disable-next-line react/static-components -- View is the loaded tab's module, not made during render */}
           {a.user && View && <View libs={libs} looks={looks} at={hash === "requests" || hash === "data" ? hash : "agents"} />}
         </div>
       </div>

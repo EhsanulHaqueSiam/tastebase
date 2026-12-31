@@ -18,6 +18,7 @@ export function CopyButton({ value, label = "Copy", className = "", quiet, solid
   };
   return (
     <button
+      type="button"
       onClick={onClick}
       className={`press inline-flex items-center gap-1.5 ${solid ? "bg-fg font-semibold text-bg hover:opacity-90" : "h-8 rounded-lg bg-s3 px-2.5 text-[12.5px] font-medium text-fg2 hover:bg-fg hover:text-bg"} ${className}`}
     >

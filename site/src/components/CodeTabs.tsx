@@ -11,7 +11,7 @@ export default function CodeTabs({ usage, prompt, install }: { usage: string; pr
     <div className="h-[260px] shrink-0 border-t border-line bg-s1">
       <div className="flex h-10 items-center gap-1 border-b border-line px-2">
         {TABS.map((t) => (
-          <button key={t} onClick={() => setTab(t)} className="press relative h-7 rounded-md px-2.5 font-mono text-[12px] text-fg2">
+          <button key={t} type="button" onClick={() => setTab(t)} className="press relative h-7 rounded-md px-2.5 font-mono text-[12px] text-fg2">
             {tab === t && <motion.span layoutId="codetab" className="absolute inset-0 rounded-md bg-s3" transition={{ type: "spring", duration: 0.35, bounce: 0.1 }} />}
             <span className={`relative ${tab === t ? "text-fg" : ""}`}>{t}</span>
           </button>

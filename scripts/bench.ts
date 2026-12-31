@@ -173,7 +173,7 @@ async function measure(openTab: () => Promise<Tab>, page: (typeof pages)[number]
     const r = p.response;
     if (p.type === "Document" && !ttfb && r.timing) ttfb = r.timing.receiveHeadersEnd;
     if (r.status >= 400 && !/favicon/.test(r.url) && !(p.type === "Document" && page.name === "not-found" && r.status === 404)) failed.push(`${r.status} ${r.url}`);
-    const cc = String(Object.entries(r.headers).find(([k]) => k.toLowerCase() === "cache-control")?.[1] ?? "");
+    const cc = Object.entries<string>(r.headers).find(([k]) => k.toLowerCase() === "cache-control")?.[1] ?? "";
     if (/\/_astro\//.test(r.url) && !/immutable|max-age=(3\d{6,}|[4-9]\d{6,}|\d{8,})/.test(cc)) uncached.push(r.url.replace(base, ""));
   });
   tab.on("Network.loadingFinished", (p) => { inflight = Math.max(0, inflight - 1); transfer += p.encodedDataLength; if (types.get(p.requestId) === "Script") js += p.encodedDataLength; });

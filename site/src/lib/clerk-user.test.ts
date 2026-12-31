@@ -44,7 +44,7 @@ test("someone new gets one row, however many requests arrive at once", async () 
   const { db } = setup();
   const p = { emails: ["dee@x.dev"], accounts: [{ provider: "github" as const, id: "5" }] };
   const all = await Promise.all([1, 2, 3].map(() => linkUser(db, who("c9", p))));
-  assert.deepEqual(all.map((u) => [u.id, u.email, u.emailVerified]), Array(3).fill(["c9", "dee@x.dev", true]));
+  assert.deepEqual(all.map((u) => [u.id, u.email, u.emailVerified]), Array.from({ length: 3 }, () => ["c9", "dee@x.dev", true]));
   assert.equal((await db.prepare(`select count(*) as n from user where clerkId = 'c9'`).first<{ n: number }>())?.n, 1);
   assert.equal(await userOfClerk(db, "nobody"), undefined);
 });

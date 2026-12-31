@@ -12,7 +12,7 @@ test("agent uses come from one Analytics Engine query, and a library with none t
     accountId: "acc",
     token: "t",
     dataset: "tastebase_usage",
-    fetch: async (_url, init) => ((body = String(init?.body)), new Response(JSON.stringify({ data: [{ id: "vaul", n: "12" }] }))),
+    fetch: async (_url, init) => ((body = await new Response(init?.body).text()), new Response(JSON.stringify({ data: [{ id: "vaul", n: "12" }] }))),
   });
   assert.match(body, /FROM tastebase_usage WHERE timestamp > NOW\(\) - INTERVAL '7' DAY GROUP BY id/);
   assert.deepEqual(withUsage({ vaul: { stars: 5 }, gsap: { stars: 9, agentUses: 4 } }, uses!), { vaul: { stars: 5, agentUses: 12 }, gsap: { stars: 9, agentUses: 0 } });
@@ -21,7 +21,7 @@ test("agent uses come from one Analytics Engine query, and a library with none t
 
 test("site views sum 30 days of page views, and visitors only the points flagged as a first visit", async () => {
   let body = "";
-  const views = await fetchViews({ accountId: "a", token: "t", dataset: "tastebase_views", fetch: async (_url, init) => ((body = String(init?.body)), new Response(JSON.stringify({ data: [{ views: "40", visitors: "9" }] }))) });
+  const views = await fetchViews({ accountId: "a", token: "t", dataset: "tastebase_views", fetch: async (_url, init) => ((body = await new Response(init?.body).text()), new Response(JSON.stringify({ data: [{ views: "40", visitors: "9" }] }))) });
   assert.match(body, /SUM\(_sample_interval \* double1\) AS visitors FROM tastebase_views WHERE timestamp > NOW\(\) - INTERVAL '30' DAY/);
   assert.match(body, /SUM\(_sample_interval \* \(1 \+ double2\)\) AS views/);
   assert.deepEqual(views, { views: 40, visitors: 9 });
@@ -136,7 +136,7 @@ test("a stale observation cannot rank a library or claim a current trend", async
 test("the CLI only fetches the public snapshot, shares requests and recovers from invalid feeds", async () => {
   const seen: string[] = [];
   const fetchStats = publicStats([lib], "http://localhost:1234/", async url => {
-    seen.push(String(url));
+    seen.push(new Request(url).url);
     return Response.json({ x: { starsWeek: seen.length === 1 ? "invalid" : 10 } });
   });
   assert.equal(seen.length, 0);

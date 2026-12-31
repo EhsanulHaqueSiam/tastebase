@@ -46,6 +46,7 @@ export function htmlToMarkdown(html: string, origin: string): string {
     .join("\n")
     .replace(/\n{3,}/g, "\n\n")
     .trim()
+    // oxlint-disable-next-line no-control-regex -- NUL marks where stash() took a code block out
     .replace(/\u0000(\d+)\u0000/g, (_, i: string) => code[Number(i)]!);
   const [h1, ...rest] = body.startsWith("# ") ? body.split("\n\n") : [`# ${title}`, body];
   return `${[h1, description && `> ${description}`, url && `Source: ${url}`, ...rest].filter(Boolean).join("\n\n")}\n`;

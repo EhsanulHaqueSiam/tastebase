@@ -78,7 +78,7 @@ const expect = (ok: unknown, what: string) => {
 };
 const CARD = '[data-sheet-host] a[href^="/browse/"]';
 const ON_SCREEN = "[data-flow-card]";
-const markCard = (p: P) => p.js(`(() => { document.querySelector("${ON_SCREEN}")?.removeAttribute("data-flow-card"); const a = [...document.querySelectorAll('${CARD}')].find((a) => { const r = a.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }); a.dataset.flowCard = ""; return a.pathname; })()`);
+const markCard = (p: P) => p.js<string>(`(() => { document.querySelector("${ON_SCREEN}")?.removeAttribute("data-flow-card"); const a = [...document.querySelectorAll('${CARD}')].find((a) => { const r = a.getBoundingClientRect(); return r.top > 80 && r.bottom < innerHeight - 80; }); a.dataset.flowCard = ""; return a.pathname; })()`);
 const SHEET = '[role=dialog][aria-label=Library]';
 const sheetReady = (p: P) => p.until(`document.querySelector('${SHEET} iframe')?.contentDocument?.querySelector("[data-detail]")`, "the sheet's page");
 const openSheet = async (p: P) => (await markCard(p), await p.click(ON_SCREEN), await sheetReady(p));

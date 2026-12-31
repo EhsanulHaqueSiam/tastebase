@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { createServer, type IncomingMessage } from "node:http";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,13 +14,14 @@ type Seen = { method?: string; url?: string; auth?: string; body: string };
 
 async function site(t: TestContext, answer: (r: Seen) => unknown) {
   const seen: Seen[] = [];
-  const server = createServer(async (req: IncomingMessage, res) => {
+  const reply = async (req: IncomingMessage, res: ServerResponse) => {
     let body = "";
     for await (const chunk of req) body += chunk;
     const r = { method: req.method, url: req.url, auth: req.headers.authorization, body };
     seen.push(r);
     res.setHeader("content-type", "application/json").end(JSON.stringify(answer(r)));
-  });
+  };
+  const server = createServer((req, res) => void reply(req, res));
   await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
   const home = mkdtempSync(join(tmpdir(), "cli-"));
   t.after(() => { server.close(); rmSync(home, { recursive: true, force: true }); });

@@ -60,7 +60,7 @@ export function directions(looks: Aesthetic[], brief: string, p: Plan): Directio
     ...(beside[p.look.id] ?? []),
     ...(p.look.family ? [...(beside[p.look.family] ?? []), [p.look.family, "a simpler version"] as [string, string]] : []),
   ];
-  const others = [...new Map(next.reverse()).entries()].reverse().filter(([id]) => id !== p.look.id && !no.has(id) && !no.has(byId.get(id)?.family ?? ""));
+  const others = [...new Map(next.toReversed())].toReversed().filter(([id]) => id !== p.look.id && !no.has(id) && !no.has(byId.get(id)?.family ?? ""));
   const first = p.lookFrom ? `read from “${p.lookFrom}”` : p.lookGuessed ? "a plain start" : "what you asked for";
   return [
     draw(p.look, first, p.mood?.palette),

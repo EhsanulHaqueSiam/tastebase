@@ -20,7 +20,7 @@ export function FolderControls({ folder, title, onDeleted }: { folder: Folder; t
   const rename = (e: Pick<FormEvent, "preventDefault">) => {
     e.preventDefault();
     setRenaming(false);
-    if (draft.trim() && draft.trim() !== folder.name) updateFolder(folder.id, { name: draft.trim() });
+    if (draft.trim() && draft.trim() !== folder.name) void updateFolder(folder.id, { name: draft.trim() });
   };
   const remove = async () => {
     if (!confirm) return setConfirm(true);

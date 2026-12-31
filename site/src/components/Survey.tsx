@@ -68,9 +68,13 @@ function Deck({ deck, i, total, onDecide }: { deck: Card[]; i: number; total: nu
     busy.current = false;
   };
   const latest = useRef(go);
-  latest.current = go;
   useEffect(() => {
-    const key = (e: KeyboardEvent) => (e.key === "ArrowRight" ? latest.current(true) : e.key === "ArrowLeft" ? latest.current(false) : undefined);
+    latest.current = go;
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") void latest.current(e.key === "ArrowRight");
+    };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);

@@ -14,10 +14,16 @@ export default function Stack({ libs, looks }: { libs: LibNames; looks: LookName
   const [rows, setRows] = useState<StackRow[]>();
   const [open, setOpen] = useState<string>();
   const asked = useRef(0);
+  const shown = useRef(false);
   const taste = JSON.stringify([a.reviews.map((r) => [r.id, r.look, r.verdict, r.reason]), a.saved, a.look, a.framework]);
   useEffect(() => {
     const n = ++asked.current;
-    const t = setTimeout(() => loadStack().then((r) => n === asked.current && setRows(r), () => n === asked.current && toast.error("Couldn't load your stack. Check your connection.")), rows ? 250 : 0);
+    const show = (r: StackRow[]) => {
+      if (n !== asked.current) return;
+      shown.current = true;
+      setRows(r);
+    };
+    const t = setTimeout(() => void loadStack().then(show, () => n === asked.current && toast.error("Couldn't load your stack. Check your connection.")), shown.current ? 250 : 0);
     return () => clearTimeout(t);
   }, [taste]);
   return (

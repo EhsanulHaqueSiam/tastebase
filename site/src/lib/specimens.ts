@@ -4,7 +4,7 @@ import { libraries } from "./server.ts";
 export const lum = (css: string) => {
   const hexes = css.match(/#(?:[0-9a-f]{6}|[0-9a-f]{3})\b/gi) ?? [];
   const one = (h: string) => {
-    const x = h.length === 4 ? [...h.slice(1)].map((d) => d + d).join("") : h.slice(1);
+    const x = h.length === 4 ? Array.from(h.slice(1), (d) => d + d).join("") : h.slice(1);
     const [r, g, b] = [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
   };
@@ -484,7 +484,7 @@ export const layouts: Record<NonNullable<Swatch["layout"]>, (a: Aesthetic, x: Re
       [`background:${s.accent};color:#fff;font-family:'Arial Black',sans-serif`, "-3"],
       ["background:#d8d4c8;color:#121212;font-family:'Times New Roman',serif;font-style:italic", "7"],
     ];
-    const letters = [..."ZINE"].map((c, i) => `<span style="${sc[i]![0]};transform:rotate(${sc[i]![1]}deg)">${c}</span>`).join("");
+    const letters = Array.from("ZINE", (c, i) => `<span style="${sc[i]![0]};transform:rotate(${sc[i]![1]}deg)">${c}</span>`).join("");
     return `<div class="q qxer"><i class="ht"></i><div class="rn">${letters}</div><p class="tw">ISSUE #3 ..... $1<br>${esc(a.summary.split(":")[1]?.trim() ?? a.summary)}</p><i class="tape"></i><span class="stamp" style="color:${s.accent};border-color:${s.accent}">DIY</span><svg class="mk" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M2 6C20 2 40 9 60 4S90 5 98 3" stroke="${s.accent}" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg></div>`;
   },
   page: (a, _, s) => {
