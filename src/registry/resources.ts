@@ -5061,6 +5061,16 @@ export const resources: Resource[] = [
     addedAt: "2026-12-07",
   },
   {
+    id: "screenmint-scrolling-gif",
+    name: "Screenmint Scrolling GIF Maker",
+    url: "https://screenmint.dev/website-video/scrolling-gif/",
+    kind: "mockups",
+    goodFor: "Turn a full-page screenshot into a five-second scrolling portfolio GIF. Set the start and end of the scroll and choose a wide, square or portrait frame",
+    cost: "Free in the browser, no sign-up or watermark",
+    free: true,
+    addedAt: "2026-12-29",
+  },
+  {
     id: "ui-camera",
     name: "ui.camera",
     url: "https://ui.camera",
