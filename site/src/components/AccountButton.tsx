@@ -1,5 +1,5 @@
 import { ChevronRight, Sparkles, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { haptic } from "../lib/haptics.ts";
 import { useIconHover } from "../lib/nav.ts";
 import { newHere, settledIn, signIn, signInProblem, signInProviders, useAccount, type Provider } from "../lib/saved.ts";
@@ -21,12 +21,19 @@ export default function AccountButton() {
     if (p) settledIn(), setProblem(p), setDialog(true);
   }, []);
   // A first sign-in has one next step. /connect is that step already, opened by the agent itself.
+  const signedIn = !!user, connected = keys.length > 0;
   useEffect(() => {
-    if (!user || loading || !newHere()) return;
-    if (keys.length || location.pathname === "/connect") settledIn();
+    if (!signedIn || loading || !newHere()) return;
+    if (connected || location.pathname === "/connect") settledIn();
     else setDialog(true);
-  }, [!user, loading]);
+  }, [signedIn, loading, connected]);
   const { ref, on: hover } = useIconHover();
+  // vaul blocks clicks on the page until its sheet has finished closing (0.5s), and tells nobody when a close it was
+  // handed (open={false}) ends: open the dialog once the sheet is gone.
+  const signInAfterSurvey = useCallback(() => {
+    setSurvey(false);
+    setTimeout(() => setDialog(true), 520);
+  }, []);
   useEffect(() => {
     const show = () => (survey ? signInAfterSurvey() : setDialog(true));
     const quiz = () => (setDialog(false), setSurvey(true));
@@ -34,11 +41,7 @@ export default function AccountButton() {
     addEventListener("tb:survey", quiz);
     addEventListener("tb:connect", show);
     return () => (removeEventListener("tb:signin", show), removeEventListener("tb:connect", show), removeEventListener("tb:survey", quiz));
-  }, [survey]);
-
-  // vaul blocks clicks on the page until its sheet has finished closing (0.5s), and tells nobody when a close it was
-  // handed (open={false}) ends: open the dialog once the sheet is gone.
-  const signInAfterSurvey = () => (setSurvey(false), setTimeout(() => setDialog(true), 520));
+  }, [survey, signInAfterSurvey]);
   const shell = "press grid h-[34px] place-items-center rounded-[10px] bg-white/5 shadow-[inset_0_0_0_1px_var(--color-line)] hover:shadow-[inset_0_0_0_1px_var(--color-line2)]";
 
   return (

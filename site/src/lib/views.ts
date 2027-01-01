@@ -29,7 +29,7 @@ export function useViews(): Partial<Views> | undefined {
   const [views, setViews] = useState<Partial<Views>>();
   useEffect(() => {
     pending ??= fetch("/api/views").then((r) => r.json() as Promise<Partial<Views>>).catch(() => ({}));
-    pending.then(setViews);
+    void pending.then(setViews);
   }, []);
   return views;
 }

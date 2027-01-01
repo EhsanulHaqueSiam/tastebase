@@ -67,6 +67,7 @@ function Frame({ url, name, image }: { url: string; name: string; image: string 
           src={url}
           title={`${name} website`}
           onLoad={() => setState("ready")}
+          // oxlint-disable-next-line react/iframe-missing-sandbox -- the frame is another origin, so its scripts cannot lift the sandbox
           sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"
           className="origin-top-left border-0 bg-white"
           style={{ width: box.w / scale + BLEED, height: box.h / scale, transform: `scale(${scale})` }}
@@ -110,7 +111,10 @@ function Clip({ src, poster, name }: { src: string; poster: string; name: string
   useEffect(() => {
     const v = ref.current!;
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(([e]) => (e!.isIntersecting ? v.play().catch(() => {}) : v.pause()));
+    const io = new IntersectionObserver(([e]) => {
+      if (e!.isIntersecting) v.play().catch(() => {});
+      else v.pause();
+    });
     io.observe(v);
     return () => io.disconnect();
   }, []);

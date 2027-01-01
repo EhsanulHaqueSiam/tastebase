@@ -18,11 +18,11 @@ function TorphDemo() {
   const [copied, setCopied] = useState(false);
   return (
     <div className="grid justify-items-center gap-4">
-      <button className={`${btn} bg-s3`} onClick={() => (setCopied(true), setTimeout(() => setCopied(false), 1400))}>
+      <button type="button" className={`${btn} bg-s3`} onClick={() => (setCopied(true), setTimeout(() => setCopied(false), 1400))}>
         <IconMorph k={copied ? "c" : "n"}>{copied ? <Check size={15} /> : <Copy size={15} />}</IconMorph>
         <TextMorph>{copied ? "Copied" : "Copy link"}</TextMorph>
       </button>
-      <button className={`${btn} bg-s2 shadow-[inset_0_0_0_1px_var(--color-line2)]`} onClick={() => setI((x) => (x + 1) % steps.length)}>
+      <button type="button" className={`${btn} bg-s2 shadow-[inset_0_0_0_1px_var(--color-line2)]`} onClick={() => setI((x) => (x + 1) % steps.length)}>
         <span className={`size-2 rounded-full transition-colors duration-300 ${i === 2 ? "bg-green" : "bg-amber"}`} />
         <TextMorph>{steps[i] ?? ""}</TextMorph>
       </button>
@@ -33,7 +33,7 @@ function TorphDemo() {
 function NumberFlowDemo() {
   const [v, setV] = useState(4.2);
   return (
-    <button onClick={() => setV((x) => (x === 4.2 ? 128.5 : x === 128.5 ? 96 : 4.2))} aria-label={`${v.toLocaleString("en-US", { style: "currency", currency: "USD" })}, change the number`} className="press text-6xl font-semibold tracking-[-0.04em]">
+    <button type="button" onClick={() => setV((x) => (x === 4.2 ? 128.5 : x === 128.5 ? 96 : 4.2))} aria-label={`${v.toLocaleString("en-US", { style: "currency", currency: "USD" })}, change the number`} className="press text-6xl font-semibold tracking-[-0.04em]">
       <NumberFlow value={v} format={{ style: "currency", currency: "USD" }} />
     </button>
   );
@@ -43,7 +43,7 @@ function SonnerDemo() {
   const msgs = [["Deploy finished", "main · 42s"], ["3 new comments", "on Pricing"], ["Payment received", "$48.00 from Ana"]] as const;
   const [n, setN] = useState(0);
   return (
-    <button className={`${btn} sweep bg-fg text-bg`} onClick={() => { const m = msgs[n % msgs.length]!; toast(m[0], { description: m[1] }); setN(n + 1); }}>
+    <button type="button" className={`${btn} sweep bg-fg text-bg`} onClick={() => { const m = msgs[n % msgs.length]!; toast(m[0], { description: m[1] }); setN(n + 1); }}>
       <Bell size={15} /> Show toast
     </button>
   );
@@ -106,12 +106,17 @@ function MotionDemo() {
 
 function LucideDemo() {
   const [on, setOn] = useState(false);
-  const pairs: [ReactNode, ReactNode][] = [[<Play size={20} />, <Pause size={20} />], [<Sun size={20} />, <Moon size={20} />], [<Heart size={20} />, <Heart size={20} className="fill-pink text-pink" />], [<Copy size={20} />, <Check size={20} />]];
+  const pairs: { off: ReactNode; on: ReactNode }[] = [
+    { off: <Play size={20} />, on: <Pause size={20} /> },
+    { off: <Sun size={20} />, on: <Moon size={20} /> },
+    { off: <Heart size={20} />, on: <Heart size={20} className="fill-pink text-pink" /> },
+    { off: <Copy size={20} />, on: <Check size={20} /> },
+  ];
   return (
-    <button onClick={() => setOn(!on)} aria-pressed={on} aria-label="Swap the icons" className="press flex gap-3 rounded-2xl bg-s1 p-3 shadow-[inset_0_0_0_1px_var(--color-line)]">
+    <button type="button" onClick={() => setOn(!on)} aria-pressed={on} aria-label="Swap the icons" className="press flex gap-3 rounded-2xl bg-s1 p-3 shadow-[inset_0_0_0_1px_var(--color-line)]">
       {pairs.map((p, i) => (
         <span key={i} className="grid size-12 place-items-center rounded-xl bg-s3 [&>span]:size-5">
-          <IconMorph k={on ? "b" : "a"}>{on ? p[1] : p[0]}</IconMorph>
+          <IconMorph k={on ? "b" : "a"}>{on ? p.on : p.off}</IconMorph>
         </span>
       ))}
     </button>

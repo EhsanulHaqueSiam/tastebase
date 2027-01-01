@@ -51,13 +51,13 @@ export default function Directory({ libs }: { libs: (ShelfLib & { uses: string }
     if (y < innerHeight) return startTransition(() => setLimit((n) => Math.max(n, PAGE)));
     restore.current = y;
     startTransition(() => setLimit(libs.length + 8));
-  }, []);
+  }, [libs.length]);
   useLayoutEffect(() => {
     if (restore.current === undefined || limit < libs.length) return;
     document.documentElement.style.removeProperty("--tb-hold");
     scrollTo({ top: restore.current, behavior: "instant" });
     restore.current = undefined;
-  }, [limit]);
+  }, [limit, libs.length]);
   const more = useRef<HTMLDivElement>(null);
   const results = useRef<HTMLElement>(null);
 

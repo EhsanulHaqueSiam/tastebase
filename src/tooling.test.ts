@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { test } from "node:test";
 import { problems } from "../scripts/pr-check.ts";
 import { refuseProdDestroy, refuseUnmerged } from "../scripts/stage.ts";
@@ -108,4 +108,31 @@ test("a PR has a conventional title, and one that moves picks or budgets says so
   assert.equal(pr("Fix the grid"), 1);
   assert.equal(pr("feat(registry): add x", "Adds x.", ["src/engine.test.ts.snapshot"]), 1);
   assert.equal(pr("feat(registry): add x", "x now ranks first for toasts.", ["src/engine.test.ts.snapshot"]), 0);
+});
+
+test("lint fails on the bugs it is there for, passes their fixes, and never warns", t => {
+  const cases: [rule: string, file: string, bug: string, fix: string][] = [
+    ["typescript(no-floating-promises)", "ts", "declare const save: () => Promise<void>;\nexport const go = () => { save(); };", "declare const save: () => Promise<void>;\nexport const go = async () => { await save(); };"],
+    ["typescript(no-misused-promises)", "ts", "declare const ready: () => Promise<boolean>;\nexport const go = () => (ready() ? 1 : 2);", "declare const ready: () => Promise<boolean>;\nexport const go = async () => ((await ready()) ? 1 : 2);"],
+    ["typescript(await-thenable)", "ts", "export const go = async (n: number) => { await n; };", "export const go = async (n: Promise<number>) => { await n; };"],
+    ["typescript(switch-exhaustiveness-check)", "ts", 'export const go = (x: "a" | "b") => { switch (x) { case "a": return 1; } return 0; };', 'export const go = (x: "a" | "b") => { switch (x) { case "a": return 1; case "b": return 2; } };'],
+    ["react-hooks(exhaustive-deps)", "tsx", 'import { useEffect } from "react";\nexport function A({ id }: { id: string }) { useEffect(() => { document.title = id; }, []); return null; }', 'import { useEffect } from "react";\nexport function A({ id }: { id: string }) { useEffect(() => { document.title = id; }, [id]); return null; }'],
+    ["react(hooks)", "tsx", 'import { useState } from "react";\nexport function A({ on }: { on: boolean }) { if (on) useState(0); return null; }', 'import { useState } from "react";\nexport function A() { useState(0); return null; }'],
+    ["react(button-has-type)", "tsx", "export const A = () => <button>Save</button>;", 'export const A = () => <button type="button">Save</button>;'],
+  ];
+  const cwd = mkdtempSync(join(tmpdir(), "lint-"));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  writeFileSync(join(cwd, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true, jsx: "react-jsx", module: "preserve", lib: ["ES2023", "DOM"], types: [] } }));
+  cases.forEach(([, ext, bug, fix], i) => (writeFileSync(join(cwd, `${i}-bug.${ext}`), bug), writeFileSync(join(cwd, `${i}-fix.${ext}`), fix)));
+  const oxlint = (...args: string[]) => spawnSync("node_modules/.bin/oxlint", ["-c", "oxlint.config.ts", ...args], { encoding: "utf8", timeout: 60_000 });
+
+  const run = oxlint("-f", "json", cwd);
+  assert.equal(run.status, 1, run.stderr);
+  const hits: string[] = JSON.parse(run.stdout).diagnostics.map((d: { filename: string; code: string }) => `${basename(d.filename)} ${d.code}`);
+  assert.deepEqual(hits.toSorted(), cases.map(([rule, ext], i) => `${i}-bug.${ext} ${rule}`).toSorted());
+
+  const config = oxlint("--print-config").stdout;
+  assert.match(config, /"deny"|"error"/);
+  assert.doesNotMatch(config, /"warn"/, "Set the rule to error or off in oxlint.config.ts: a warning fails nothing.");
+  assert.match(JSON.parse(readFileSync("package.json", "utf8")).scripts.check, /\blint\b/, "pnpm check runs lint");
 });

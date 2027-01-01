@@ -56,7 +56,7 @@ export default function Activity({ libs, looks }: { libs: LibNames; looks: LookN
 
 function Week({ items }: { items: Answer[] }) {
   const { reviews } = useAccount();
-  const today = midnight(Date.now());
+  const [today] = useState(() => midnight(Date.now()));
   const days = Array.from({ length: 7 }, (_, i) => items.filter((x) => midnight(x.createdAt) === midnight(today - (6 - i) * DAY)).length);
   const week = items.filter((x) => midnight(x.createdAt) >= midnight(today - 6 * DAY));
   const most = Math.max(...days, 1);

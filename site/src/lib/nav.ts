@@ -43,7 +43,7 @@ export function usePath(initial = "") {
   const [path, setPath] = useState(initial);
   useEffect(() => {
     const sync = () => setPath(location.pathname);
-    const start = (e: Event) => setPath((e as TransitionBeforePreparationEvent).to.pathname);
+    const start = (e: TransitionBeforePreparationEvent) => setPath(e.to.pathname);
     sync();
     document.addEventListener("astro:before-preparation", start);
     document.addEventListener("astro:page-load", sync);

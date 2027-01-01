@@ -71,7 +71,7 @@ export default function DetailSheet({ scope }: { scope: RefObject<HTMLElement | 
       covered.forEach((e) => e?.removeAttribute("inert"));
       if (keep.current) scrollTo({ top: y, behavior: "instant" }), opener.current?.focus({ preventScroll: true });
     };
-  }, [path]);
+  }, [path, scope]);
 
   // Each page the frame loads: Esc closes from inside it too, and the URL follows it. Its own links replace the framed
   // page rather than navigate it, since a frame's navigations join the tab's history and × would then step back
@@ -101,6 +101,7 @@ export default function DetailSheet({ scope }: { scope: RefObject<HTMLElement | 
     <>
       <div data-sheet-backdrop onClick={close} aria-hidden className="fixed top-14 right-0 bottom-0 z-40 bg-black/60 [animation:fade-in_200ms_var(--ease-out)]" style={{ left }} />
       <div ref={box} role="dialog" aria-label="Library" className="fixed top-16 right-16 bottom-3 z-50 [animation:sheet-in_240ms_var(--ease-out)]" style={{ left: left + 16 }}>
+        {/* oxlint-disable-next-line react/iframe-missing-sandbox -- our own page: onLoad reads and scripts its document */}
         <iframe ref={frame} key={path} src={path} title="Library details" onLoad={onLoad} className="size-full rounded-2xl bg-bg shadow-[0_0_0_1px_var(--color-line2),0_30px_80px_-20px_rgb(0_0_0/0.9)]" />
         <button type="button" onClick={close} aria-label="Close" title="Close (Esc)" className="press absolute top-0 -right-12 grid size-9 place-items-center rounded-[10px] bg-s2 text-fg2 shadow-[inset_0_0_0_1px_var(--color-line2)] hover:text-fg">
           <X size={18} />

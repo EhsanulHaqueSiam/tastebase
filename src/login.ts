@@ -69,13 +69,13 @@ export async function logout() {
 
 export async function relay(key: string) {
   const t = new StdioServerTransport();
-  t.onmessage = async (m: JSONRPCMessage) => {
+  const answer = async (m: JSONRPCMessage) => {
     const id = "id" in m ? m.id : undefined;
     const method = "method" in m ? m.method : undefined;
     try {
       if (id !== undefined && method === "tools/call" && "params" in m && m.params?.name === CAPTURE_TOOL.name) {
         const { url } = (m.params.arguments ?? {}) as { url?: unknown };
-        return await t.send({ jsonrpc: "2.0", id, result: await captureAnswer(captureLocal, String(url ?? "")) });
+        return await t.send({ jsonrpc: "2.0", id, result: await captureAnswer(captureLocal, typeof url === "string" ? url : "") });
       }
       const r = await fetch(`${base()}/mcp`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify(m) });
       if (r.status === 202) return;
@@ -87,5 +87,6 @@ export async function relay(key: string) {
       if (id !== undefined) await t.send({ jsonrpc: "2.0", id, error: { code: -32603, message: `tastebase is unreachable (${(e as Error).message}). Check the network, or run tastebase logout to use the offline copy.` } });
     }
   };
+  t.onmessage = (m) => void answer(m);
   await t.start();
 }

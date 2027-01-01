@@ -35,7 +35,7 @@ export const POST: APIRoute = async ({ request, url }) => {
     })) as { response?: unknown };
     // Scout returns the JSON either parsed or as text, sometimes inside a code fence.
     const raw = out.response;
-    const a: Answer = typeof raw === "object" && raw ? raw : JSON.parse(String(raw ?? "").replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
+    const a: Answer = typeof raw === "object" && raw ? raw : JSON.parse((typeof raw === "string" ? raw : "").replace(/^[^{]*/, "").replace(/[^}]*$/, ""));
     const look = typeof a.look === "string" && LOOKS.includes(a.look) ? a.look : undefined;
     const parts = Array.isArray(a.parts) ? a.parts.filter((p): p is (typeof PARTS)[number] => PARTS.some((x) => x === p)) : [];
     const style = typeof a.style === "string" ? a.style : "";

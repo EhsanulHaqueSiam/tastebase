@@ -22,7 +22,7 @@ test("a brief is one short visible line", () => {
 test("every look leads to three different directions", () => {
   for (const a of aesthetics) {
     const d = directions(aesthetics, "landing page", plan(libraries, aesthetics, "landing page", { look: a.id }));
-    assert.equal(new Set(d.map((x) => x.id)).size, 3, `${a.id}: ${d.map((x) => x.id)}`);
+    assert.equal(new Set(d.map((x) => x.id)).size, 3, `${a.id}: ${d.map((x) => x.id).join()}`);
     assert.equal(d[0]!.id, a.id);
   }
 });

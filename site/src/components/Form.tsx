@@ -79,7 +79,7 @@ export default function Form({ form }: { form: FormId }) {
 
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const fields = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v)]));
+    const fields = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, typeof v === "string" ? v : v.name]));
     if (viaAccount) {
       setState("sending"), setError(""), setFieldErrors({});
       const r = await sendRequest(fields.url ?? "", `${fields.name} (${fields.category}): ${fields.reason}`);

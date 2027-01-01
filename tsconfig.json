@@ -11,6 +11,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "scripts", "evals", "stacks", "bombadil", "alchemy.run.ts", "tsdown.config.ts"],
+  "include": ["src", "scripts", "evals", "stacks", "bombadil", "alchemy.run.ts", "tsdown.config.ts", "oxlint.config.ts"],
   "exclude": ["site"]
 }

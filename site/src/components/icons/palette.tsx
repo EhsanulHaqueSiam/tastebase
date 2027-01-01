@@ -99,7 +99,7 @@ const PaletteIcon = forwardRef<PaletteIconHandle, PaletteIconProps>(
         if (isControlledRef.current) {
           onMouseEnter?.(e);
         } else {
-          startAnimation();
+          void startAnimation();
         }
       },
       [startAnimation, onMouseEnter]
@@ -110,7 +110,7 @@ const PaletteIcon = forwardRef<PaletteIconHandle, PaletteIconProps>(
         if (isControlledRef.current) {
           onMouseLeave?.(e);
         } else {
-          stopAnimation();
+          void stopAnimation();
         }
       },
       [stopAnimation, onMouseLeave]
